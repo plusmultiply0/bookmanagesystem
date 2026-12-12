@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 # libraryms 在导入时读取 DATABASE_URL 并初始化数据库连接。
 load_dotenv(Path(__file__).with_name(".env"))
 from libraryms import app as flask_app
+from api.books import router as books_router
 
 
 app = FastAPI(title="图书管理系统", version="1.0.0")
@@ -32,6 +33,8 @@ async def health() -> dict[str, str]:
         "message": "图书管理系统运行正常",
     }
 
+
+app.include_router(books_router)
 
 # 根路径会匹配所有剩余请求，新的 FastAPI 路由需在此之前注册。
 app.mount("/", WSGIMiddleware(flask_app))
