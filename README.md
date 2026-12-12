@@ -2,7 +2,7 @@
 
 ## 概述
 
-前端页面基于 React + React-Router + Antd 开发，后端页面基于 Python 的 Flask 框架进行开发。主要功能分为三部分：
+前端页面基于 React + React-Router + Antd 开发，后端由 FastAPI 统一接收请求，现有业务接口和页面由 Flask 提供。主要功能分为三部分：
 
 **普通用户**
 
@@ -53,8 +53,9 @@ DATABASE_URL=mysql+pymysql://root:123456@localhost:3306/bookms
 SQLALCHEMY_TRACK_MODIFICATIONS=False
 ```
 
-5. 在前面的虚拟环境中，先运行<code>flask initdb</code> 初始化数据库，再运行<code>flask build</code> 填充预置数据，最后运行<code>flask run</code>，在 http://127.0.0.1:5000/ 查看项目（若出现重复数据，运行<code>flask initdb --drop</code> ，再运行<code>flask build</code>）
-6. 预设的管理员账号是<code>zzc</code>，普通账号有<code>zjc,abc,赵怀真,沈梦溪，asd，海月，test</code>，密码都是<code>123456</code>。
+5. 首次使用空数据库时，在 `backend` 目录运行 `flask initdb` 建表，再运行一次 `flask build` 导入预置数据。
+6. 在 `backend` 目录的虚拟环境中运行 `python -m uvicorn main:app --host 127.0.0.1 --port 5000 --reload`。打开[图书管理系统](http://127.0.0.1:5000/)、[健康检查](http://127.0.0.1:5000/api/health)或 [FastAPI 接口文档](http://127.0.0.1:5000/docs)。
+7. 预设的管理员账号是<code>zzc</code>，普通账号有<code>zjc,abc,赵怀真,沈梦溪，asd，海月，test</code>，密码都是<code>123456</code>。
 
 
 
