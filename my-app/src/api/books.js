@@ -12,3 +12,12 @@ export function getBooks(signal) {
 export function searchBooks(q, field, signal) {
     return api.get('/api/books/search', { params: { q, field }, signal });
 }
+
+export function semanticSearchBooks(q, signal) {
+    // 首次请求需要加载本地模型，普通搜索仍使用默认超时。
+    return api.get('/api/books/semantic-search', {
+        params: { q, top_k: 10 },
+        signal,
+        timeout: 60000,
+    });
+}

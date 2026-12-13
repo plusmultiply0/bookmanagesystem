@@ -1,6 +1,6 @@
 import {
     Alert, Button, Card, Col, Descriptions, Empty, Input, Modal, Pagination,
-    Row, Select, Space, Spin, Switch, Table, message, notification,
+    Radio, Row, Select, Space, Spin, Switch, Table, message, notification,
 } from 'antd';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -237,10 +237,11 @@ function BookList({ previewActions }) {
     const isPreview = Boolean(previewActions);
     const [showCards, setShowCards] = useState(isPreview);
     const {
-        books, keyword, field, loading, error, current, pageSize,
-        handleChange, handleSearch, handleFieldChange, handlePageChange,
+        books, keyword, field, mode, awaitingSubmit, loading, error, current, pageSize,
+        handleChange, handleSearch, handleFieldChange, handlePageChange, handleModeChange,
         handleCompositionStart, handleCompositionEnd, retry,
     } = useBookSearch();
+    const semantic = mode === 'semantic';
 
     const pagination = {
         current,
@@ -251,6 +252,9 @@ function BookList({ previewActions }) {
     };
 
     function renderResults() {
+        if (awaitingSubmit) {
+            return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="按回车或点击搜索，查找相关图书" />;
+        }
         if (error) {
             return (
                 <Alert
@@ -312,7 +316,18 @@ function BookList({ previewActions }) {
     return (
         <>
             <Space wrap size={12} style={{ marginBottom: 16 }}>
-                {!isPreview && (
+                <Radio.Group
+                    aria-label="搜索模式"
+                    value={mode}
+                    onChange={event => handleModeChange(event.target.value)}
+                    optionType="button"
+                    buttonStyle="solid"
+                    options={[
+                        { value: 'keyword', label: '关键词搜索' },
+                        { value: 'semantic', label: 'AI 语义搜索' },
+                    ]}
+                />
+                {!isPreview && !semantic && (
                     <Select
                         aria-label="搜索字段"
                         style={{ width: 120 }}
@@ -323,17 +338,17 @@ function BookList({ previewActions }) {
                 )}
                 <Search
                     aria-label="搜索图书"
-                    placeholder={isPreview ? '输入书名' : '请输入关键词'}
+                    placeholder={semantic ? '描述一下你想看的书' : (isPreview ? '输入书名' : '请输入关键词')}
                     value={keyword}
                     onChange={handleChange}
                     onSearch={handleSearch}
                     onCompositionStart={handleCompositionStart}
                     onCompositionEnd={handleCompositionEnd}
-                    maxLength={100}
+                    maxLength={semantic ? 200 : 100}
                     loading={loading}
                     allowClear
                     enterButton="搜索"
-                    style={{ width: 260 }}
+                    style={{ width: semantic ? 320 : 260, maxWidth: '100%' }}
                 />
                 <Switch
                     aria-label="图片版"
@@ -343,7 +358,11 @@ function BookList({ previewActions }) {
                     onChange={setShowCards}
                 />
             </Space>
-            <Spin spinning={loading} delay={150}>
+            <Spin
+                spinning={loading}
+                delay={150}
+                tip={semantic && keyword.trim() ? '正在检索，首次加载模型可能需要一些时间' : undefined}
+            >
                 {renderResults()}
             </Spin>
         </>

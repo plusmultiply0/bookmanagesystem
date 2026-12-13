@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { getBooks, searchBooks } from '../api/books';
+import { getBooks, searchBooks, semanticSearchBooks } from '../api/books';
 
-function errorMessage(error) {
+function errorMessage(error, semantic) {
+    if (error.code === 'ECONNABORTED') return '搜索超时，请稍后重试。';
     switch (error.response?.status) {
         case 422:
-            return '请检查搜索条件，关键词最多输入 100 个字符。';
+            return semantic ? '请用 1 至 200 个字符描述你想读的书。' : '请检查搜索条件，关键词最多输入 100 个字符。';
         case 503:
-            return '图书服务暂时不可用，请稍后重试。';
+            return semantic ? '语义搜索暂时不可用，请重试或切换到关键词搜索。' : '图书服务暂时不可用，请稍后重试。';
         case undefined:
             return '无法连接服务器，请检查网络后重试。';
         default:
@@ -17,7 +18,7 @@ function errorMessage(error) {
 export default function useBookSearch() {
     const allBooks = useRef(null);
     const [books, setBooks] = useState([]);
-    const [query, setQuery] = useState({ keyword: '', field: 'name', immediate: true });
+    const [query, setQuery] = useState({ keyword: '', field: 'name', mode: 'keyword', immediate: true });
     const [composing, setComposing] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -25,11 +26,13 @@ export default function useBookSearch() {
     const [pageSize, setPageSize] = useState(10);
 
     useEffect(() => {
-        const { keyword, field, immediate } = query;
+        const { keyword, field, immediate, mode } = query;
         const q = keyword.trim();
+        const semantic = mode === 'semantic' && Boolean(q);
         setError('');
         setLoading(false);
-        if (composing) return;
+        // 编辑语义查询时只取消上一次请求，点击搜索或按回车才启动推理。
+        if (composing || (semantic && !immediate)) return;
 
         if (!q && allBooks.current !== null) {
             setBooks(allBooks.current);
@@ -42,15 +45,19 @@ export default function useBookSearch() {
         async function load() {
             setLoading(true);
             try {
-                const { data } = q ? await searchBooks(q, field, signal) : await getBooks(signal);
+                let response;
+                if (!q) response = await getBooks(signal);
+                else if (semantic) response = await semanticSearchBooks(q, signal);
+                else response = await searchBooks(q, field, signal);
                 if (signal.aborted) return;
+                const { data } = response;
                 if (!q) allBooks.current = data;
                 setBooks(data);
                 setCurrent(1);
             } catch (error) {
                 if (signal.aborted) return;
                 setBooks([]);
-                setError(errorMessage(error));
+                setError(errorMessage(error, semantic));
             } finally {
                 if (!signal.aborted) setLoading(false);
             }
@@ -70,16 +77,22 @@ export default function useBookSearch() {
     }, [query, composing]);
 
     function handleChange(event) {
-        setQuery({ keyword: event.target.value, field: query.field, immediate: false });
+        setQuery({ ...query, keyword: event.target.value, immediate: false });
     }
 
     function handleSearch(value) {
         if (composing || (loading && value === query.keyword)) return;
-        setQuery({ keyword: value, field: query.field, immediate: true });
+        setQuery({ ...query, keyword: value, immediate: true });
     }
 
     function handleFieldChange(field) {
-        setQuery({ keyword: query.keyword, field, immediate: true });
+        setQuery({ ...query, field, immediate: true });
+    }
+
+    function handleModeChange(mode) {
+        setComposing(false);
+        setCurrent(1);
+        setQuery({ ...query, mode, keyword: '', immediate: true });
     }
 
     function handlePageChange(page, size = pageSize) {
@@ -95,6 +108,8 @@ export default function useBookSearch() {
 
     return {
         books,
+        mode: query.mode,
+        awaitingSubmit: query.mode === 'semantic' && !query.immediate && Boolean(query.keyword.trim()),
         keyword: query.keyword,
         field: query.field,
         loading,
@@ -104,6 +119,7 @@ export default function useBookSearch() {
         handleChange,
         handleSearch,
         handleFieldChange,
+        handleModeChange,
         handlePageChange,
         handleCompositionStart: () => setComposing(true),
         handleCompositionEnd,
