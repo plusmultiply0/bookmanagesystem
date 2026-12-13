@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -5,14 +6,16 @@ from sqlalchemy.exc import (
     DisconnectionError,
     InterfaceError,
     OperationalError,
+    SQLAlchemyError,
     TimeoutError,
 )
 
-from schemas.book import BookResponse, SearchField
+from schemas.book import BookResponse, SearchField, SemanticBookResponse
 from services import book_service
 
 
 router = APIRouter(prefix="/api/books", tags=["图书管理"])
+logger = logging.getLogger(__name__)
 
 
 @router.get(
@@ -34,3 +37,29 @@ def search_books(
         return book_service.search_books(q.strip(), field)
     except (OperationalError, InterfaceError, DisconnectionError, TimeoutError) as error:
         raise HTTPException(status_code=503, detail="数据库暂时不可用，请稍后重试") from error
+
+
+@router.get(
+    "/semantic-search",
+    summary="用自然语言检索图书，按余弦相似度降序返回",
+    responses={503: {"description": "语义检索或数据库暂时不可用"}},
+)
+def semantic_search(
+    q: Annotated[
+        str,
+        Query(min_length=1, max_length=200, pattern=r"\S", description="描述想读的图书"),
+    ],
+    top_k: Annotated[int, Query(ge=1, le=50, description="最多返回的图书数量")] = 10,
+) -> list[SemanticBookResponse]:
+    try:
+        # 语义检索依赖可选。同步路由在线程池内执行，避免模型推理阻塞事件循环。
+        from services.semantic_search_service import get_search_service
+
+        return get_search_service().search(q.strip(), top_k)
+    except SQLAlchemyError as error:
+        raise HTTPException(status_code=503, detail="数据库暂时不可用，请稍后重试") from error
+    except (ImportError, OSError, ValueError, RuntimeError, AssertionError) as error:
+        logger.exception("语义检索不可用")
+        raise HTTPException(
+            status_code=503, detail="语义搜索暂时不可用，请稍后重试或切换到关键词搜索"
+        ) from error

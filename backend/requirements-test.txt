@@ -1,0 +1,2 @@
+# FastAPI TestClient，运行后端接口测试时使用
+httpx2==2.14.0
