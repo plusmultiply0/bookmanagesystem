@@ -18,7 +18,7 @@ class RagConfig(BaseModel):
     llm_temperature: float = Field(default=0.3, ge=0, le=2)
     llm_max_tokens: int = Field(default=800, ge=1, le=4096)
     rag_top_k: int = Field(default=5, ge=1, le=10)
-    rag_min_score: float = Field(default=0.4, ge=-1, le=1)
+    rag_min_score: float = Field(default=0.45, ge=-1, le=1)
     rag_enabled: bool = True
 
     @field_validator("llm_base_url")

@@ -1,0 +1,85 @@
+"""单轮馆藏问答。事实查询只访问 MySQL，选书问题复用本地向量索引。"""
+
+import logging
+import re
+from time import perf_counter
+
+from pydantic import ValidationError
+
+from prompts.book_qa import book_messages
+from schemas.book import BookResponse
+from schemas.rag import AskResponse, Recommendation
+from services.catalog_qa import lookup_catalog
+from services.llm_service import LLMService, LLMUnavailable
+from services.rag_config import RagConfig
+
+
+logger = logging.getLogger(__name__)
+NO_EVIDENCE = "馆藏资料不足，无法给出可靠推荐。请补充书名、作者或感兴趣的主题。"
+
+
+def _retrieve(question: str, limit: int, min_score: float) -> list[BookResponse]:
+    from services.semantic_search_service import get_search_service
+
+    results = get_search_service().search(question, limit)
+    return [book for book in results if book.score >= min_score]
+
+
+def _local_list(books: list[BookResponse]) -> AskResponse:
+    titles = "、".join(f"《{book.name}》" for book in books if book.name)
+    return AskResponse(
+        answer=f"根据本地馆藏检索，以下图书可能符合你的需求：{titles}。可查看详情了解内容。",
+        sources=books, fallback=True,
+    )
+
+
+def _recommendations(data: dict, books: list[BookResponse]) -> AskResponse:
+    items = data.get("items")
+    if not isinstance(items, list):
+        raise LLMUnavailable("invalid_items")
+    if not items:
+        return AskResponse(answer=NO_EVIDENCE, sources=[])
+
+    catalog = {book.key: book for book in books}
+    sources = []
+    lines = []
+    for raw in items:
+        try:
+            item = Recommendation.model_validate(raw)
+        except ValidationError:
+            continue
+        book = catalog.get(item.bid)
+        if book is None or item.evidence not in (book.intro or "")[:600]:
+            continue
+        sources.append(book)
+        del catalog[item.bid]
+        lines.append(f"[{len(sources)}] 《{book.name}》 {item.reason}\n简介摘录「{item.evidence}」")
+    if not sources:
+        raise LLMUnavailable("invalid_sources")
+    return AskResponse(answer="\n\n".join(lines), sources=sources)
+
+
+def ask(question: str, top_k: int | None = None) -> AskResponse:
+    config = RagConfig.from_env()
+    limit = top_k if top_k is not None else config.rag_top_k
+    question = question.strip()
+    if re.search(r"原文|全文|逐字|第[零一二三四五六七八九十百千万两\d]+[章回节页]", question):
+        return AskResponse(answer="目前只有馆藏书目和简介，无法核实具体章节或原文。", sources=[])
+
+    started = perf_counter()
+    direct = lookup_catalog(question, limit)
+    if direct is not None:
+        return direct
+    books = _retrieve(question, limit, config.rag_min_score)
+    logger.info("RAG retrieval_ms=%.1f candidates=%d", (perf_counter() - started) * 1000, len(books))
+    if not books:
+        return AskResponse(answer=NO_EVIDENCE, sources=[])
+    if not config.can_generate:
+        return _local_list(books)
+
+    try:
+        data = LLMService(config).generate(book_messages(question, books))
+        return _recommendations(data, books)
+    except LLMUnavailable as error:
+        logger.warning("问答切换至本地书单 (%s)", error)
+        return _local_list(books)
