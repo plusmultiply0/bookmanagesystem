@@ -5,6 +5,7 @@ import {
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import useBookSearch from './hooks/useBookSearch';
+import BookQA from './components/BookQA';
 
 const { Search } = Input;
 
@@ -242,6 +243,7 @@ function BookList({ previewActions }) {
         handleCompositionStart, handleCompositionEnd, retry,
     } = useBookSearch();
     const semantic = mode === 'semantic';
+    const qa = mode === 'qa';
 
     const pagination = {
         current,
@@ -325,9 +327,10 @@ function BookList({ previewActions }) {
                     options={[
                         { value: 'keyword', label: '关键词搜索' },
                         { value: 'semantic', label: 'AI 语义搜索' },
+                        { value: 'qa', label: 'AI 智能问答' },
                     ]}
                 />
-                {!isPreview && !semantic && (
+                {!isPreview && mode === 'keyword' && (
                     <Select
                         aria-label="搜索字段"
                         style={{ width: 120 }}
@@ -336,7 +339,7 @@ function BookList({ previewActions }) {
                         onChange={handleFieldChange}
                     />
                 )}
-                <Search
+                {!qa && <Search
                     aria-label="搜索图书"
                     placeholder={semantic ? '描述一下你想看的书' : (isPreview ? '输入书名' : '请输入关键词')}
                     value={keyword}
@@ -349,22 +352,24 @@ function BookList({ previewActions }) {
                     allowClear
                     enterButton="搜索"
                     style={{ width: semantic ? 320 : 260, maxWidth: '100%' }}
-                />
-                <Switch
+                />}
+                {!qa && <Switch
                     aria-label="图片版"
                     checked={showCards}
                     checkedChildren="图片版"
                     unCheckedChildren="文字版"
                     onChange={setShowCards}
-                />
+                />}
             </Space>
-            <Spin
-                spinning={loading}
-                delay={150}
-                tip={semantic && keyword.trim() ? '正在检索，首次加载模型可能需要一些时间' : undefined}
-            >
-                {renderResults()}
-            </Spin>
+            {qa ? <BookQA renderActions={previewActions || renderBookActions} /> : (
+                <Spin
+                    spinning={loading}
+                    delay={150}
+                    tip={semantic && keyword.trim() ? '正在检索，首次加载模型可能需要一些时间' : undefined}
+                >
+                    {renderResults()}
+                </Spin>
+            )}
         </>
     );
 }

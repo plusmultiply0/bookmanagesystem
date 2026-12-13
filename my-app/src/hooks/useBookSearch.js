@@ -32,7 +32,7 @@ export default function useBookSearch() {
         setError('');
         setLoading(false);
         // 编辑语义查询时只取消上一次请求，点击搜索或按回车才启动推理。
-        if (composing || (semantic && !immediate)) return;
+        if (mode === 'qa' || composing || (semantic && !immediate)) return;
 
         if (!q && allBooks.current !== null) {
             setBooks(allBooks.current);

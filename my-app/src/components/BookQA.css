@@ -1,0 +1,77 @@
+.book-qa {
+    --ink: #14364d;
+    --rule: #d8e3e7;
+    max-width: 960px;
+    margin: 0 auto;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.book-qa__desk {
+    position: relative;
+    padding: clamp(16px, 4vw, 36px);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: linear-gradient(118deg, #f0f7fa, #f9f8f2);
+}
+
+.book-qa__desk::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: 7%;
+    width: 20px;
+    height: 32px;
+    background: #19756f;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+}
+
+.book-qa h2, .book-qa h3, .book-qa h4 {
+    color: var(--ink);
+    font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+    font-weight: bold;
+    margin: 0 0 8px;
+}
+
+.book-qa h2 { font-size: clamp(20px, 3vw, 28px); padding-right: 24px; }
+.book-qa__desk > p, .book-qa__meta > span { color: #506575; }
+.book-qa__input {
+    background: white;
+    border-radius: 8px;
+    padding: 10px;
+    border: 1px solid #bdcfd9;
+}
+.book-qa__input:focus-within { border-color: #1677ff; box-shadow: 0 0 0 2px #1677ff18; }
+.book-qa__tools { display: flex; align-items: center; gap: 6px; }
+.book-qa__tools > span { margin: 0 auto 0 10px; color: #536776; font-size: 12px; }
+.book-qa__examples { margin-top: 16px; }
+.book-qa__examples button { height: auto; white-space: normal; padding-block: 5px; }
+.book-qa__loading, .book-qa__answer, .book-qa .ant-alert { margin-top: 20px; }
+.book-qa__answer > p {
+    white-space: pre-wrap;
+    line-height: 1.95;
+    font-size: 16px;
+    padding-left: 18px;
+    border-left: 3px solid #19756f;
+    margin: 12px 0 26px;
+}
+.book-qa__sources { list-style: none; padding: 0; margin: 0; }
+.book-qa__sources li {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+}
+.book-qa__cover {
+    width: 62px;
+    height: 86px;
+    background: #d6e4e4;
+    border-left: 4px solid #618b93;
+    box-shadow: 1px 2px 5px #14364d20;
+}
+.book-qa__cover img { width: 100%; height: 100%; object-fit: cover; }
+.book-qa__meta { flex: 1 1 150px; min-width: 0; }
+.book-qa__meta h4 { font-size: 17px; }
+.book-qa__meta p { margin: 6px 0 0; color: #176760; }

@@ -21,3 +21,7 @@ export function semanticSearchBooks(q, signal) {
         timeout: 60000,
     });
 }
+
+export function askBooks(question, signal) {
+    return api.post('/api/books/ask', { question }, { signal, timeout: 95000 });
+}
