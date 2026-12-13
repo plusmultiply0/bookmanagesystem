@@ -59,9 +59,9 @@ SQLALCHEMY_TRACK_MODIFICATIONS=False
 
 
 
-## 本地图书语义检索（第五阶段）
+## 图书语义检索
 
-在 `backend` 目录激活项目虚拟环境后使用以下命令。语义检索可单独运行，现有网页和 `/api/books/search` 仍按关键词搜索，启动它们只需要基础依赖。
+在 `backend` 目录激活项目虚拟环境后使用以下命令。关键词搜索和 Flask 原有功能只需要基础依赖。要在网页、FastAPI 或命令行中使用语义搜索，请安装 AI 依赖并构建一次索引。
 
 ### 安装可选依赖
 
@@ -104,7 +104,40 @@ python -m scripts.build_embeddings --rebuild
 
 索引通过 `bid` 和文本的 SHA-256 摘要识别变更。待审核书目和空文本不参与编码，库存和价格变化不会触发重算。检索会跳过已删除或内容已变更的图书，并提示更新索引。模型缓存和索引均已加入 Git 忽略列表。
 
-运行离线测试可使用 `python -m unittest discover -s tests -v`，测试使用内存数据库和模拟编码器。
+### 在网页上搜索
+
+启动统一后端后，打开图书列表或访客预览页。默认使用「关键词搜索」，切换到「AI 语义搜索」后，输入「想读一本讲人类与外星文明对抗的科幻小说」，按回车或点击搜索。页面按相关程度显示最多 10 本书，清空输入或切换模式可恢复全部书目。访客可以查看详情，借阅和收藏仍需登录。
+
+首次查询会加载模型。模型和索引在同一后端进程内复用，显存有限时建议保持单进程运行。书目变更后再次执行 `python -m scripts.build_embeddings`，下次语义查询会自动读取更新后的索引，无需重启。更换模型或设备配置时请重启后端。
+
+### FastAPI 接口
+
+`GET /api/books/semantic-search` 接受两个查询参数。
+
+| 参数 | 约束 |
+| --- | --- |
+| `q` | 必填，1 至 200 个字符，不能全为空白 |
+| `top_k` | 可选，1 至 50 的整数，默认 10 |
+
+可在 [FastAPI 接口文档](http://127.0.0.1:5000/docs) 调试，或用 PowerShell 直接请求。
+
+```powershell
+$q = [uri]::EscapeDataString("想读一本讲人类与外星文明对抗的科幻小说")
+Invoke-RestMethod "http://127.0.0.1:5000/api/books/semantic-search?q=$q&top_k=3"
+```
+
+成功时返回与关键词接口 `GET /api/books/search` 结构一致的图书数组，每本书额外包含 `score`。结果按相似度降序排列，库存和价格取自正式书目。没有有效记录时返回空数组。参数错误返回 422，模型、依赖、索引或数据库不可用时返回 503。AI 服务异常时仍可切换到关键词搜索。
+
+### 回归测试
+
+在 `backend` 虚拟环境中安装测试依赖后运行后端测试。测试使用独立的 SQLite 内存库和模拟编码器，无需 GPU 或本地 MySQL。
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -v
+```
+
+前端测试在已安装依赖的 `my-app` 目录执行 `npm test -- --watchAll=false --runInBand`。
 
 ## 功能展示
 
