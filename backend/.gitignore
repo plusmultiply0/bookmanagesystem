@@ -1,4 +1,7 @@
 /lmsenv
 .env
 /.idea
+__pycache__/
+/data/models/
+/data/embeddings/
 

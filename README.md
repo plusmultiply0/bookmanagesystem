@@ -59,6 +59,53 @@ SQLALCHEMY_TRACK_MODIFICATIONS=False
 
 
 
+## 本地图书语义检索（第五阶段）
+
+在 `backend` 目录激活项目虚拟环境后使用以下命令。语义检索可单独运行，现有网页和 `/api/books/search` 仍按关键词搜索，启动它们只需要基础依赖。
+
+### 安装可选依赖
+
+在已安装 `requirements.txt` 的 Python 3.10 环境中，使用 GTX 1050 Ti 等 Pascal 显卡时选用 [PyTorch 官方支持的 CUDA 12.6 版本](https://pytorch.org/blog/pytorch-2-12-release-blog/)。仅使用 CPU 时，将第一行末尾的 `cu126` 换为 `cpu`。
+
+```powershell
+python -m pip install torch==2.12.1 --index-url https://download.pytorch.org/whl/cu126
+python -m pip install -r requirements-ai.txt
+python -m pip check
+```
+
+### 配置与运行
+
+保留 `backend/.env` 中原有的 `DATABASE_URL`。以下是可选配置的默认值，环境变量优先于文件配置，相对路径从 `backend` 目录解析。
+
+```dotenv
+EMBEDDING_MODEL=BAAI/bge-small-zh-v1.5
+EMBEDDING_DEVICE=auto
+EMBEDDING_BATCH_SIZE=8
+EMBEDDING_MODEL_DIR=data/models
+EMBEDDING_INDEX_PATH=data/embeddings/books.npz
+```
+
+- `auto` 优先使用 NVIDIA CUDA。缺少 GPU、CUDA 初始化失败或 GPU 推理时显存不足时，当前编码器会改用 CPU，重新计算本次输入。命令输出显示实际推理设备。
+- `cpu` 强制使用 CPU。`cuda` 强制使用 GPU，无法使用时会报错。显存紧张时可将批大小调低到 4 或 2。
+- 首次编码会从 Hugging Face 下载固定版本的 [BGE 中文模型](https://huggingface.co/BAAI/bge-small-zh-v1.5) 到本地缓存。缓存完整后可以离线推理。两条命令都需要连接项目 MySQL，仅读取正式书目。
+
+```powershell
+# 首次构建，或在新增、修改、删除书目后增量更新
+python -m scripts.build_embeddings
+
+# 用自然语言检索，按余弦相似度从高到低显示
+python -m scripts.search_embeddings "想读一本讲人类与外星文明对抗的科幻小说" --top-k 3
+
+# 更换模型、替换本地权重或索引损坏时全量重建
+python -m scripts.build_embeddings --rebuild
+```
+
+每本书按书名、作者、分类、出版社、简介拼接文本。默认模型将超出 512 个 token 的尾部截断，生成 512 维单位向量。查询时仅给搜索词添加模型推荐的中文检索指令。NumPy 在 CPU 上计算余弦相似度，分数用于排序。
+
+索引通过 `bid` 和文本的 SHA-256 摘要识别变更。待审核书目和空文本不参与编码，库存和价格变化不会触发重算。检索会跳过已删除或内容已变更的图书，并提示更新索引。模型缓存和索引均已加入 Git 忽略列表。
+
+运行离线测试可使用 `python -m unittest discover -s tests -v`，测试使用内存数据库和模拟编码器。
+
 ## 功能展示
 
 起始页

@@ -1,0 +1,6 @@
+# 在 requirements.txt 基础上安装。GPU 环境先按 README 安装对应的 CUDA 版 torch。
+torch==2.12.1
+numpy==2.2.6
+sentence-transformers==5.1.2
+transformers==4.57.6
+huggingface-hub==0.36.2
