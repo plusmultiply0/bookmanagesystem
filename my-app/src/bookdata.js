@@ -1,6 +1,10 @@
-import { Button, Space, Modal, Descriptions, notification, message, Table, Input, Form, Select, Card, Row, Col, Switch, Pagination } from "antd"
+import {
+    Alert, Button, Card, Col, Descriptions, Empty, Input, Modal, Pagination,
+    Row, Select, Space, Spin, Switch, Table, message, notification,
+} from 'antd';
 import React, { useState, useEffect } from 'react';
-import axios from 'axios'
+import axios from 'axios';
+import useBookSearch from './hooks/useBookSearch';
 
 const { Search } = Input;
 
@@ -39,7 +43,6 @@ const Detail = (props)=>{
         </>
     )
 }
-const { TextArea } = Input;
 const { Meta } = Card;
 
 // 通用post函数
@@ -222,140 +225,127 @@ const Collect = (props)=>{
     );
 }
 
-const baseUrl = 'http://127.0.0.1:5000/bookdata'
+function renderBookActions(book, inTable) {
+    return [
+        <Detail key="detail" data={book} />,
+        <Borrow key="borrow" data={book} tag={inTable} />,
+        <Collect key="collect" data={book} />,
+    ];
+}
 
-const BookList = ()=>{
-    const [bookData,setBookData] = useState([])
-    const [savedata,setSaveData] = useState([])
+function BookList({ previewActions }) {
+    const isPreview = Boolean(previewActions);
+    const [showCards, setShowCards] = useState(isPreview);
+    const {
+        books, keyword, field, loading, error, current, pageSize,
+        handleChange, handleSearch, handleFieldChange, handlePageChange,
+        handleCompositionStart, handleCompositionEnd, retry,
+    } = useBookSearch();
 
-    const [selectdata,setSelectData] = useState('name')
-
-    const [conponentshowstatus, setConponentShowStatus] = useState(false)
-
-    const [current, setCurrent] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
-
-    useEffect(()=>{
-        // console.log('effect')
-        axios.get(baseUrl).then(response => {
-            const data = response.data
-            // console.log(data)
-            setBookData(data)
-            setSaveData(data)
-        })
-    },[])
-    //只在第一次渲染时运行
-
-    const onSearch = (value) => {
-        // console.log(value);
-        if (value) {
-            const filterdata = bookData.filter(item => {
-                // console.log(item.value)
-                return item.name.includes(value)
-            })
-            // console.log(filterdata)
-            setBookData(filterdata)
-        } else {
-            setBookData(savedata)
-        }
-    }
-    const handleChange = (e)=>{
-        const values = e.target.value
-        // console.log(values)
-        if (values) {
-            // 这里保存一个原始数据，便于反复查找使用
-            const filterdata = savedata.filter(item => {
-                // console.log(item.value)
-                // 根据不同选择查找数据
-                if (selectdata=='name'){
-                    return item.name.includes(values)
-                } else if (selectdata == 'author'){
-                    return item.author.includes(values)
-                } else if (selectdata == 'isbn') {
-                    return item.isbn.includes(values)
-                } else if (selectdata == 'type') {
-                    return item.type.includes(values)
-                } else if (selectdata == 'publisher') {
-                    return item.publish.includes(values)
-                }
-                
-            })
-            // console.log(filterdata)
-            setBookData(filterdata)
-        } else {
-            setBookData(savedata)
-        }
-    }
-
-    const handleSelectChange = (value)=>{
-        setSelectData(value)
-    }
-
-    const onSwitchChange = (checked)=>{
-        setConponentShowStatus(!checked)
-    }
-
-    const onPageChange = (page) => {
-        // console.log(page);
-        setCurrent(page);
+    const pagination = {
+        current,
+        pageSize,
+        total: books.length,
+        showSizeChanger: true,
+        onChange: handlePageChange,
     };
 
-    const handleShowSizeChange = (current, size) => {
-        const newPage = Math.floor(start / size) + 1;
-        // console.log(newPage,size)
-        setPageSize(size);
-        setCurrent(newPage);
-    };
+    function renderResults() {
+        if (error) {
+            return (
+                <Alert
+                    type="error"
+                    showIcon
+                    message={error}
+                    action={<Button size="small" onClick={retry}>重试</Button>}
+                />
+            );
+        }
+        if (!books.length) {
+            if (loading) return null;
+            return (
+                <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={keyword.trim() ? '未找到相关图书' : '暂无图书'}
+                />
+            );
+        }
+        if (!showCards) {
+            return (
+                <Table
+                    columns={isPreview ? createBookColumns(previewActions) : columns}
+                    dataSource={books}
+                    pagination={pagination}
+                    scroll={{ x: 900 }}
+                />
+            );
+        }
 
-    // 对数据切片
-    const start = (current - 1) * pageSize;
-    const end = start + pageSize;
+        const start = (current - 1) * pageSize;
+        const renderActions = previewActions || renderBookActions;
+        return (
+            <>
+                <Row gutter={[16, 16]}>
+                    {books.slice(start, start + pageSize).map(book => (
+                        <Col key={book.key} xs={24} md={12} lg={8} xl={6}>
+                            <Card
+                                hoverable
+                                cover={
+                                    <img
+                                        alt={book.name}
+                                        src={`http://127.0.0.1:5000/images/${book.isbn}.jpg`}
+                                        style={{ aspectRatio: '2 / 3', objectFit: 'contain' }}
+                                    />
+                                }
+                                actions={renderActions(book, false)}
+                            >
+                                <Meta title={book.name} description={book.author} />
+                            </Card>
+                        </Col>
+                    ))}
+                </Row>
+                <Pagination {...pagination} className="pagination" style={{ marginTop: 16 }} />
+            </>
+        );
+    }
 
-    const currentData = bookData.slice(start, end);
-
-    return(
+    return (
         <>
-            <Select defaultValue="图书名称" style={{ width: 120, }} options={selectoptions} className='bookselector' 
-            value={selectdata} onChange={handleSelectChange}/>
-            <Search placeholder="请输入..." onSearch={onSearch} onChange={handleChange} enterButton style={{width: 200,}} />
-            <Switch defaultChecked checkedChildren="图片版" unCheckedChildren="文字版"  onChange={onSwitchChange} className="switch"/>
-            <br/>
-            <br/>
-            {
-                conponentshowstatus?
-                <>
-                        <Row gutter={[8, 16]}>
-                            {
-                                currentData.map((item) => {
-                                    return (
-                                        <Col span={6} key={item.id}>
-                                            <Card
-                                                hoverable
-                                                style={{
-                                                    width: 300,
-                                                }}
-                                                cover={<img alt="example" src={"http://127.0.0.1:5000/images/" + item.isbn + ".jpg"} />}
-                                                actions={[
-                                                    <Detail data={item} />,
-                                                    <Borrow data={item} tag={false} />,
-                                                    <Collect data={item} />
-                                                ]}
-                                            >
-                                                <Meta title={item.name} description={item.author} />
-                                            </Card>
-                                        </Col>
-                                    )
-                                })
-                            }
-                        </Row>
-                        <br/>
-                        <Pagination className="pagination" current={current} showSizeChanger onShowSizeChange={handleShowSizeChange} onChange={onPageChange} total={bookData.length} />
-                </>
-                :
-                <Table columns={columns} dataSource={bookData} locale={{ emptyText: '暂无数据' }} />
-            }
-            
-            
+            <Space wrap size={12} style={{ marginBottom: 16 }}>
+                {!isPreview && (
+                    <Select
+                        aria-label="搜索字段"
+                        style={{ width: 120 }}
+                        options={selectoptions}
+                        value={field}
+                        onChange={handleFieldChange}
+                    />
+                )}
+                <Search
+                    aria-label="搜索图书"
+                    placeholder={isPreview ? '输入书名' : '请输入关键词'}
+                    value={keyword}
+                    onChange={handleChange}
+                    onSearch={handleSearch}
+                    onCompositionStart={handleCompositionStart}
+                    onCompositionEnd={handleCompositionEnd}
+                    maxLength={100}
+                    loading={loading}
+                    allowClear
+                    enterButton="搜索"
+                    style={{ width: 260 }}
+                />
+                <Switch
+                    aria-label="图片版"
+                    checked={showCards}
+                    checkedChildren="图片版"
+                    unCheckedChildren="文字版"
+                    onChange={setShowCards}
+                />
+            </Space>
+            <Spin spinning={loading} delay={150}>
+                {renderResults()}
+            </Spin>
         </>
     );
 }
@@ -384,7 +374,7 @@ const selectoptions = [
 ]
 
 
-const columns = [
+const createBookColumns = renderActions => [
     {
         title:'图书名称',
         dataIndex:'name',
@@ -419,15 +409,13 @@ const columns = [
     {
         title: '操作',
         key: 'action',
-        render:(_,record)=>(
-            <Space size="middle">
-                <Detail data={record}/>
-                <Borrow data={record} tag={true}/>
-                <Collect data={record} />
-            </Space>
-        )
+        render: (_, record) => (
+            <Space size="middle">{renderActions(record, true)}</Space>
+        ),
     },
-]
+];
+
+const columns = createBookColumns(renderBookActions);
 
 const bookdata = [
     {
@@ -516,4 +504,4 @@ const bookdata = [
     },
 ]
 
-export { columns, bookdata, BookList, Detail ,Borrow,Collect} 
+export { columns, bookdata, BookList, Detail, Borrow, Collect };
