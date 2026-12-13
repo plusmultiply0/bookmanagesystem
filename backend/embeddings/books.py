@@ -11,6 +11,10 @@ class Book:
     type: str | None = None
     publish: str | None = None
     intro: str | None = None
+    isbn: str | None = None
+    price: str | None = None
+    number: int | None = None
+    pubdate: str | None = None
 
     @property
     def text(self) -> str:
@@ -43,5 +47,9 @@ def load_books() -> list[Book]:
             bookitem.type,
             bookitem.publish,
             bookitem.intro,
+            bookitem.isbn,
+            bookitem.price,
+            bookitem.number,
+            bookitem.pubdate,
         ).order_by(bookitem.bid)
         return [Book(**row._mapping) for row in rows]

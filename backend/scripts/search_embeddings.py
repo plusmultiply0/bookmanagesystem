@@ -5,48 +5,20 @@ import logging
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from embeddings.books import load_books
 from embeddings.config import EmbeddingConfig
-from embeddings.encoder import EmbeddingEncoder
-from embeddings.index import BookIndex, text_hash
+from services.semantic_search_service import SemanticSearchService
 
 
 def search(config: EmbeddingConfig, query: str, top_k: int) -> None:
-    if not query.strip() or top_k < 1:
-        raise ValueError("搜索内容不能为空，--top-k 必须为正整数")
-    if not config.index_path.is_file():
-        raise ValueError("没有图书索引，请先运行 python -m scripts.build_embeddings")
-    index = BookIndex.load(config.index_path, config.model_key)
-    # 修改、删除或复用 bid 后，旧向量不能用于给新书目打分。
-    hashes = dict(zip(index.ids, index.hashes))
-    books = {}
-    stale = False
-    for book in load_books():
-        text = book.text
-        if not text:
-            continue
-        if hashes.get(book.bid) == text_hash(text):
-            books[book.bid] = book
-        else:
-            stale = True
-    if stale or len(books) != len(hashes):
-        logging.warning("书目已变更，仅展示仍匹配的记录。请运行 python -m scripts.build_embeddings 更新索引")
+    service = SemanticSearchService(config)
+    books = service.search(query, top_k)
     if not books:
         print("索引中暂无可检索的图书")
         return
 
-    encoder = EmbeddingEncoder(config)
-    vector = encoder.encode_query(query)
-    print(f"推理设备 {encoder.device}，搜索内容 {query.strip()}")
-    found = 0
-    for bid, score in index.search(vector, len(index.ids)):
-        if bid not in books:
-            continue
-        book = books[bid]
-        found += 1
-        print(f"{found}. {score:.4f}  [{bid}] 《{book.name or '未命名'}》 {book.author or ''}")
-        if found == top_k:
-            break
+    print(f"推理设备 {service.encoder.device}，搜索内容 {query.strip()}")
+    for rank, book in enumerate(books, 1):
+        print(f"{rank}. {book.score:.4f}  [{book.key}] 《{book.name or '未命名'}》 {book.author or ''}")
 
 
 def main() -> None:

@@ -24,3 +24,7 @@ class BookResponse(BaseModel):
     type: str | None
     intro: str | None
     pubdate: str | None
+
+
+class SemanticBookResponse(BookResponse):
+    score: float = Field(ge=-1, le=1, description="与查询的余弦相似度")

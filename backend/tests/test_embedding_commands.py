@@ -44,8 +44,8 @@ class EmbeddingCommandTests(TestCase):
         books.assert_not_called()
         self.assertEqual(self.path.read_bytes(), b"invalid")
         build(self.config, rebuild=True)
-        with patch("scripts.search_embeddings.load_books", return_value=[]), patch(
-            "scripts.search_embeddings.EmbeddingEncoder"
+        with patch("services.semantic_search_service.load_books", return_value=[]), patch(
+            "services.semantic_search_service.EmbeddingEncoder.encode_query"
         ) as encoder:
             search(self.config, "科幻", 3)
             encoder.assert_not_called()
@@ -57,8 +57,8 @@ class EmbeddingCommandTests(TestCase):
         ):
             build(self.config)
         current = [Book(1, "修改后的书"), self.books[2], Book(5, "新增的书")]
-        with patch("scripts.search_embeddings.load_books", return_value=current), patch(
-            "scripts.search_embeddings.EmbeddingEncoder.encode_query", return_value=[1, 0]
+        with patch("services.semantic_search_service.load_books", return_value=current), patch(
+            "services.semantic_search_service.EmbeddingEncoder.encode_query", return_value=[1, 0]
         ), self.assertLogs(level="WARNING") as logs:
             search(self.config, "科幻", 1)
         self.assertIn("build_embeddings", logs.output[0])
@@ -67,7 +67,7 @@ class EmbeddingCommandTests(TestCase):
         self.assertNotIn("白夜行", self.output.getvalue())
 
     def test_invalid_arguments_or_missing_index_dont_query_database(self):
-        with patch("scripts.search_embeddings.load_books") as books:
+        with patch("services.semantic_search_service.load_books") as books:
             for query, top_k in [("  ", 1), ("查询", 0), ("查询", 1)]:
                 with self.subTest(query=query, top_k=top_k), self.assertRaises(ValueError):
                     search(self.config, query, top_k)

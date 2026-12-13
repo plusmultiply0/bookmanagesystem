@@ -49,5 +49,5 @@ class BookTest(unittest.TestCase):
             books = load_books()
         self.assertEqual(books, [
             Book(bid=2, name="白夜行", author="东野圭吾", intro="简介"),
-            Book(bid=9, name="白夜行", type="推理"),
+            Book(bid=9, name="白夜行", type="推理", price="39", number=0),
         ])
