@@ -3,6 +3,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from schemas.book import BookResponse
 
 
+class AskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=500, description="馆藏问题或阅读偏好")
+    top_k: int | None = Field(default=None, ge=1, le=10, strict=True, description="最大来源数量")
+
+
 class AskResponse(BaseModel):
     answer: str
     sources: list[BookResponse]

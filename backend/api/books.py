@@ -11,7 +11,8 @@ from sqlalchemy.exc import (
 )
 
 from schemas.book import BookResponse, SearchField, SemanticBookResponse
-from services import book_service
+from schemas.rag import AskRequest, AskResponse
+from services import book_service, rag_service
 
 
 router = APIRouter(prefix="/api/books", tags=["图书管理"])
@@ -62,4 +63,21 @@ def semantic_search(
         logger.exception("语义检索不可用")
         raise HTTPException(
             status_code=503, detail="语义搜索暂时不可用，请稍后重试或切换到关键词搜索"
+        ) from error
+
+
+@router.post(
+    "/ask",
+    summary="智能图书问答，返回回答与对应馆藏",
+    responses={503: {"description": "书目或检索服务暂时不可用"}},
+)
+def ask_books(payload: AskRequest) -> AskResponse:
+    try:
+        return rag_service.ask(payload.question, payload.top_k)
+    except SQLAlchemyError as error:
+        raise HTTPException(status_code=503, detail="数据库暂时不可用，请稍后重试") from error
+    except (ImportError, OSError, ValueError, RuntimeError, AssertionError) as error:
+        logger.error("问答检索异常 %s", type(error).__name__)
+        raise HTTPException(
+            status_code=503, detail="馆藏检索暂时不可用，请稍后重试或切换到关键词搜索"
         ) from error
