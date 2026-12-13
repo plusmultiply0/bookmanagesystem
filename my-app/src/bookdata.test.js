@@ -48,7 +48,7 @@ test('登录后的图书列表按回车提交语义查询，表格显示书名�
     expect(within(row).getByText(hit.author)).toBeInTheDocument();
 });
 
-test.each([/借\s*阅/, /收\s*藏/])('访客点击搜索后展示图书卡片，%s 仍要求登录', async action => {
+function renderPreview() {
     render(
         <MemoryRouter>
             <Routes>
@@ -57,13 +57,66 @@ test.each([/借\s*阅/, /收\s*藏/])('访客点击搜索后展示图书卡片�
             </Routes>
         </MemoryRouter>
     );
-    await enterQuery();
-    fireEvent.click(screen.getByRole('button', { name: /搜\s*索/ }));
-    expect(await screen.findByAltText(hit.name)).toHaveAttribute('src', expect.stringContaining(hit.isbn));
+}
+
+async function expectLoginPrompt(action) {
     fireEvent.click(screen.getByRole('button', { name: action }));
     expect(await screen.findByText('收藏或借阅前请先登录！')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '去登录' }));
     expect(await screen.findByText('登录页面')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('去登录')).not.toBeInTheDocument());
+}
+
+test.each([/借\s*阅/, /收\s*藏/])('访客点击搜索后展示图书卡片，%s 仍要求登录', async action => {
+    renderPreview();
+    await enterQuery();
+    fireEvent.click(screen.getByRole('button', { name: /搜\s*索/ }));
+    expect(await screen.findByAltText(hit.name)).toHaveAttribute('src', expect.stringContaining(hit.isbn));
+    await expectLoginPrompt(action);
     expect(axios.post).not.toHaveBeenCalled();
+});
+
+async function enterQuestion() {
+    await screen.findByText('暂无图书');
+    fireEvent.click(screen.getByRole('radio', { name: 'AI 智能问答' }));
+    const input = screen.getByLabelText('图书问题');
+    fireEvent.change(input, { target: { value: '  推荐科幻小说  ' } });
+    return input;
+}
+
+test('智能问答提交问题，展示馆藏回答及对应来源，清空后隐藏回答', async () => {
+    const answer = '推荐阅读这部描写外星文明的小说 [1]。';
+    axios.post.mockResolvedValueOnce({ data: { answer, sources: [hit], fallback: false } });
+    render(<BookList />);
+    const input = await enterQuestion();
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, shiftKey: true });
+    expect(axios.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
+    expect(axios.post).toHaveBeenCalledWith('/api/books/ask', { question: '推荐科幻小说' }, {
+        signal: expect.anything(), timeout: 95000,
+    });
+    const response = within(await screen.findByRole('article'));
+    expect(response.getByText('馆藏回答')).toBeInTheDocument();
+    expect(response.getByText(answer)).toBeInTheDocument();
+    const source = within(response.getByRole('listitem'));
+    expect(source.getByText('[1] 三体Ⅱ')).toBeInTheDocument();
+    expect(source.getByText(hit.author)).toBeInTheDocument();
+    expect(source.getByText('库存 3 本')).toBeInTheDocument();
+    expect(source.getByAltText(hit.name)).toHaveAttribute('src', expect.stringContaining(hit.isbn));
+    fireEvent.click(screen.getByRole('button', { name: /清\s*空/ }));
+    expect(input).toHaveValue('');
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+});
+
+test('访客回车提问，模型降级时展示本地书单，借阅来源图书仍需登录', async () => {
+    const answer = '以下是相关馆藏。';
+    axios.post.mockResolvedValueOnce({ data: { answer, sources: [hit], fallback: true } });
+    renderPreview();
+    const input = await enterQuestion();
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+    expect(await screen.findByText('本地检索结果')).toBeInTheDocument();
+    expect(screen.getByText(answer)).toBeInTheDocument();
+    expect(screen.getByText('[1] 三体Ⅱ')).toBeInTheDocument();
+    await expectLoginPrompt(/借\s*阅/);
+    expect(axios.post).toHaveBeenCalledTimes(1);
 });

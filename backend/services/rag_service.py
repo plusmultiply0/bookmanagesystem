@@ -27,7 +27,14 @@ def _retrieve(question: str, limit: int, min_score: float) -> list[BookResponse]
     from services.semantic_search_service import get_search_service
 
     results = get_search_service().search(question, limit)
-    return [book for book in results if book.score >= min_score]
+    candidates = [book for book in results if book.score >= min_score and book.name]
+    # 明确指定分类时，不用其他类别的相似书凑满推荐数。只使用实际馆藏的分类名。
+    matches = [
+        book for book in candidates
+        if book.type and len(book.type) >= 2 and book.type in question
+        and book.type not in {"小说", "其他"}
+    ]
+    return matches or candidates
 
 
 def _local_list(books: list[BookResponse]) -> AskResponse:

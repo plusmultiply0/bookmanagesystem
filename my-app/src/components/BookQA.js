@@ -32,7 +32,7 @@ export default function BookQA({ renderActions }) {
                         aria-label="图书问题"
                         value={question}
                         maxLength={500}
-                        autoSize={{ minRows: 2, maxRows: 6 }}
+                        rows={3}
                         placeholder="输入问题，按回车发送，Shift + 回车换行"
                         onChange={event => edit(event.target.value)}
                         onPressEnter={handleEnter}
@@ -60,7 +60,7 @@ export default function BookQA({ renderActions }) {
                 )}
             </div>
             <div aria-live="polite" aria-busy={loading}>
-                {loading && <p className="book-qa__loading"><Spin size="small" /> 正在查找馆藏并整理回答…</p>}
+                {loading && <div className="book-qa__loading"><Spin size="small" /> 正在查找馆藏并整理回答…</div>}
                 {error && <Alert type="error" showIcon message={error}
                     action={<Button onClick={submit} size="small">重试</Button>} />}
                 {result && (

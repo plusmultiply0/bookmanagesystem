@@ -59,6 +59,15 @@ class RagTests(TestCase):
         self.assertEqual(ask("天气如何").sources, [])
         self.generate.assert_not_called()
 
+    def test_explicit_genre_uses_catalog_categories_before_generation(self):
+        unrelated = hit(2, 0.51).model_copy(update={"type": "互联网"})
+        self.search.return_value.search.return_value = [hit(), unrelated]
+        del os.environ["LLM_API_KEY"]
+        specific = ask("我想看一本关于外星文明的科幻小说，有什么推荐？")
+        self.assertEqual([source.key for source in specific.sources], [1])
+        general = ask("关于技术与社会的书")
+        self.assertEqual([source.key for source in general.sources], [1, 2])
+
     def test_no_key_returns_only_local_matches(self):
         del os.environ["LLM_API_KEY"]
         result = ask("科幻小说")
