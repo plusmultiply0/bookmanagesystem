@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from schemas.book import SemanticBookResponse
 from schemas.rag import AskResponse
+from services.ask_limiter import AskBusy, AskLimiter
 
 
 PATH = "/api/books/ask"
@@ -20,6 +21,11 @@ class AskApiTests(TestCase):
             from main import app
         cls.client = TestClient(app)
         cls.addClassCleanup(cls.client.close)
+
+    def setUp(self):
+        limiter = patch("api.books.ask_limiter", AskLimiter())
+        limiter.start()
+        self.addCleanup(limiter.stop)
 
     def test_trimmed_question_and_sources(self, ask):
         source = SemanticBookResponse(
@@ -60,3 +66,29 @@ class AskApiTests(TestCase):
                 self.assertEqual(response.status_code, 503)
                 self.assertNotIn("private-details", response.text)
                 self.assertEqual(self.client.get("/api/health").status_code, 200)
+
+    def test_rate_limit_returns_retry_header_before_generation(self, ask):
+        ask.return_value = AskResponse(answer="没有可靠资料", sources=[])
+        with patch("api.books.ask_limiter", AskLimiter(per_minute=1)):
+            self.assertEqual(self.client.post(PATH, json={"question": "推荐"}).status_code, 200)
+            busy = self.client.post(PATH, json={"question": "推荐"})
+        self.assertEqual(busy.status_code, 429)
+        self.assertGreater(int(busy.headers["Retry-After"]), 0)
+        ask.assert_called_once()
+
+
+class AskLimiterTests(TestCase):
+    def test_slots_release_after_errors_and_budgets_expire(self):
+        limiter = AskLimiter(per_minute=1, concurrency=1)
+        with patch("services.ask_limiter.monotonic", return_value=0) as clock:
+            with self.assertRaises(ValueError), limiter.slot("first"):
+                with self.assertRaises(AskBusy), limiter.slot("another"):
+                    self.fail("并发限制失效")
+                raise ValueError("模拟推理异常")
+            with limiter.slot("another"):
+                pass
+            with self.assertRaises(AskBusy), limiter.slot("first"):
+                self.fail("频率限制失效")
+            clock.return_value = 60
+            with limiter.slot("first"):
+                pass

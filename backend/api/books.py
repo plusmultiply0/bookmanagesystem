@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy.exc import (
     DisconnectionError,
     InterfaceError,
@@ -13,10 +13,12 @@ from sqlalchemy.exc import (
 from schemas.book import BookResponse, SearchField, SemanticBookResponse
 from schemas.rag import AskRequest, AskResponse
 from services import book_service, rag_service
+from services.ask_limiter import AskBusy, AskLimiter
 
 
 router = APIRouter(prefix="/api/books", tags=["图书管理"])
 logger = logging.getLogger(__name__)
+ask_limiter = AskLimiter()
 
 
 @router.get(
@@ -69,11 +71,20 @@ def semantic_search(
 @router.post(
     "/ask",
     summary="智能图书问答，返回回答与对应馆藏",
-    responses={503: {"description": "书目或检索服务暂时不可用"}},
+    responses={
+        429: {"description": "提问过于频繁或并发已满"},
+        503: {"description": "书目或检索服务暂时不可用"},
+    },
 )
-def ask_books(payload: AskRequest) -> AskResponse:
+def ask_books(payload: AskRequest, request: Request) -> AskResponse:
     try:
-        return rag_service.ask(payload.question, payload.top_k)
+        with ask_limiter.slot(request.client.host if request.client else "unknown"):
+            return rag_service.ask(payload.question, payload.top_k)
+    except AskBusy as error:
+        raise HTTPException(
+            status_code=429, detail="问答请求较多，请稍后重试",
+            headers={"Retry-After": str(error.retry_after)},
+        ) from error
     except SQLAlchemyError as error:
         raise HTTPException(status_code=503, detail="数据库暂时不可用，请稍后重试") from error
     except (ImportError, OSError, ValueError, RuntimeError, AssertionError) as error:

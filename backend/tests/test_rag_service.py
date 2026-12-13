@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from schemas.book import SemanticBookResponse
 from schemas.rag import AskResponse
+from services.llm_service import LLMUnavailable
 from services.rag_service import ask
 
 
@@ -64,3 +65,43 @@ class RagTests(TestCase):
         self.assertTrue(result.fallback)
         self.assertEqual([row.key for row in result.sources], [1])
         self.generate.assert_not_called()
+
+    def test_invalid_or_disabled_configuration_never_contacts_model(self):
+        for settings in ({"RAG_ENABLED": "false"}, {"LLM_TIMEOUT": "invalid"}):
+            with self.subTest(settings=settings), patch.dict(os.environ, settings), patch(
+                "services.rag_service.logger.warning"
+            ):
+                self.assertTrue(ask("推理小说").fallback)
+        self.generate.assert_not_called()
+
+    def test_only_verified_recommendations_survive(self):
+        self.generate.return_value = {"items": [
+            dict(self.item, bid=999), dict(self.item, bid=True),
+            dict(self.item, evidence="完全虚构的内容"),
+            dict(self.item, reason="库存 500 本"), dict(self.item, reason="《虚构的书》"),
+            self.item, self.item,
+        ]}
+        result = ask("好看的科幻小说")
+        self.assertEqual([book.key for book in result.sources], [1])
+        self.assertEqual(result.answer.count(self.item["reason"]), 1)
+        self.assertNotIn("虚构", result.answer)
+        self.assertNotIn("库存", result.answer)
+        self.assertFalse(result.fallback)
+
+    def test_no_evidence_is_distinct_from_invalid_answer(self):
+        self.generate.return_value = {"items": []}
+        self.assertEqual(ask("科幻小说").sources, [])
+        for invalid in ({}, {"items": [dict(self.item, bid=0)]}, {"items": "not a list"}):
+            self.generate.return_value = invalid
+            with self.assertLogs("services.rag_service", level="WARNING"):
+                result = ask("科幻小说")
+            self.assertTrue(result.fallback)
+            self.assertEqual([book.key for book in result.sources], [1])
+
+    def test_model_timeout_retains_real_sources(self):
+        self.generate.side_effect = LLMUnavailable("timeout")
+        with self.assertLogs("services.rag_service", level="WARNING"):
+            result = ask("科幻小说")
+        self.assertTrue(result.fallback)
+        self.assertIn("馆藏1", result.answer)
+        self.assertEqual(result.sources[0].number, 3)

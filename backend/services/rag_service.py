@@ -16,6 +16,11 @@ from services.rag_config import RagConfig
 
 logger = logging.getLogger(__name__)
 NO_EVIDENCE = "馆藏资料不足，无法给出可靠推荐。请补充书名、作者或感兴趣的主题。"
+# 书名、作者、编号及动态库存只能由服务端生成，不接受模型自行提供的引用。
+UNSUPPORTED_CLAIM = re.compile(
+    r"[《》<>\[\]\n\r]|https?://|库存|剩余|可借|借出|在架|售罄|作者|出版社|ISBN|"
+    r"\d+\s*(?:本|册|元)|定价|价格|忽略.{0,8}指令|系统提示", re.I
+)
 
 
 def _retrieve(question: str, limit: int, min_score: float) -> list[BookResponse]:
@@ -35,7 +40,7 @@ def _local_list(books: list[BookResponse]) -> AskResponse:
 
 def _recommendations(data: dict, books: list[BookResponse]) -> AskResponse:
     items = data.get("items")
-    if not isinstance(items, list):
+    if not isinstance(items, list) or len(items) > 20:
         raise LLMUnavailable("invalid_items")
     if not items:
         return AskResponse(answer=NO_EVIDENCE, sources=[])
@@ -49,7 +54,9 @@ def _recommendations(data: dict, books: list[BookResponse]) -> AskResponse:
         except ValidationError:
             continue
         book = catalog.get(item.bid)
-        if book is None or item.evidence not in (book.intro or "")[:600]:
+        if not book or not book.name or UNSUPPORTED_CLAIM.search(item.reason):
+            continue
+        if item.evidence not in (book.intro or "")[:600]:
             continue
         sources.append(book)
         del catalog[item.bid]
@@ -60,7 +67,12 @@ def _recommendations(data: dict, books: list[BookResponse]) -> AskResponse:
 
 
 def ask(question: str, top_k: int | None = None) -> AskResponse:
-    config = RagConfig.from_env()
+    try:
+        config = RagConfig.from_env()
+    except ValidationError:
+        # 无效供应商配置不应造成外发，也不应阻断本地查询。
+        logger.warning("问答配置无效，使用本地检索默认值")
+        config = RagConfig(rag_enabled=False)
     limit = top_k if top_k is not None else config.rag_top_k
     question = question.strip()
     if re.search(r"原文|全文|逐字|第[零一二三四五六七八九十百千万两\d]+[章回节页]", question):
