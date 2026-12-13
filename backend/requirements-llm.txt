@@ -1,0 +1,2 @@
+# OpenAI 兼容的 Chat Completions HTTP 客户端
+requests==2.34.2
