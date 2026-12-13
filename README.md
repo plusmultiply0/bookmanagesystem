@@ -128,9 +128,63 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/books/semantic-search?q=$q&top_k=3"
 
 成功时返回与关键词接口 `GET /api/books/search` 结构一致的图书数组，每本书额外包含 `score`。结果按相似度降序排列，库存和价格取自正式书目。没有有效记录时返回空数组。参数错误返回 422，模型、依赖、索引或数据库不可用时返回 503。AI 服务异常时仍可切换到关键词搜索。
 
-### 回归测试
+## AI 智能问答
 
-在 `backend` 虚拟环境中安装测试依赖后运行后端测试。测试使用独立的 SQLite 内存库和模拟编码器，无需 GPU 或本地 MySQL。
+在图书列表或访客预览页选择「AI 智能问答」。每次提问独立处理，按回车发送，Shift + 回车换行。可以取消、清空或重试。来源卡片提供详情、借阅和收藏，访客执行借阅和收藏时仍需登录。
+
+- **查馆藏。** 输入「《三体Ⅱ》还有库存吗？」或 ISBN。明确的书目查询直接读取 MySQL 正式书目，不调用生成模型。区分零库存与库存未知，书名建议使用书名号。
+- **找推荐。** 输入「推荐几本日本悬疑推理小说」。先完成上面的本地语义检索配置和索引构建。问答复用同一份模型缓存和索引，优先采用与问题中明确分类相符的候选书。
+- **核对来源。** 系统只有书目和简介，无法核实章节原文。启用生成后，推荐理由旁会显示简介摘录，编号对应下方卡片。服务端检查图书编号与摘录，推荐理由仍可能有误，可打开详情核对。
+
+### 生成模型配置
+
+默认不需要 API Key。未配置密钥时仍可查询馆藏或获取本地推荐书单。要启用云端生成，在 `backend` 虚拟环境中执行 `python -m pip install -r requirements-llm.txt`，将以下配置放在本地 `backend/.env`，保留数据库和向量设置。填入自己的密钥并重启后端。
+
+```dotenv
+# 智能图书问答（留空密钥时仅用本地馆藏）
+LLM_PROVIDER=deepseek
+LLM_API_KEY=
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=deepseek-flash
+LLM_TIMEOUT=30
+LLM_TEMPERATURE=0.3
+LLM_MAX_TOKENS=800
+RAG_TOP_K=5
+RAG_MIN_SCORE=0.45
+RAG_ENABLED=true
+```
+
+默认使用 [DeepSeek 的 Chat Completions 接口](https://api-docs.deepseek.com/zh-cn/) 和 [JSON 输出](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。接入其他兼容服务时将 `LLM_PROVIDER` 改为 `openai-compatible`，同时替换地址、模型名和密钥。地址填到 API 根路径（如 `https://example.org/v1`），后端自动追加 `/chat/completions`。远程地址使用 HTTPS。超时设置单位为秒。
+
+云端调用可能产生费用。启用后，登录用户和访客都可以触发调用。后端只发送指令、用户本次问题，以及候选书的编号、书名、作者、分类和最多 600 字符的简介。请勿在问题中写入个人信息。密钥只放在后端，勿提交到 Git。设为 `RAG_ENABLED=false` 并重启后可关闭外部生成，保留本地检索。
+
+### 问答接口
+
+`POST /api/books/ask` 接收 JSON。必填字段 `question` 去除首尾空白后为 1 至 500 个字符。可选整数 `top_k` 限制来源数量，范围 1 至 10，默认读取 `RAG_TOP_K`。PowerShell 示例
+
+```powershell
+$body = @{ question = '推荐几本日本悬疑推理小说'; top_k = 3 } | ConvertTo-Json
+$result = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5000/api/books/ask' -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+$result.answer
+$result.sources | Select-Object key, name, author, number
+```
+
+响应包含文本 `answer`、按引用顺序排列的完整书目数组 `sources` 和布尔值 `fallback`。
+
+| 场景 | 行为 |
+| --- | --- |
+| 书目事实查询或有效生成 | 返回馆藏回答，`fallback=false` |
+| 未启用生成、模型超时、配额不足或引用校验全部失败 | 返回本地匹配书单，`fallback=true` |
+| 没有可靠依据 | 返回资料不足提示，`sources=[]`。可按实际馆藏调整相似度下限 `RAG_MIN_SCORE` |
+| 参数错误 | HTTP 422 |
+| 同一客户端地址每分钟超过 10 次或单进程已有 2 个问答请求 | HTTP 429，响应头 `Retry-After` 给出建议等待秒数 |
+| 数据库、必要的向量依赖或索引不可用 | HTTP 503。检查 MySQL、依赖与索引状态 |
+
+限流按后端进程独立计数。将 `services.rag_service` 和 `services.llm_service` 的日志级别设为 INFO，可查看检索耗时、生成耗时和供应商返回的总 Token 数。
+
+## 回归测试
+
+在已安装基础依赖、语义检索依赖和问答依赖的 `backend` 虚拟环境中安装测试依赖后运行后端测试。测试使用 SQLite 内存库、模拟编码器和模拟模型 HTTP 响应，无需 GPU、本地 MySQL 或真实密钥。
 
 ```powershell
 python -m pip install -r requirements-test.txt
