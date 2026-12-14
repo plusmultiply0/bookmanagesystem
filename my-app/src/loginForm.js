@@ -1,4 +1,5 @@
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { saveChat } from './api/chat';
 import { Button, Checkbox, Form, Input, Alert, Statistic, message } from 'antd';
 import axios from 'axios';
 import { useState, useRef, useEffect } from 'react';
@@ -80,6 +81,7 @@ const LoginForm = () => {
             // console.log('res1:',res1)
             // console.log(res1.access_token)
             setlogged(true)
+            saveChat(null)
             window.localStorage.setItem('loggedToken', res1.access_token)
             window.localStorage.setItem('loggedUser',values.username)
             if (values.isAdmin){

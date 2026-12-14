@@ -4,6 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import axios from 'axios';
 import { BookPreview } from './beforeLogin';
 import { BookList } from './bookdata';
+import { streamQuestion } from './api/chat';
+
+jest.mock('./api/chat', () => ({
+    streamQuestion: jest.fn(), currentChat: () => null, saveChat: jest.fn(),
+}));
 
 jest.mock('axios', () => {
     const client = { get: jest.fn(), post: jest.fn() };
@@ -86,15 +91,13 @@ async function enterQuestion() {
 
 test('智能问答提交问题，展示馆藏回答及对应来源，清空后隐藏回答', async () => {
     const answer = '推荐阅读这部描写外星文明的小说 [1]。';
-    axios.post.mockResolvedValueOnce({ data: { answer, sources: [hit], fallback: false } });
+    mockAnswer(answer, false);
     render(<BookList />);
     const input = await enterQuestion();
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, shiftKey: true });
     expect(axios.post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
-    expect(axios.post).toHaveBeenCalledWith('/api/books/ask', { question: '推荐科幻小说' }, {
-        signal: expect.anything(), timeout: 95000,
-    });
+    expect(streamQuestion).toHaveBeenCalledWith({ question: '推荐科幻小说' }, expect.anything(), expect.any(Function));
     const response = within(await screen.findByRole('article'));
     expect(response.getByText('馆藏回答')).toBeInTheDocument();
     expect(response.getByText(answer)).toBeInTheDocument();
@@ -108,9 +111,18 @@ test('智能问答提交问题，展示馆藏回答及对应来源，清空后�
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
 });
 
+function mockAnswer(answer, fallback) {
+    streamQuestion.mockImplementationOnce(async (_, signal, emit) => {
+        emit('start', { request_id: 'id', conversation_id: 'chat', max_rounds: 5 });
+        emit('delta', { text: answer });
+        emit('sources', { books: [hit] });
+        emit('done', { request_id: 'id', fallback });
+    });
+}
+
 test('访客回车提问，模型降级时展示本地书单，借阅来源图书仍需登录', async () => {
     const answer = '以下是相关馆藏。';
-    axios.post.mockResolvedValueOnce({ data: { answer, sources: [hit], fallback: true } });
+    mockAnswer(answer, true);
     renderPreview();
     const input = await enterQuestion();
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
@@ -118,5 +130,5 @@ test('访客回车提问，模型降级时展示本地书单，借阅来源图�
     expect(screen.getByText(answer)).toBeInTheDocument();
     expect(screen.getByText('[1] 三体Ⅱ')).toBeInTheDocument();
     await expectLoginPrompt(/借\s*阅/);
-    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(streamQuestion).toHaveBeenCalledTimes(1);
 });

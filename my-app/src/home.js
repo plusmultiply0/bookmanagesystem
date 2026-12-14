@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { saveChat } from './api/chat';
 
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 
@@ -161,6 +162,7 @@ const LoginStatus = ()=>{
 
     const handleClick = ()=>{
         // console.log('delete ok!')
+        saveChat(null)
         window.localStorage.removeItem('loggedUser')
         window.localStorage.removeItem('loggedToken')
         if (window.localStorage.getItem('admin')){

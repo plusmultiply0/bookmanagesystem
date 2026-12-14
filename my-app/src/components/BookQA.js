@@ -1,91 +1,99 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, Button, Input, Space, Spin } from 'antd';
-import { BookOutlined, SendOutlined } from '@ant-design/icons';
+import { BookOutlined, PlusOutlined, ReloadOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
 import useBookQA from '../hooks/useBookQA';
+import ChatMessage from './ChatMessage';
 import './BookQA.css';
 
 const examples = ['推荐几本日本推理小说', '《三体Ⅱ》还有库存吗？', '想了解明朝历史，读什么好？'];
 
 export default function BookQA({ renderActions }) {
-    const { question, setQuestion, submit, clear, loading, error, result } = useBookQA();
+    const {
+        question, setQuestion, submit, stop, clear, retry, regenerate,
+        loading, restoring, error, turns, draft,
+    } = useBookQA();
     const input = useRef(null);
+    const thread = useRef(null);
+    const follow = useRef(true);
+    const empty = !turns.length && !draft;
+    const busy = loading || restoring;
 
-    function edit(value) {
-        if (result || error) clear();
-        setQuestion(value);
+    useEffect(() => {
+        const area = thread.current;
+        if (area && follow.current) area.scrollTop = area.scrollHeight;
+    }, [turns, draft, error]);
+
+    function send() {
+        follow.current = true;
+        submit();
     }
 
     function handleEnter(event) {
         if (event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
         event.preventDefault();
-        submit();
+        send();
     }
 
     return (
         <section className="book-qa" aria-label="智能图书问答">
             <div className="book-qa__desk">
-                <h2><BookOutlined /> 今天想读点什么？</h2>
-                <p>查库存、找新书，或说说你的阅读偏好。启用云端模型后，问题和相关书目会发送给模型服务，请勿填写个人信息。</p>
+                <header>
+                    <h2><BookOutlined /> {empty ? '今天想读点什么？' : '馆藏问答'}</h2>
+                    {(!empty || error || restoring) && <Space size={2}>
+                        <Button type="text" icon={<PlusOutlined />} onClick={() => clear(false)}>新对话</Button>
+                        <Button type="text" onClick={() => clear()}>清空历史</Button>
+                    </Space>}
+                </header>
+                <p>查库存、找新书，或说说你的阅读偏好。云端模式会发送问题、相关主题和候选书目，请勿填写个人信息。</p>
+                {restoring && <Spin size="small" />}
+                {(!empty || error) && (
+                    <div className="book-qa__thread" ref={thread} role="log" aria-label="问答记录"
+                        onScroll={({ currentTarget: area }) => {
+                            follow.current = area.scrollHeight - area.scrollTop - area.clientHeight < 48;
+                        }}>
+                        {turns.map(turn => (
+                            <ChatMessage key={turn.request_id || 'single'} turn={turn} renderActions={renderActions} />
+                        ))}
+                        {draft && <ChatMessage turn={draft} renderActions={renderActions} generating={loading} />}
+                        {error && <Alert type="error" showIcon message={error} />}
+                        {!busy && draft && <Button onClick={retry} size="small" icon={<ReloadOutlined />}>重试</Button>}
+                        {!busy && !draft && turns.length > 0 && !turns[0].single && (
+                            <Button type="text" onClick={regenerate} icon={<ReloadOutlined />}>重新生成</Button>
+                        )}
+                    </div>
+                )}
                 <div className="book-qa__input">
                     <Input.TextArea
                         ref={input}
                         aria-label="图书问题"
                         value={question}
                         maxLength={500}
-                        rows={3}
-                        placeholder="输入问题，按回车发送，Shift + 回车换行"
-                        onChange={event => edit(event.target.value)}
+                        rows={empty ? 3 : 2}
+                        placeholder={empty ? '输入问题，按回车发送，Shift + 回车换行' : '继续提问，例如“第二本还有库存吗？”'}
+                        onChange={event => setQuestion(event.target.value)}
                         onPressEnter={handleEnter}
-                        disabled={loading}
+                        disabled={busy}
                         bordered={false}
                     />
                     <div className="book-qa__tools">
                         <span>{question.length} / 500</span>
-                        <Button type="text" onClick={clear} disabled={!question && !loading}>
-                            {loading ? '取消' : '清空'}
-                        </Button>
-                        <Button type="primary" icon={<SendOutlined />} onClick={submit}
-                            loading={loading} disabled={!question.trim()}>发送</Button>
+                        {loading ? (
+                            <Button icon={<StopOutlined />} onClick={stop}>停止生成</Button>
+                        ) : (
+                            <Button type="primary" icon={<SendOutlined />} onClick={send}
+                                disabled={busy || !question.trim()}>发送</Button>
+                        )}
                     </div>
                 </div>
-                {!result && !error && !loading && (
+                {empty && !busy && (
                     <Space wrap size={[8, 6]} className="book-qa__examples">
                         {examples.map(text => (
                             <Button key={text} shape="round" onClick={() => {
-                                edit(text);
+                                setQuestion(text);
                                 input.current?.focus();
                             }}>{text}</Button>
                         ))}
                     </Space>
-                )}
-            </div>
-            <div aria-live="polite" aria-busy={loading}>
-                {loading && <div className="book-qa__loading"><Spin size="small" /> 正在查找馆藏并整理回答…</div>}
-                {error && <Alert type="error" showIcon message={error}
-                    action={<Button onClick={submit} size="small">重试</Button>} />}
-                {result && (
-                    <article className="book-qa__answer">
-                        <h3>{result.fallback ? '本地检索结果' : '馆藏回答'}</h3>
-                        <p>{result.answer}</p>
-                        {result.sources.length > 0 && <h3>相关馆藏 · {result.sources.length}</h3>}
-                        <ol className="book-qa__sources">
-                            {result.sources.map((book, index) => (
-                                <li key={book.key}>
-                                    <div className="book-qa__cover">
-                                        {book.isbn && <img alt={book.name || '图书封面'}
-                                            src={`http://127.0.0.1:5000/images/${encodeURIComponent(book.isbn)}.jpg`}
-                                            onError={event => { event.currentTarget.hidden = true; }} />}
-                                    </div>
-                                    <div className="book-qa__meta">
-                                        <h4>[{index + 1}] {book.name || '未命名'}</h4>
-                                        <span>{[book.author, book.type].filter(Boolean).join(' · ')}</span>
-                                        <p>{book.number == null ? '库存未知' : `库存 ${book.number} 本`}</p>
-                                    </div>
-                                    <Space wrap size={6}>{renderActions(book, false)}</Space>
-                                </li>
-                            ))}
-                        </ol>
-                    </article>
                 )}
             </div>
         </section>
