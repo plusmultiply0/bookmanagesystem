@@ -14,6 +14,10 @@ export function getPopularBooks(signal) {
     return api.get('/hotborrowdata', { signal });
 }
 
+export function getCollectedBooks(signal) {
+    return api.get('/hotcollectdata', { signal });
+}
+
 export function getNewBooks(signal) {
     return api.get('/newbookrecommenddata', { signal });
 }

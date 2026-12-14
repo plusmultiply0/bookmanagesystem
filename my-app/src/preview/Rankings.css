@@ -1,0 +1,23 @@
+.ranking-tabs {
+    display: flex;
+    gap: clamp(28px, 5vw, 80px);
+    justify-content: center;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 30px;
+}
+.ranking-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 8px 15px;
+    font-size: 18px;
+    color: var(--muted);
+    border-bottom: 3px solid transparent;
+}
+.ranking-tabs a:hover { color: var(--green); }
+.ranking-tabs a[aria-current] {
+    color: var(--green);
+    font-weight: 600;
+    border-color: var(--green);
+}
+.ranking-tabs a[aria-current] .anticon { color: var(--gold); }
