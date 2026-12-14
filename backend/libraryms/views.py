@@ -1,6 +1,6 @@
 from libraryms import app
 from flask_cors import cross_origin
-from flask import render_template, jsonify, request,send_file
+from flask import jsonify, make_response, render_template, request, send_file
 import os
 
 from flask_jwt_extended import create_access_token
@@ -14,6 +14,13 @@ from functools import wraps
 from services.login_guard import CHALLENGE_TTL, LoginLimited, Misaligned, login_guard
 from services.puzzle_image import draw_puzzle
 from services.redis_backend import RedisUnavailable
+
+
+def _frontend_page(status=200):
+    response = make_response(render_template('index.html'), status)
+    response.cache_control.no_cache = True
+    return response
+
 
 @app.route('/')
 @app.route('/login')
@@ -36,11 +43,11 @@ from services.redis_backend import RedisUnavailable
 @app.route('/home/readerManage')
 @cross_origin()
 def index():
-    return render_template('index.html')
+    return _frontend_page()
 
 @app.errorhandler(404)
 def indexerror(error):
-    return render_template('index.html'),404
+    return _frontend_page(404)
 
 @app.route('/images/<filename>')
 def get_image(filename):
