@@ -14,6 +14,7 @@ import random
 @app.route('/login')
 @app.route('/register')
 @app.route('/bookpreview')
+@app.route('/preview/books')
 @app.route('/permissionerror')
 @app.route('/home')
 @app.route('/home/bookList')

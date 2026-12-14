@@ -50,3 +50,11 @@ class ContextTests(TestCase):
         self.assertNotIn("不应外发", str(ctx.rewrite))
         with patch("services.context_service.lookup_catalog", return_value=None):
             self.assertEqual(self.ask("推荐历史小说").query, "推荐历史小说")
+
+    def test_changed_topic_and_missing_context(self):
+        self.assertIn("历史小说", self.ask("再推荐几本历史小说").query)
+        self.assertEqual(self.ask("再推荐三本").query, "科幻")
+        self.history.turns[-1].reference_ids.append(12)
+        self.assertEqual([b.key for b in self.ask("对比前两本").direct.sources], [3, 9])
+        self.history.turns.clear()
+        self.assertFalse(self.ask("换一批").direct.sources)
