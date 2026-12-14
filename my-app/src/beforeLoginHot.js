@@ -4,7 +4,7 @@ import { FireOutlined, HeartOutlined, ReadOutlined } from '@ant-design/icons';
 import { getPopularBooks, getCollectedBooks, getNewBooks } from './api/books';
 import PreviewHero from './preview/PreviewHero';
 import RankedBooks from './preview/RankHighlights';
-import BookItem from './preview/BookItem';
+import { Availability, BookCover } from './preview/BookItem';
 import { previewActions } from './preview/GuestActions';
 import './preview/Rankings.css';
 
@@ -36,8 +36,25 @@ function Board({ board }) {
     if (!books.length) return <p role="status">暂无{board.label}数据</p>;
     if (board.metric) return <RankedBooks books={books.slice(0, 10)} metric={board.metric} />;
     return (
-        <div className="catalog-rows">
-            {books.map(book => <BookItem key={book.key} book={book} compact actions={previewActions(book)} />)}
+        <div className="new-arrivals">
+            {books.map(book => (
+                <article key={book.key} className="arrival">
+                    <BookCover book={book} />
+                    <div className="arrival-copy">
+                        <div className="arrival-title">
+                            <span>新入馆</span>
+                            <h2>{book.name}</h2>
+                        </div>
+                        <p>{[book.author, book.publish, book.pubdate].filter(Boolean).join(' · ')}</p>
+                        <p className="arrival-intro">{book.intro || '暂无内容简介'}</p>
+                        <div className="detail-stock">
+                            {book.type && <span className="book-tag">{book.type}</span>}
+                            <Availability number={book.number} />
+                        </div>
+                    </div>
+                    <div className="item-actions">{previewActions(book)}</div>
+                </article>
+            ))}
         </div>
     );
 }

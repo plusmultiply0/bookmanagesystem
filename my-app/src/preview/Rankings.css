@@ -138,3 +138,44 @@
 .rank-row .stock { justify-self: center; }
 .rank-count { color: var(--muted); }
 .rank-count strong { color: var(--green); font-size: 18px; }
+
+.new-arrivals { display: grid; gap: 18px; }
+.arrival {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 134px 1fr 184px;
+    gap: 26px;
+    background: linear-gradient(105deg, #f0f4e9, #fffefa 48%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px 30px;
+    cursor: pointer;
+    position: relative;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.arrival .book-jacket { height: 172px; max-width: 100%; justify-self: center; }
+.arrival-title { display: flex; align-items: center; gap: 12px; }
+.arrival-title span {
+    color: #98462e;
+    font-size: 13px;
+    background: #f9e9df;
+    padding: 1px 8px;
+    border-radius: 4px;
+    flex: none;
+}
+.arrival-title h2 { margin: 0; font: bold 23px/1.5 var(--serif); }
+.arrival-copy p { margin: 6px 0; color: var(--muted); }
+.arrival-copy .arrival-intro {
+    margin: 12px 0 16px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.8;
+    color: #3b5349;
+    font-size: 15px;
+}
+.arrival .item-actions { align-self: end; padding: 0; }
+.arrival .save-book { top: 24px; right: 30px; }
+.arrival:hover .book-jacket { transform: translateY(-3px); }
