@@ -56,3 +56,59 @@
     .journal-bars button { font-size: 11px; }
     .journal-body { padding-top: 15px; }
 }
+
+.journal-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    column-gap: 5%;
+}
+.journal-calendar { grid-area: 1 / 2 / 3 / 3; }
+.journal-dates {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px 3px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.journal-dates span { color: var(--muted); font-size: 13px; padding-bottom: 2px; }
+.journal-dates button {
+    font-size: 14px;
+    width: min(100%, 40px);
+    justify-self: center;
+    height: 36px;
+    background: var(--soft);
+    color: var(--green);
+    border-radius: 8px;
+    font-weight: bold;
+}
+.journal-dates button:disabled { cursor: default; background: none; font-weight: normal; color: #6c776f; }
+.journal-dates button:enabled:hover { outline: 1px solid var(--green); }
+.journal-dates [aria-pressed=true] { background: var(--green); color: white; }
+.journal-list {
+    align-self: start;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    font-size: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    margin-top: 12px;
+}
+.journal-list ul, .journal-list p {
+    grid-column: 1 / -1;
+    margin: 8px 0 0;
+    color: var(--muted);
+    padding: 0;
+    list-style: none;
+    max-height: 96px;
+    overflow-y: auto;
+}
+.journal-list li { display: flex; gap: 10px; padding: 3px 0; overflow-wrap: anywhere; }
+.journal-list time { color: var(--gold); min-width: 3em; }
+@media (max-width: 1000px) {
+    .journal-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 4%; }
+}
+@media (max-width: 760px) {
+    .journal-body { display: block; }
+    .journal-calendar { margin-top: 22px; }
+    .journal-dates button { height: 32px; }
+}
