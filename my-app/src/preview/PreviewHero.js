@@ -8,7 +8,7 @@ export default function PreviewHero({ ranking = false, children }) {
                     {ranking ? '热门排行' : '馆藏浏览'}
                     <span aria-hidden="true">{ranking ? '風雅' : '藏書'}</span>
                 </h1>
-                {ranking && <p>看看大家最近都在读什么。</p>}
+                {ranking && <p>从借阅与收藏中，发现大家喜爱的书。</p>}
                 {children}
             </div>
         </header>

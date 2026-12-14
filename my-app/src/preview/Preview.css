@@ -51,3 +51,25 @@
 .preview .preview-action.primary { color: white; background: var(--green); border-color: var(--green); }
 .preview .preview-action.primary:hover { background: #0c3a2d; }
 .preview .preview-action:disabled { color: #6c756f; background: #eeefe9; border-color: transparent; }
+
+.preview-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.preview-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: max(0px, calc((100% - 1370px) / 2));
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(50%, 770px);
+    aspect-ratio: 3;
+    background: url("../images/library-scenes.jpg") center top / 100% 200% no-repeat;
+    mix-blend-mode: multiply;
+    mask-image: linear-gradient(90deg, transparent, black 36%, black 92%, transparent);
+}
+.preview-hero.is-ranking::before { background-position: center bottom; }
+.preview-hero.is-ranking .library-copy { padding-block: 44px; }
