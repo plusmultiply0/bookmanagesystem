@@ -3,6 +3,7 @@ import { Alert, Button, Input, Space, Spin } from 'antd';
 import { BookOutlined, PlusOutlined, ReloadOutlined, SendOutlined, StopOutlined } from '@ant-design/icons';
 import useBookQA from '../hooks/useBookQA';
 import ChatMessage from './ChatMessage';
+import ChatHistory from './ChatHistory';
 import './BookQA.css';
 
 const examples = ['推荐几本日本推理小说', '《三体Ⅱ》还有库存吗？', '想了解明朝历史，读什么好？'];
@@ -10,17 +11,22 @@ const examples = ['推荐几本日本推理小说', '《三体Ⅱ》还有库存
 export default function BookQA({ renderActions }) {
     const {
         question, setQuestion, submit, stop, clear, retry, regenerate,
-        loading, restoring, error, turns, draft,
+        loading, restoring, error, turns, draft, conversation, revision, open, before, older,
     } = useBookQA();
     const input = useRef(null);
     const thread = useRef(null);
     const follow = useRef(true);
+    const previousHeight = useRef(0);
+    const account = localStorage.getItem('loggedToken');
     const empty = !turns.length && !draft;
     const busy = loading || restoring;
 
     useEffect(() => {
         const area = thread.current;
-        if (area && follow.current) area.scrollTop = area.scrollHeight;
+        if (area && previousHeight.current) {
+            area.scrollTop += area.scrollHeight - previousHeight.current;
+            previousHeight.current = 0;
+        } else if (area && follow.current) area.scrollTop = area.scrollHeight;
     }, [turns, draft, error]);
 
     function send() {
@@ -35,22 +41,30 @@ export default function BookQA({ renderActions }) {
     }
 
     return (
-        <section className="book-qa" aria-label="智能图书问答">
+        <section className={'book-qa' + (account ? ' book-qa--account' : '')} aria-label="智能图书问答">
+            {account && <ChatHistory key={account} selected={conversation?.conversation_id}
+                revision={revision} busy={busy} onNew={() => clear(false)}
+                onSelect={id => { follow.current = true; open(id); }} />}
             <div className="book-qa__desk">
                 <header>
-                    <h2><BookOutlined /> {empty ? '今天想读点什么？' : '馆藏问答'}</h2>
-                    {(!empty || error || restoring) && <Space size={2}>
+                    <h2><BookOutlined /> {conversation?.title || (empty ? '今天想读点什么？' : '馆藏问答')}</h2>
+                    {!account && (!empty || error || restoring) && <Space size={2}>
                         <Button type="text" icon={<PlusOutlined />} onClick={() => clear(false)}>新对话</Button>
                         <Button type="text" onClick={() => clear()}>清空历史</Button>
                     </Space>}
                 </header>
-                <p>查库存、找新书，或说说你的阅读偏好。云端模式会发送问题、相关主题和候选书目，请勿填写个人信息。</p>
+                <p>{account ? '账号历史可在重新登录后查看。' : '访客对话仅临时保存。'}云端模式会发送问题、相关主题和候选书目，请勿填写个人信息。</p>
                 {restoring && <Spin size="small" />}
                 {(!empty || error) && (
                     <div className="book-qa__thread" ref={thread} role="log" aria-label="问答记录"
                         onScroll={({ currentTarget: area }) => {
                             follow.current = area.scrollHeight - area.scrollTop - area.clientHeight < 48;
                         }}>
+                        {before && <Button type="link" block disabled={busy} onClick={() => {
+                            follow.current = false;
+                            previousHeight.current = thread.current.scrollHeight;
+                            older();
+                        }}>查看更早的问答</Button>}
                         {turns.map(turn => (
                             <ChatMessage key={turn.request_id || 'single'} turn={turn} renderActions={renderActions} />
                         ))}

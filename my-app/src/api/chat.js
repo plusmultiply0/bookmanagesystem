@@ -29,9 +29,15 @@ async function request(path, method, signal, payload) {
     return response;
 }
 
-export async function loadChat(id, signal) {
-    const response = await request('conversations/' + encodeURIComponent(id), 'GET', signal);
-    return (await response.json()).turns;
+export async function listChats(page, signal) {
+    const response = await request('conversations?page=' + page, 'GET', signal);
+    return response.json();
+}
+
+export async function loadChat(id, signal, before) {
+    const cursor = before ? '?before=' + encodeURIComponent(before) : '';
+    const response = await request('conversations/' + encodeURIComponent(id) + cursor, 'GET', signal);
+    return response.json();
 }
 
 export function deleteChat(id) {

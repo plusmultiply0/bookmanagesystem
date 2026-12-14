@@ -83,7 +83,7 @@ test.each([429, 503])('收到 %i 后可按原问题重试并展示本地书单',
 test('刷新恢复、重新生成失败保留旧答案，重试成功后替换，清空删除远端历史', async () => {
     currentChat.mockReturnValue('chat');
     const old = { question: '第一本', request_id: 'old', answer: '原回答' };
-    loadChat.mockResolvedValue([old]);
+    loadChat.mockResolvedValue({ turns: [old] });
     deleteChat.mockResolvedValue({});
     const { result } = renderHook(useBookQA);
     await waitFor(() => expect(result.current.turns).toEqual([old]));
@@ -98,4 +98,28 @@ test('刷新恢复、重新生成失败保留旧答案，重试成功后替换�
     expect(result.current.turns[0].request_id).toBe('r');
     act(() => result.current.clear());
     expect(deleteChat).toHaveBeenCalledWith('chat');
+});
+
+test('快速切换忽略迟到的回答，按游标加载更早记录并带版本追问', async () => {
+    const { result } = renderHook(useBookQA);
+    let finish;
+    loadChat.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+        .mockResolvedValueOnce({ turns: [{ question: '新' }], next_before: 5, version: 3 })
+        .mockResolvedValueOnce({ turns: [{ question: '旧' }], next_before: null, version: 3 });
+    act(() => { result.current.open('a'); });
+    await act(async () => { await result.current.open('b'); });
+    await act(async () => { finish({ turns: [], version: 1 }); });
+    expect(result.current.conversation.conversation_id).toBe('b');
+    await act(async () => { await result.current.older(); });
+    expect(loadChat).toHaveBeenLastCalledWith('b', expect.anything(), 5);
+    expect(result.current.turns.map(t => t.question)).toEqual(['旧', '新']);
+    streamQuestion.mockImplementationOnce(async (_, signal, emit) => {
+        emit('start', { conversation_id: 'b', request_id: 'next', max_rounds: 1 });
+        emit('done', { request_id: 'next', conversation: { conversation_id: 'b', version: 4 } });
+    });
+    act(() => result.current.setQuestion('追问'));
+    await act(async () => { await result.current.submit(); });
+    expect(streamQuestion.mock.calls[0][0]).toMatchObject({ conversation_id: 'b', conversation_version: 3 });
+    expect(result.current.turns).toHaveLength(3);
+    expect(result.current.conversation.version).toBe(4);
 });
