@@ -130,16 +130,6 @@
   text-align: center;
 }
 
-.borrowlist{
-  width: 70%;
-  text-align: center;
-}
-
-.carousel{
-  /* text-align: center; */
-  width: 25%;
-}
-
 .filehover:hover{
   color: #1890FF;
   cursor: pointer;
