@@ -8,7 +8,7 @@ import './BookQA.css';
 
 const examples = ['推荐几本日本推理小说', '《三体Ⅱ》还有库存吗？', '想了解明朝历史，读什么好？'];
 
-export default function BookQA({ renderActions }) {
+export default function BookQA({ renderActions, cover }) {
     const {
         question, setQuestion, submit, stop, clear, retry, regenerate,
         loading, restoring, error, turns, draft, conversation, revision, accountEpoch, open, before, older, renamed,
@@ -66,9 +66,9 @@ export default function BookQA({ renderActions }) {
                             older();
                         }}>查看更早的问答</Button>}
                         {turns.map(turn => (
-                            <ChatMessage key={turn.request_id || 'single'} turn={turn} renderActions={renderActions} />
+                            <ChatMessage cover={cover} key={turn.request_id || 'single'} turn={turn} renderActions={renderActions} />
                         ))}
-                        {draft && <ChatMessage turn={draft} renderActions={renderActions} generating={loading} />}
+                        {draft && <ChatMessage cover={cover} turn={draft} renderActions={renderActions} generating={loading} />}
                         {error && <Alert type="error" showIcon message={error} />}
                         {!busy && draft && <Button onClick={retry} size="small" icon={<ReloadOutlined />}>重试</Button>}
                         {!busy && !draft && turns.length > 0 && !turns[0].single && (

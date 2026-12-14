@@ -5,6 +5,8 @@ import useBookSearch from './hooks/useBookSearch';
 import CatalogSearch from './preview/CatalogSearch';
 import CatalogResults from './preview/CatalogResults';
 import BookQA from './components/BookQA';
+import { BookCover } from './preview/BookItem';
+import './preview/GuestQA.css';
 
 export function BookPreview() {
     const [params] = useSearchParams();
@@ -23,7 +25,7 @@ function Catalog({ initialSearch }) {
             </PreviewHero>
             <div className="library-width preview-content">
                 {search.mode === 'qa'
-                    ? <BookQA renderActions={previewActions} />
+                    ? <BookQA cover={BookCover} renderActions={previewActions} />
                     : <CatalogResults key={JSON.stringify([search.mode, search.field, search.keyword])}
                         search={search} renderActions={previewActions} />}
             </div>

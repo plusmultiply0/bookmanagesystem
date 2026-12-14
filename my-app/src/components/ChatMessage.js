@@ -1,6 +1,6 @@
 import { Space, Spin } from 'antd';
 
-export default function ChatMessage({ turn, renderActions, generating }) {
+export default function ChatMessage({ turn, renderActions, generating, cover: Cover }) {
     return (
         <article className="book-qa__answer">
             <p className="book-qa__question">{turn.question}</p>
@@ -14,7 +14,7 @@ export default function ChatMessage({ turn, renderActions, generating }) {
                 {turn.sources.map((book, index) => (
                     <li key={book.key}>
                         <div className="book-qa__cover">
-                            {book.isbn && <img alt={book.name || '图书封面'}
+                            {Cover ? <Cover book={book} /> : book.isbn && <img alt={book.name || '图书封面'}
                                 src={`http://127.0.0.1:5000/images/${encodeURIComponent(book.isbn)}.jpg`}
                                 onError={event => { event.currentTarget.hidden = true; }} />}
                         </div>
