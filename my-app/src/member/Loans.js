@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal } from 'antd';
 import { CalendarOutlined, ReadOutlined } from '@ant-design/icons';
@@ -23,11 +23,24 @@ export function useLoans(username, message, onStock) {
     const [request, setRequest] = useState(null);
     const [visible, setVisible] = useState(false);
     const trigger = useRef(null);
+    const [uncertain, setUncertain] = useState(false);
     const [busy, setBusy] = useState(false);
     const [revision, setRevision] = useState(0);
     const submitting = useRef(false);
     const active = useMemo(() => new Map(items?.filter(item => Number(item.isreturnbook) === 0)
         .map(item => [item.name, item])), [items]);
+
+    useEffect(() => {
+        if (!visible) return;
+        // 弹窗完成入场动画前，焦点可能还在下层详情按钮上。
+        function onEscape(event) {
+            if (event.key !== 'Escape' || event.isComposing) return;
+            event.stopPropagation();
+            if (!submitting.current) setVisible(false);
+        }
+        document.addEventListener('keydown', onEscape, true);
+        return () => document.removeEventListener('keydown', onEscape, true);
+    }, [visible]);
 
     function open(book, button) {
         if (!items || !(book.number > 0)) return;
@@ -39,11 +52,12 @@ export function useLoans(username, message, onStock) {
         if (previous?.shouldreturndate) dates.shouldreturndate = previous.shouldreturndate;
         trigger.current = button;
         setRequest({ book, previous, overdue, dates });
+        setUncertain(false);
         setVisible(true);
     }
 
     async function confirm() {
-        if (submitting.current || !visible || !request || request.overdue) return;
+        if (submitting.current || uncertain || !visible || !request || request.overdue) return;
         submitting.current = true;
         setBusy(true);
         const { book, previous, dates } = request;
@@ -65,7 +79,7 @@ export function useLoans(username, message, onStock) {
                 setVisible(false);
                 message.warning('本书已借完，请选择其他图书');
             } else {
-                message.error('借阅请求未确认，请先查看我的借阅');
+                setUncertain(true);
             }
         } finally {
             submitting.current = false;
@@ -79,7 +93,7 @@ export function useLoans(username, message, onStock) {
         setRequest(null);
     }
 
-    return { open, active, ready: items !== null, failed, retry, revision, request, visible, afterClose,
+    return { open, active, ready: items !== null, failed, retry, revision, request, visible, afterClose, uncertain,
         busy, confirm, close: () => { if (!submitting.current) setVisible(false); } };
 }
 
@@ -96,17 +110,18 @@ export function BorrowButton({ book, loans }) {
 }
 
 export function LoanDialog({ loans }) {
-    const { request, busy, confirm, close } = loans;
+    const { request, busy, confirm, close, uncertain } = loans;
     if (!request) return null;
     const { book, previous, overdue, dates } = request;
     return (
         <Modal centered open={loans.visible} afterClose={loans.afterClose} focusTriggerAfterClose={false}
             width={420} wrapClassName="loan-dialog" zIndex={1050}
             title={<><ReadOutlined /> {overdue ? '暂时无法借阅' : '确认借阅'}</>}
-            onCancel={close} closable={!busy} maskClosable={!busy} keyboard={!busy}
-            confirmLoading={busy} cancelButtonProps={{ disabled: busy, autoFocus: true }}
+            onCancel={close} closable={!busy} maskClosable={!busy} keyboard={false}
+            confirmLoading={busy} cancelButtonProps={{ disabled: busy }}
             cancelText="取消" okText="确认借阅" onOk={confirm}
-            footer={overdue ? <Link to="/home/defaultRecord">查看图书违约记录 →</Link> : undefined}>
+            footer={overdue ? <Link to="/home/defaultRecord">查看图书违约记录 →</Link>
+                : uncertain ? <Link to="/home/borrowList">查看我的借阅 →</Link> : undefined}>
             {overdue ? <p>你有超期未归还的图书，请先还书并处理相关罚金。</p> : <>
                 <div className="loan-title">
                     <BookCover book={book} />
@@ -120,6 +135,7 @@ export function LoanDialog({ loans }) {
                     <CalendarOutlined /> 应还日期 <strong>{dates.shouldreturndate}</strong>
                 </div>
                 {previous && <p>再次借阅沿用原应还日期。</p>}
+                {uncertain && <p role="alert">借阅结果暂时无法确认，请先核对借阅列表，避免重复借阅。</p>}
             </>}
         </Modal>
     );
