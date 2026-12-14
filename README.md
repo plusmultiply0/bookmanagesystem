@@ -36,7 +36,7 @@
 - 丰富且较完备的提示信息
 - 访客可在首页搜索馆藏、浏览热门借阅和新书，并查看图书详情及可借数量
 - 图书超期未还会被记录，超期需缴纳罚款并且限制借书
-- 登录页添加滑块验证，3次登录失败后，账号会被锁定一段时间
+- 登录页使用滑块验证。连续 3 次账号或密码错误后，当前浏览器暂停登录 30 秒，刷新后继续倒计时。网络故障不计入失败次数。
 
 
 
@@ -304,25 +304,26 @@ python -m unittest discover -s tests -v
 
 ![](screenshot/3.png)
 
-登录页
+### 登录与注册
 
-![](screenshot/login.png)
+登录页默认选择「读者登录」。管理员需先切换到「管理员登录」。两种身份都需完成拼图验证。[查看手机端登录页](screenshot/login-mobile.png)
 
-滑块验证码
+![山水书院登录页](screenshot/login.png)
 
-![](screenshot/login2.png)
+<details>
+<summary>查看滑块验证、表单提示和倒计时</summary>
 
-登录错误会有提示
+![滑块拼图](screenshot/login2.png)
 
-![](screenshot/login3.png)
+![必填项提示](screenshot/login3.png)
 
-登录失败累计3次，账号会被锁定一段时间
+![连续三次登录失败后的倒计时](screenshot/login4.png)
 
-![](screenshot/login4.png)
+</details>
 
-注册页
+注册页用于创建读者账号。填写用户名、密码、确认密码、电话号码并选择性别，可以点击《读者服务条款》阅读说明。密码强度仅供参考。注册成功后点击「前往登录」，页面会预填用户名。[查看手机端注册页](screenshot/register-mobile.png)
 
-![](screenshot/register.png)
+![读者注册页](screenshot/register.png)
 
 ### 普通用户部分
 
