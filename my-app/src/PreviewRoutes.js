@@ -1,4 +1,5 @@
 import { ConfigProvider } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
 import { Navigate, Routes, Route } from 'react-router-dom';
 import LibraryFrame from './components/LibraryFrame';
 import { BookPreview } from './beforeLogin';
@@ -13,7 +14,7 @@ const theme = {
 
 export default function PreviewRoutes() {
     return (
-        <ConfigProvider theme={theme}>
+        <ConfigProvider theme={theme} locale={zhCN}>
             <LibraryFrame className="preview">
                 <Routes>
                     <Route path="books" element={<BookPreview />} />

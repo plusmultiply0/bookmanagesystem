@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FireOutlined, HeartOutlined, ReadOutlined } from '@ant-design/icons';
 import { getPopularBooks, getCollectedBooks, getNewBooks } from './api/books';
+import ResultState from './preview/ResultState';
 import PreviewHero from './preview/PreviewHero';
 import RankedBooks from './preview/RankHighlights';
 import { Availability, BookCover } from './preview/BookItem';
@@ -31,9 +32,9 @@ function Board({ board }) {
         return () => controller.abort();
     }, [board, attempt]);
 
-    if (failed) return <button onClick={() => setAttempt(n => n + 1)}>暂时无法加载，点击重试</button>;
-    if (!books) return <p role="status">正在加载{board.label}…</p>;
-    if (!books.length) return <p role="status">暂无{board.label}数据</p>;
+    if (failed) return <ResultState message={`暂时无法加载${board.label}`} retry={() => setAttempt(n => n + 1)} />;
+    if (!books) return <ResultState ranking loading message={`正在加载${board.label}…`} />;
+    if (!books.length) return <ResultState message={`暂无${board.label}数据`} />;
     if (board.metric) return <RankedBooks books={books.slice(0, 10)} metric={board.metric} />;
     return (
         <div className="new-arrivals">

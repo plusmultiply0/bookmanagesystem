@@ -1,0 +1,30 @@
+.preview-status {
+    padding: 60px 16px;
+    text-align: center;
+    color: var(--muted);
+    background: #fffefa;
+    border: 1px dashed #cdd6c6;
+    border-radius: 16px;
+}
+.preview-status > .anticon { color: #7c9681; font-size: 40px; }
+.preview-status p { margin: 12px 0 20px; }
+.preview-loading p { margin: 0 0 16px; color: var(--muted); }
+.loading-books { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.loading-books.ranking-loading { grid-template-columns: repeat(3, 1fr); }
+.loading-books > div {
+    border-radius: 14px;
+    height: 262px;
+    background: linear-gradient(110deg, #e8eee5 20%, #f6f7ef 45%, #e8eee5 65%);
+    background-size: 220% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .loading-books > div { animation: shelf-loading 1.7s linear infinite; }
+    @keyframes shelf-loading { to { background-position: -220% 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+    .preview *, .book-dialog *, .guest-prompt * {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
+    .preview .book-jacket { transform: none !important; }
+}
