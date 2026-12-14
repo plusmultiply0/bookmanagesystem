@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal } from 'antd';
 import { Availability, BookCover } from './BookItem';
 import './BookDetail.css';
@@ -19,6 +19,18 @@ function BookSummary({ text }) {
 
 export default function BookDetail({ book, children }) {
     const [open, setOpen] = useState(null);
+    useEffect(() => {
+        if (!open) return;
+        // 收藏按钮请求期间会被禁用，焦点可能移出弹窗。先让上层借阅确认处理 Esc。
+        function closeOnEscape(event) {
+            if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
+                setOpen(false);
+            }
+        }
+        window.addEventListener('keydown', closeOnEscape);
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [open]);
+
     const metadata = [
         ['出版社', book.publish], ['出版日期', book.pubdate],
         ['ISBN', book.isbn], ['定价', book.price != null ? book.price + ' 元' : null],
