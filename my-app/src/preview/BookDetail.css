@@ -1,0 +1,28 @@
+.book-dialog {
+    --green: #185441;
+    --ink: #163e34;
+    --serif: "Songti SC", "STSong", "SimSun", serif;
+    --soft: #e9f1e8;
+}
+.book-dialog .ant-modal-content { border-radius: 20px; padding: 24px 30px; background: #fffefa; }
+.book-dialog .ant-modal-header { background: none; margin-bottom: 20px; }
+.book-dialog .ant-modal-title { font: bold 21px/1.4 var(--serif); letter-spacing: .08em; }
+.book-dialog .ant-modal-close { top: 19px; right: 22px; }
+.book-dialog button:focus-visible { outline: 2px solid #ac732a; outline-offset: 2px; }
+.detail-body { max-height: 65vh; overflow: auto; overflow-wrap: anywhere; }
+.detail-heading { display: grid; grid-template-columns: 164px 1fr; gap: 28px; align-items: center; }
+.detail-heading .book-jacket { height: 218px; max-width: 100%; justify-self: center; }
+.detail-heading h2 { margin: 0; font: bold 26px/1.35 var(--serif); }
+.detail-heading p { margin: 6px 0 12px; color: #596f64; }
+.detail-stock, .detail-actions { display: flex; gap: 16px; align-items: center; }
+.detail-heading dl { margin: 14px 0 0; }
+.detail-heading dl div { display: flex; margin-top: 4px; }
+.detail-heading dt { color: #596f64; flex: none; width: 78px; }
+.detail-heading dd { margin: 0; }
+.book-summary { border-top: 1px solid #e3e6dd; margin-top: 24px; padding: 18px 0 8px; }
+.book-summary h3 { margin: 0 0 8px; font: bold 18px/1.5 var(--serif); }
+.book-summary p { color: #445950; line-height: 1.9; white-space: pre-line; margin: 0; }
+.book-summary button { background: none; border: 0; padding: 6px 0; color: var(--green); cursor: pointer; }
+.detail-actions { justify-content: flex-end; }
+.detail-actions button { cursor: pointer; height: 40px; border: 1px solid #c7d7cb; }
+.detail-actions .borrow { padding-inline: 36px; }

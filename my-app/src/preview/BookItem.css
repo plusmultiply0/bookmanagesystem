@@ -71,15 +71,14 @@
 .item-actions { padding: 14px 16px 16px; }
 .item-actions > button { flex: 1; }
 .item-actions .preview-action { padding-inline: 5px; }
-.item-actions .ant-btn { position: static; }
-.item-actions .ant-btn::after, .item-actions .detail-trigger::after {
+.item-actions .detail-trigger::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: 14px;
 }
 .item-actions .borrow { position: relative; z-index: 1; }
-.preview .save-book {
+:is(.preview, .book-dialog) .save-book {
     width: 36px;
     height: 36px;
     display: inline-grid;
@@ -91,7 +90,7 @@
     font-size: 17px;
 }
 .item-actions .save-book { position: absolute; top: 10px; right: 10px; z-index: 1; }
-.preview .save-book:hover { color: #ac4b38; background: #fff8f1; }
+:is(.preview, .book-dialog) .save-book:hover { color: #ac4b38; background: #fff8f1; }
 .catalog-pagination { text-align: center; margin-top: 32px; }
 @media (prefers-reduced-motion: no-preference) {
     .book-jacket, .catalog-item { transition: transform .2s, box-shadow .2s; }

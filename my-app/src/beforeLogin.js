@@ -2,17 +2,19 @@ import PreviewHero from './preview/PreviewHero';
 import { Modal } from 'antd';
 import { ExclamationCircleFilled, HeartOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Detail } from './bookdata';
+import BookDetail from './preview/BookDetail';
 import useBookSearch from './hooks/useBookSearch';
 import CatalogSearch from './preview/CatalogSearch';
 import CatalogResults from './preview/CatalogResults';
 import BookQA from './components/BookQA';
 
 function previewActions(book) {
+    const borrow = <FakeBorrowCollect key="borrow" name="借阅" disabled={book.number === 0} />;
+    const collect = <FakeBorrowCollect key="collect" name="收藏" />;
     return [
-        <FakeBorrowCollect key="borrow" name="借阅" disabled={book.number === 0} />,
-        <Detail key="detail" data={book} />,
-        <FakeBorrowCollect key="collect" name="收藏" />,
+        borrow,
+        <BookDetail key="detail" book={book}>{collect}{borrow}</BookDetail>,
+        collect,
     ];
 }
 
