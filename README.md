@@ -372,21 +372,31 @@ python -m unittest discover -s tests -v
 
 ### 普通用户部分
 
-主页面
+#### 登录后的馆藏浏览
 
-可以切换查看图书图片和文字信息，还可以进行多类别搜索，查看详情、借阅、收藏等等
+登录后进入 `/home/bookList`。顶部导航可直达馆藏浏览、热门排行、我的借阅和我的收藏。点击右上角的账号可查看个人中心、个性推荐、借阅历史、图书违约和留言板，管理员还可进入信息审核和读者管理。
 
-![](screenshot/index2.png)
+![读者馆藏书架](screenshot/index2.png)
 
-![](screenshot/index.png)
+书架和列表均支持关键词、语义和混合检索，也可以向 AI 提问。最近搜索按账号保存在当前标签页，与访客历史分开。选择「全部状态」可切换到「我的收藏」或「当前在借」，继续按分类和排序查看检索结果。实心红心表示已收藏，再次点击即可取消收藏。
 
-当剩余数量为0时，提示借阅失败
+[查看列表](screenshot/index.png) · [手机端馆藏](screenshot/reader-mobile.png)
 
-![](screenshot/index4.png)
+#### 借阅确认
 
-热门排行，可以查看热门借阅、收藏图书以及新录入的图书
+点击「借阅」查看书名和应还日期，确认后借出一本并更新库存。「再借」会增加在借数量，沿用原应还日期。已借完的书仍可查看和收藏。有逾期未还记录时，可从提示窗口前往图书违约页处理。如果网络异常导致结果不明，请先到「我的借阅」核对记录。
 
-![](screenshot/index3.png)
+![借阅确认](screenshot/index4.png)
+
+[手机端借阅确认](screenshot/reader-loan-mobile.png)
+
+#### 登录后的热门排行
+
+在 `/home/hotRanking` 切换热门借阅榜、热门收藏榜和新书速递。榜单和详情均可直接借阅或收藏。在借阅榜完成借阅或在收藏榜更改收藏后，当前榜单会重新获取统计数据。可直接打开带 `?tab=collect` 或 `?tab=new` 的地址回到对应榜单。
+
+![读者热门借阅榜](screenshot/index3.png)
+
+[热门收藏榜](screenshot/reader-collect.png) · [新书速递](screenshot/reader-new.png) · [手机端排行](screenshot/reader-ranking-mobile.png)
 
 留言板
 
