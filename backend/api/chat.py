@@ -77,7 +77,8 @@ async def reserve_chat(request: Request, payload: ChatRequest):
     store = get_store()
     owner, issued = _identity(request, create=payload.conversation_id is None)
     try:
-        with books.ask_limiter.slot(request.client.host if request.client else "unknown"):
+        host = request.client.host if request.client else "unknown"
+        async with contextmanager_in_threadpool(books.ask_limiter.slot(host)):
             async with contextmanager_in_threadpool(store.reserve(owner, payload)) as (history, commit):
                 events = _events(payload, history, commit, issued, store.config)
                 try:

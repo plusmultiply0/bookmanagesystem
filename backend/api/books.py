@@ -14,11 +14,12 @@ from schemas.book import BookResponse, SearchField, SemanticBookResponse
 from schemas.rag import AskRequest, AskResponse
 from services import book_service, rag_service
 from services.ask_limiter import AskBusy, AskLimiter
+from services.redis_backend import get_redis
 
 
 router = APIRouter(prefix="/api/books", tags=["图书管理"])
 logger = logging.getLogger(__name__)
-ask_limiter = AskLimiter()
+ask_limiter = AskLimiter(backend=get_redis())
 
 
 @router.get(
