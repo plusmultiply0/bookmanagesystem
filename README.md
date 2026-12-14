@@ -427,21 +427,18 @@ python -m unittest discover -s tests -v
 
 [手机端个人中心](screenshot/profile-mobile.png) · [编辑资料](screenshot/profile-edit.png) · [修改密码](screenshot/profile-password.png) · [添加座右铭](screenshot/profile-motto.png)
 
-个性推荐部分，包含用户画像/标签生成、图书类别分析图和图书推荐环节
+#### 个性推荐
 
-生成个性图书标签
+从个人中心点击「查看个性推荐」，或从账号菜单进入「个性推荐」`/home/userProfile`。
 
-![](screenshot/self3.png)
+![个性推荐的阅读画像、类别分析和推荐书架](screenshot/recommendations.png)
 
-图书数据分析和词云图
+- 「我的阅读画像」按借阅历史和当前收藏的记录数排列类别，展示前三类。借阅或收藏后，点击「重新生成」更新画像和书架。
+- 「阅读类别分布」默认显示前五类，可展开查看全部。次数和占比按全部有效类别计算，同一本书的借阅和收藏分别计数。词云显示最多九个类别，字号随记录数增大。
+- 「为你推荐」从偏好类别中各随机选一本书。点击「换一批」只更新书架，可能遇到相同书目。加载失败时仍可查看原书单。
+- 点击书卡可查看详情、收藏或确认借阅。还没有记录时，可先从馆藏或热门排行选择一本喜欢的书。
 
-![](screenshot/self4.png)
-
-![](screenshot/self5.png)
-
-图书推荐
-
-![](screenshot/self6.png)
+[手机端个性推荐](screenshot/recommendations-mobile.png) · [首次使用引导](screenshot/recommendations-start.png)
 
 无权限访问管理员页面
 
