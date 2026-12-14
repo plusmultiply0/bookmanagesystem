@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import { message } from 'antd';
-import { getProfile } from './api/profile';
+import ReadingJournal from './profile/ReadingJournal';
+import useReaderList from './member/useReaderList';
+import { getHistory, getProfile } from './api/profile';
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
 import AvatarEditor from './profile/AvatarEditor';
@@ -17,6 +19,7 @@ import './profile/Profile.css';
 import './profile/Responsive.css';
 
 function Profile({ username, admin }) {
+    const history = useReaderList(getHistory, username);
     const [info, setInfo] = useState(null);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -59,7 +62,7 @@ function Profile({ username, admin }) {
             {info && <EditProfile info={info} open={dialog === 'edit'} onClose={() => setDialog(null)}
                 onSaved={data => { setInfo(current => ({ ...current, ...data })); notice.success('资料已更新'); }} />}
             <div className="library-width study-content">
-                <ReadingStats username={username} />
+                <ReadingStats username={username} history={history} />
                 <div className="study-columns">
                     <div className="study-stack">
                         {info ? <ProfileDetails info={info}>
@@ -76,6 +79,7 @@ function Profile({ username, admin }) {
                     </div>
                     <ReaderLinks username={username} />
                 </div>
+                <ReadingJournal history={history} />
             </div>
         </CollectionFrame>
     );
