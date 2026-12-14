@@ -7,6 +7,7 @@ import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import ReadingStats from './profile/ReadingStats';
+import ReaderLinks from './profile/ReaderLinks';
 import Mottos from './profile/Mottos';
 import ChangePassword from './profile/ChangePassword';
 import EditProfile from './profile/EditProfile';
@@ -55,13 +56,16 @@ const Self = ()=>{
                 onSaved={data => { setInfo(data); notice.success('资料已更新'); }} />
             <div className="library-width study-content">
                 <ReadingStats username={self} />
-                <div className="study-stack">
-                    <ProfileDetails info={info}>
-                        <button className="study-link" disabled={!info.username} onClick={() => setDialog('edit')}>
-                            <EditOutlined aria-hidden="true" />编辑
-                        </button>
-                    </ProfileDetails>
-                    <Mottos username={self} notice={notice} />
+                <div className="study-columns">
+                    <div className="study-stack">
+                        <ProfileDetails info={info}>
+                            <button className="study-link" disabled={!info.username} onClick={() => setDialog('edit')}>
+                                <EditOutlined aria-hidden="true" />编辑
+                            </button>
+                        </ProfileDetails>
+                        <Mottos username={self} notice={notice} />
+                    </div>
+                    <ReaderLinks username={self} />
                 </div>
             </div>
         </>

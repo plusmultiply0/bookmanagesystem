@@ -1,0 +1,42 @@
+.study-tastes { background: linear-gradient(125deg, #fffefa 24%, #f1f5eb); }
+.study-tastes ul {
+    display: flex;
+    list-style: none;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 0;
+    margin: 0;
+}
+.study-tastes li {
+    color: #275d42;
+    background: #e4efe3;
+    border-radius: 6px;
+    padding: 5px 16px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.study-tastes li:nth-child(2) { color: #8a591e; background: #f7ecd5; }
+.study-tastes li:nth-child(3) { color: #416876; background: #e5eff1; }
+.study-tastes a.study-link {
+    border-top: 1px solid var(--line);
+    margin-top: 19px;
+    padding-top: 16px;
+    gap: 8px;
+}
+.study-tastes a .anticon:last-child { margin-left: auto; font-size: 12px; }
+.study-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+}
+.study-shortcuts a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 13px 16px;
+    border-radius: 9px;
+    color: #2d5145;
+    background: #f5f6ef;
+}
+.study-shortcuts .anticon { font-size: 18px; color: var(--green); }
+.study-shortcuts a:hover { background: #e5eee1; }

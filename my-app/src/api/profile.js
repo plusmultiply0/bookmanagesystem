@@ -34,3 +34,7 @@ export function getMottos(username, signal) {
 export function addMotto(username, text) {
     return api.post('/addidea', { username, text });
 }
+
+export function getInterests(username, signal) {
+    return api.get('/userprofile', { params: { username }, signal });
+}
