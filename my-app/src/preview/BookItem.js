@@ -31,13 +31,17 @@ function Highlight({ value, term }) {
     return <>{value.slice(0, index)}<mark>{value.slice(index, end)}</mark>{value.slice(end)}</>;
 }
 
-export default function BookItem({ book, term, actions }) {
+export default function BookItem({ book, term, actions, compact }) {
     return (
         <article className="catalog-item">
             <div className="jacket-stage"><BookCover book={book} /></div>
             <div className="item-copy">
                 <h3 title={book.name}><Highlight value={book.name || '未命名'} term={term} /></h3>
                 <p title={book.author}><Highlight value={book.author || '作者未详'} term={term} /></p>
+                {compact && <p className="item-data">
+                    <Highlight value={[book.publish, book.pubdate, book.isbn && 'ISBN ' + book.isbn].filter(Boolean).join(' · ')}
+                        term={term} />
+                </p>}
                 <div className="item-meta">
                     {book.type && <span className="book-tag"><Highlight value={book.type} term={term} /></span>}
                     <Availability number={book.number} />

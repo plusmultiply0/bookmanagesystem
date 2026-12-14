@@ -83,7 +83,7 @@ test.each([
     expect(axios.get).not.toHaveBeenCalled();
     fireEvent.compositionEnd(input);
     fireEvent.click(screen.getByRole('button', { name: '搜索' }));
-    await screen.findByRole('switch');
+    await screen.findByRole('button', { name: '书架' });
     expect(screen.getByRole('radio', { name: label })).toBeChecked();
     expect(screen.getByLabelText('搜索图书')).toHaveValue(q);
     expect(axios.get).toHaveBeenCalledTimes(1);
