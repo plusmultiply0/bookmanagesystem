@@ -99,3 +99,25 @@ class AccountTests(TestCase):
         self.assertEqual(post("/delidea", {"id":first}).status_code, 200)
         rows = self.client.get("/selfidea", headers=headers).get_json()
         self.assertEqual([row["id"] for row in rows], [second])
+
+    def test_avatar_format_size_ownership_and_reset(self):
+        from io import BytesIO
+        from PIL import Image
+
+        headers = self.register()
+        def upload(raw):
+            return self.client.post('/selfavatar', headers=headers, data={"avatar": (raw, "photo.jpg")})
+        self.assertEqual(upload(BytesIO(b"invalid")).status_code, 400)
+        self.assertEqual(upload(BytesIO(b"x" * 524288)).status_code, 413)
+        photo = BytesIO()
+        Image.new("RGB", (256, 256), "#184d36").save(photo, format="PNG")
+        photo.seek(0)
+        result = upload(photo)
+        self.assertEqual(result.status_code, 200)
+        url = result.get_json()["avatar"]
+        self.assertTrue(url.startswith("data:image/jpeg;base64,"))
+        self.assertEqual(self.client.get("/selfdata", headers=headers).get_json()["avatar"], url)
+        other = self.register("另一位读者")
+        self.assertIsNone(self.client.get("/selfdata", headers=other).get_json()["avatar"])
+        self.client.post("/selfavatar", headers=headers, json={"reset": True})
+        self.assertIsNone(self.client.get("/selfdata", headers=headers).get_json()["avatar"])

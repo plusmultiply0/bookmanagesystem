@@ -8,7 +8,7 @@ from libraryms import app, db
 from libraryms.account_security import AccountSecurity
 from libraryms.models import adminusr, normalusr
 
-PROFILE = {"self", "selfchange", "pwdchange", "selfidea", "addidea", "delidea", "delideas",
+PROFILE = {"self", "selfavatar", "selfchange", "pwdchange", "selfidea", "addidea", "delidea", "delideas",
            "userprofile", "userprofilealldata", "userrecommend"}
 READER = {"collectdata", "tocollect", "borrowdata", "toborrow", "beforetoreturn",
           "defaultdata", "defaultpay"}
@@ -49,7 +49,11 @@ def authorize_account():
             return jsonify(msg="需要管理员权限"), 403
         return
 
-    data = request.args if request.method in ("GET", "HEAD") else request.get_json(silent=True)
+    if endpoint == "selfavatar" and not request.is_json:
+        # 文件大小先由头像处理器检查，再解析 multipart。
+        data = {}
+    else:
+        data = request.args if request.method in ("GET", "HEAD") else request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify(msg="请求格式错误"), 400
     # 兼容旧版借阅和收藏表单，但只允许使用令牌所属的账号。

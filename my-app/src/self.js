@@ -4,6 +4,7 @@ import { message } from 'antd';
 import { getProfile } from './api/profile';
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
+import AvatarEditor from './profile/AvatarEditor';
 import ChangePassword from './profile/ChangePassword';
 import EditProfile from './profile/EditProfile';
 import Identity from './profile/Identity';
@@ -36,9 +37,16 @@ function Profile({ username, admin }) {
     }, [username, attempt]);
 
     return (
-        <>
+        <CollectionFrame header={<ReaderHeader avatar={info?.avatar} />}>
             {holder}
-            <Identity username={username} intro={info?.intro} admin={admin}>
+            {dialog === 'avatar' && <AvatarEditor avatar={info?.avatar} username={username}
+                onClose={() => setDialog(null)} onSaved={avatar => {
+                    setInfo(current => ({ ...current, avatar }));
+                    setDialog(null);
+                    notice.success(avatar ? '头像已更新' : '已恢复默认头像');
+                }} />}
+            <Identity username={username} intro={info?.intro} admin={admin} avatar={info?.avatar}
+                onEditAvatar={info ? () => setDialog('avatar') : undefined}>
                 <button className="preview-action primary" disabled={!info} onClick={() => setDialog('edit')}>
                     <EditOutlined aria-hidden="true" />编辑资料
                 </button>
@@ -49,7 +57,7 @@ function Profile({ username, admin }) {
             <ChangePassword open={dialog === 'password'}
                 onClose={() => setDialog(null)} onSaved={() => notice.success('密码已修改')} />
             {info && <EditProfile info={info} open={dialog === 'edit'} onClose={() => setDialog(null)}
-                onSaved={data => { setInfo(data); notice.success('资料已更新'); }} />}
+                onSaved={data => { setInfo(current => ({ ...current, ...data })); notice.success('资料已更新'); }} />}
             <div className="library-width study-content">
                 <ReadingStats username={username} />
                 <div className="study-columns">
@@ -69,15 +77,11 @@ function Profile({ username, admin }) {
                     <ReaderLinks username={username} />
                 </div>
             </div>
-        </>
+        </CollectionFrame>
     );
 }
 
 export default function PersonalCenter() {
     const username = localStorage.getItem('loggedUser');
-    return (
-        <CollectionFrame header={<ReaderHeader />}>
-            <Profile key={username} username={username} admin={localStorage.getItem('admin') === 'true'} />
-        </CollectionFrame>
-    );
+    return <Profile key={username} username={username} admin={localStorage.getItem('admin') === 'true'} />;
 }

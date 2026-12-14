@@ -12,6 +12,13 @@ export function getProfile(username, signal) {
     return api.get('/selfdata', { params: { username }, signal });
 }
 
+export function updateAvatar(image) {
+    if (!image) return api.post('/selfavatar', { reset: true });
+    const form = new FormData();
+    form.append('avatar', image, 'avatar.jpg');
+    return api.post('/selfavatar', form);
+}
+
 export function updateProfile(username, { tel, intro }) {
     return api.post('/selfchange', { username, tel: tel.trim(), intro: intro.trim() });
 }

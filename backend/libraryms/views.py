@@ -8,6 +8,7 @@ from flask_jwt_extended import create_access_token
 from libraryms import db
 from libraryms.account_security import authenticate, hash_password
 from libraryms import account_access
+from libraryms.avatar import avatar_url
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
 import random
@@ -166,7 +167,8 @@ def self():
     info = usrinfo.query.filter_by(username=g.account.username).first()
     if not info:
         return jsonify(msg="没有找到个人资料"), 404
-    return jsonify(username=info.username, tel=info.tel, sex=info.sex, intro=info.intro)
+    return jsonify(username=info.username, tel=info.tel, sex=info.sex, intro=info.intro,
+                   avatar=avatar_url(g.security.avatar))
 
 
 @app.route('/selfchange', methods=["POST"])
@@ -1112,4 +1114,3 @@ def toeditbook():
     res1.publish = publish
     db.session.commit()
     return jsonify({"msg": "edit book ok！"})
-

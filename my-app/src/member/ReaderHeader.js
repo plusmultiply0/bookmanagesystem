@@ -12,7 +12,7 @@ function entry(path, label, icon) {
     return { key: path, icon, label: <Link to={'/home/' + path}>{label}</Link> };
 }
 
-export default function ReaderHeader() {
+export default function ReaderHeader({ avatar }) {
     const navigate = useNavigate();
     const username = localStorage.getItem('loggedUser');
     const admin = localStorage.getItem('admin') === 'true';
@@ -45,7 +45,7 @@ export default function ReaderHeader() {
                 </nav>
                 <Dropdown trigger={['click']} placement="bottomRight" menu={{ items }}>
                     <button type="button" className="reader-menu" aria-haspopup="menu" title={username}>
-                        <span className="reader-avatar"><UserOutlined /></span>
+                        <span className="reader-avatar">{avatar ? <img src={avatar} alt="" /> : <UserOutlined />}</span>
                         <span className="reader-identity">
                             <strong>{username}</strong>
                             <small>{admin ? '管理员' : '读者'}</small>
