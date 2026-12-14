@@ -23,7 +23,8 @@ const theme = {
 };
 
 export default function AuthPage({ register = false }) {
-    const picture = register ? bridge : pavilion;
+    // CSS 变量中的相对路径会从打包后的样式表目录解析，先统一为当前页面下的完整地址。
+    const picture = new URL(register ? bridge : pavilion, document.baseURI).href;
     return (
         <ConfigProvider theme={theme}>
             <div className="library-auth" style={{ '--auth-picture': `url("${picture}")` }}>

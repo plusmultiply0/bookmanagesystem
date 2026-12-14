@@ -161,3 +161,10 @@ test('重名时保留表单，成功后只带用户名进入读者登录', async
     expect(screen.getByPlaceholderText('请输入密码')).toHaveValue('');
     expect(screen.getByRole('radio', { name: '读者登录' })).toBeChecked();
 });
+
+test.each(['/login', '/register'])('%s 手机上的装饰图和桌面插画共享同一个完整地址', path => {
+    const { container } = openPage(path);
+    const desktop = container.querySelector('.auth-landscape img');
+    const mobile = container.querySelector('.library-auth').style.getPropertyValue('--auth-picture');
+    expect(mobile).toBe(`url("${desktop.src}")`);
+});
