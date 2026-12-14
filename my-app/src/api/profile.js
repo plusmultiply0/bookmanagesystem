@@ -35,8 +35,13 @@ export function addMotto(username, text) {
     return api.post('/addidea', { username, text });
 }
 
-export function getInterests(username, signal) {
-    return api.get('/userprofile', { params: { username }, signal });
+export function topInterests(categories) {
+    return categories?.slice(0, 3).map(item => item.type);
+}
+
+export async function getInterests(username, signal) {
+    const { data } = await getCategories(username, signal);
+    return { data: topInterests(data) };
 }
 
 export async function getCategories(username, signal) {
@@ -45,7 +50,8 @@ export async function getCategories(username, signal) {
     // 接口按集合返回类别，同次数的类别也要有稳定的次序。
     const counts = new Map();
     for (const row of data) {
-        const type = typeof row?.type === 'string' ? row.type.trim() : '';
+        // 推荐接口按类别原文精确查找，不能改变用于查询的有效名称。
+        const type = typeof row?.type === 'string' && row.type.trim() ? row.type : '';
         const value = Number(row?.value);
         if (type && Number.isSafeInteger(value) && value > 0) {
             counts.set(type, (counts.get(type) || 0) + value);

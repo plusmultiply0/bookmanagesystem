@@ -32,7 +32,7 @@ function visit(overrides = {}) {
     const sources = {
         '/selfdata': info,
         '/selfidea': [{ text: '不积跬步，无以至千里。' }],
-        '/userprofile': ['文学', '历史'],
+        '/userprofilealldata': [{ type: '历史', value: 1 }, { type: '文学', value: 2 }],
         '/collectdata': [{ isbn: '42' }],
         '/borrowdata': ({ history }) => history ? [{}, {}] : [{ borrownum: 3 }],
         ...overrides,
@@ -145,7 +145,7 @@ test('座右铭拒绝空白，失败时保留草稿，清空需二次确认且�
 
 test('资料请求失败时其他板块仍然可用，重试只拉取资料', async () => {
     const getInfo = jest.fn().mockImplementationOnce(() => { throw new Error(); }).mockReturnValue(info);
-    visit({ '/selfdata': getInfo, '/selfidea': [], '/userprofile': [] });
+    visit({ '/selfdata': getInfo, '/selfidea': [], '/userprofilealldata': [] });
     await screen.findByText('重新加载个人资料');
     expect(button('编辑资料')).toBeDisabled();
     expect(button('添加座右铭')).toBeEnabled();

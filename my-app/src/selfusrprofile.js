@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { BookOutlined, FireOutlined, ReadOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import { Link, useOutletContext } from 'react-router-dom';
-import { getCategories } from './api/profile';
+import { getCategories, topInterests } from './api/profile';
 import RecommendationShelf from './recommend/RecommendationShelf';
 import useReaderList from './member/useReaderList';
 import SectionState from './profile/SectionState';
-import CategoryCharts from './recommend/CategoryCharts';
 import './recommend/Recommendations.css';
+
+const CategoryCharts = lazy(() => import('./recommend/CategoryCharts'));
 
 function FirstRead() {
     return (
@@ -31,7 +32,7 @@ export default function UserProfile() {
     const [baseline, setBaseline] = useState(revisions);
     const changed = revisions.borrow !== baseline.borrow || revisions.collect !== baseline.collect;
     const { items, failed, retry } = useReaderList(getCategories, username);
-    const tags = useMemo(() => items?.slice(0, 3).map(item => item.type), [items]);
+    const tags = useMemo(() => topInterests(items), [items]);
 
     return (
         <>
@@ -61,7 +62,11 @@ export default function UserProfile() {
                     {items && changed && <p className="taste-update" role="status">
                         借阅或收藏有更新，重新生成即可查看最新偏好。
                     </p>}
-                    {items?.length > 0 && <CategoryCharts categories={items} />}
+                    {items?.length > 0 && (
+                        <Suspense fallback={<SectionState title="类别分析" />}>
+                            <CategoryCharts categories={items} />
+                        </Suspense>
+                    )}
                     {items?.length === 0 && <FirstRead />}
                 </section>
                 {tags?.length > 0 && <RecommendationShelf tags={tags} categories={items} />}

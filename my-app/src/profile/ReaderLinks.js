@@ -14,13 +14,12 @@ const links = [
 ];
 
 export default function ReaderLinks({ username }) {
-    const { items, failed, retry } = useReaderList(getInterests, username);
-    const tags = items?.filter(Boolean).slice(0, 3);
+    const { items: tags, failed, retry } = useReaderList(getInterests, username);
     return (
         <aside className="study-stack">
             <section className="study-panel study-tastes">
                 <header><h2><CompassOutlined aria-hidden="true" />我的阅读偏好</h2></header>
-                {!items && <SectionState title="阅读偏好" failed={failed} retry={retry} />}
+                {!tags && <SectionState title="阅读偏好" failed={failed} retry={retry} />}
                 {tags && (tags.length
                     ? <ul>{tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
                     : <p className="study-empty">借阅或收藏喜欢的图书后，这里会显示你的阅读偏好。</p>)}

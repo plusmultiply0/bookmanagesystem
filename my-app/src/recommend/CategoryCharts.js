@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { DownOutlined, UpOutlined } from '@ant-design/icons';
 import './CategoryCharts.css';
 
@@ -56,11 +56,11 @@ function WordCloud({ categories }) {
     );
 }
 
-export default function CategoryCharts({ categories }) {
+export default memo(function CategoryCharts({ categories }) {
     return (
         <div className="taste-charts">
             <Distribution categories={categories} />
             <WordCloud categories={categories} />
         </div>
     );
-}
+});
