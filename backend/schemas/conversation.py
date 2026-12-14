@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from schemas.rag import AskRequest, AskResponse
 
@@ -40,3 +40,8 @@ class ConversationList(BaseModel):
     page: int
     has_more: bool
     title_max_length: int
+
+
+class ConversationTitle(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=100)

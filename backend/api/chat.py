@@ -1,16 +1,17 @@
-"""流式问答与临时会话。所有权、限流和会话占用在响应头发出前检查。"""
+"""流式问答、账号历史与访客临时会话。"""
 
 import asyncio
 import json
 import logging
 import re
+from contextlib import contextmanager
 from functools import lru_cache
 from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import uuid4
 
 from anyio import CancelScope
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from fastapi.sse import format_sse_event
@@ -21,9 +22,10 @@ from pydantic import ValidationError
 
 from api import books
 from libraryms import app as flask_app
-from schemas.conversation import ChatRequest
+from schemas.conversation import ChatRequest, ConversationList, ConversationSummary, ConversationTitle
 from services.ask_limiter import AskBusy
-from services.conversation_service import Account, ConversationError, ConversationStore
+from services.conversation_service import Account, ConversationError
+from services.chat_service import ChatService
 from services.rag_config import ChatConfig
 from services.stream_service import stream_turn
 
@@ -39,7 +41,7 @@ def get_store():
         raise HTTPException(503, "会话配置无效，请联系管理员") from None
     if not settings.chat_enabled:
         raise HTTPException(503, "chat_disabled")
-    return ConversationStore(settings)
+    return ChatService(settings)
 
 
 def _identity(request: Request, create=False):
@@ -139,13 +141,65 @@ async def stream_ask(events=Depends(reserve_chat)):
     })
 
 
-@router.get("/conversations/{conversation_id}", summary="读取当前身份的完整问答")
-def get_history(conversation_id: str, request: Request, response: Response):
-    owner, _ = _identity(request)
+@contextmanager
+def _history_errors():
     try:
-        history = get_store().history(owner, conversation_id)
+        yield
     except ConversationError as exc:
         raise HTTPException(exc.status, str(exc)) from None
+
+
+@router.get("/conversations", summary="按更新时间分页列出当前账号的会话")
+def list_chats(request: Request, response: Response, page: int = Query(1, ge=1, le=10000),
+               page_size: int | None = Query(None, ge=1, le=100)) -> ConversationList:
+    owner, _ = _identity(request)
+    store = get_store()
+    response.headers["Cache-Control"] = "no-store"
+    with _history_errors():
+        repo = store.managed(owner)
+        repo.prune(owner)
+        return repo.list_page(owner, page, page_size or store.config.chat_history_page_size)
+
+
+@router.post("/conversations", status_code=201, summary="创建账号会话")
+def create_chat(request: Request, response: Response,
+                payload: ConversationTitle | None = None) -> ConversationSummary:
+    owner, _ = _identity(request)
+    store = get_store()
+    response.headers["Cache-Control"] = "no-store"
+    with _history_errors():
+        repo = store.managed(owner)
+        if payload is None:
+            return repo.create(owner)
+        if len(payload.title) > store.config.chat_title_max_length:
+            raise HTTPException(422, "标题过长")
+        return repo.create(owner, payload.title)
+
+
+@router.patch("/conversations/{conversation_id}", summary="重命名当前账号的会话")
+def rename_chat(conversation_id: str, payload: ConversationTitle, request: Request,
+                response: Response) -> ConversationSummary:
+    owner, _ = _identity(request)
+    response.headers["Cache-Control"] = "no-store"
+    with _history_errors():
+        return get_store().managed(owner).rename(owner, conversation_id, payload.title)
+
+
+@router.delete("/conversations", status_code=204, summary="清空当前账号的全部历史")
+def clear_chats(request: Request):
+    owner, _ = _identity(request)
+    with _history_errors():
+        get_store().clear(owner)
+    return Response(status_code=204)
+
+
+@router.get("/conversations/{conversation_id}", summary="读取当前身份的问答，使用 next_before 向前翻页")
+def get_history(conversation_id: str, request: Request, response: Response,
+                limit: int | None = Query(None, ge=1, le=100),
+                before: int | None = Query(None, ge=1, le=9223372036854775807)):
+    owner, _ = _identity(request)
+    with _history_errors():
+        history = get_store().history(owner, conversation_id, limit, before)
     response.headers["Cache-Control"] = "no-store"
     return history.model_dump(exclude={"turns": {"__all__": {"topic", "focus_id", "reference_ids"}}})
 
@@ -153,8 +207,6 @@ def get_history(conversation_id: str, request: Request, response: Response):
 @router.delete("/conversations/{conversation_id}", status_code=204, summary="清空并关闭本次会话")
 def clear_history(conversation_id: str, request: Request):
     owner, _ = _identity(request)
-    try:
+    with _history_errors():
         get_store().delete(owner, conversation_id)
-    except ConversationError as exc:
-        raise HTTPException(exc.status, str(exc)) from None
     return Response(status_code=204)

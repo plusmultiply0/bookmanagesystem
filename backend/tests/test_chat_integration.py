@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from flask import Flask
 
 from services.ask_limiter import AskLimiter
-from services.conversation_service import ConversationStore
+from services.chat_service import ChatService
 from services.rag_config import ChatConfig
 from test_chat_api import HISTORY, PATH, parse
 from test_rag_service import hit
@@ -37,7 +37,7 @@ class ChatFlowTests(TestCase):
             patch.dict(os.environ, LLM_API_KEY="", RAG_ENABLED="false"),
             patch("services.book_service.flask_app", self.catalog),
             patch("api.books.ask_limiter", AskLimiter()),
-            patch("api.chat.get_store", return_value=ConversationStore(ChatConfig())),
+            patch("api.chat.get_store", return_value=ChatService(ChatConfig())),
             patch("services.stream_service._retrieve",
                   side_effect=lambda query, limit, score: [hit(i + 1) for i in range(min(limit, 4))]),
         ]:
@@ -127,7 +127,7 @@ class StreamingOrderTests(IsolatedAsyncioTestCase):
                  "http_version": "1.1", "asgi": {"version": "3.0"}}
         with (patch.dict(os.environ, LLM_API_KEY="mock", RAG_ENABLED="true"),
               patch("api.books.ask_limiter", AskLimiter()),
-              patch("api.chat.get_store", return_value=ConversationStore(ChatConfig())),
+              patch("api.chat.get_store", return_value=ChatService(ChatConfig())),
               patch("services.stream_service.resolve", return_value=self.context()),
               patch("services.stream_service._retrieve", return_value=[hit()]),
               patch.object(http, "AsyncClient", return_value=client)):

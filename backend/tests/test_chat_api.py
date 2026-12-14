@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from schemas.conversation import Turn
 from services.ask_limiter import AskLimiter
-from services.conversation_service import ConversationStore
+from services.chat_service import ChatService
 from services.rag_config import ChatConfig
 from test_rag_service import hit
 
@@ -38,7 +38,7 @@ class ChatApiTests(TestCase):
         cls.addClassCleanup(cls.client.close)
 
     def setUp(self):
-        self.store = ConversationStore(ChatConfig())
+        self.store = ChatService(ChatConfig(chat_persistence_enabled=False))
         for mock in [patch("api.books.ask_limiter", AskLimiter()),
                      patch("api.chat.get_store", return_value=self.store),
                      patch("api.chat.stream_turn", fake_turn)]:
