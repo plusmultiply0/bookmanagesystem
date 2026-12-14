@@ -1,6 +1,5 @@
 import { BookOutlined, HeartOutlined, HistoryOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { getReaderCollections } from '../api/books';
 import { getLoans } from '../api/profile';
 import useReaderList from '../member/useReaderList';
 import './ReadingStats.css';
@@ -36,9 +35,8 @@ function Metric({ icon, label, unit, value, to, source, note }) {
         : <Link className="study-metric" to={'/home/' + to}>{contents}</Link>;
 }
 
-export default function ReadingStats({ username, history }) {
+export default function ReadingStats({ username, history, saved }) {
     const loans = useReaderList(getLoans, username);
-    const saved = useReaderList(getReaderCollections, username);
     const totals = loans.items && loanTotals(loans.items);
     return (
         <section className="study-stats" aria-label="阅读概览">

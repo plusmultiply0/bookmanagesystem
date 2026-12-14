@@ -1,0 +1,37 @@
+.reading-journal .report-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+.year-art {
+    padding: 25px 20px;
+    background: #f6efdd url("../images/lakeside-academy.jpg") 66% 50% / cover;
+    border-radius: 10px;
+    color: #194734;
+    font-family: SimSun, serif;
+}
+.year-art strong { font-size: 34px; line-height: 1.4; }
+.year-numbers {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 0;
+    margin: 22px 0;
+    text-align: center;
+}
+.year-numbers dt { font-size: 13px; color: var(--muted); }
+.year-numbers dd { font: bold 28px/1.4 Georgia, serif; color: #185441; margin: 2px 0 0; }
+.year-numbers div + div { border-left: 1px solid #e4e4d6; }
+.year-notes { padding-top: 16px; border-top: 1px solid #e4e4d6; }
+.year-notes div { display: grid; grid-template-columns: 6em minmax(0,1fr); margin: 10px 0; }
+.year-notes dt { color: #916122; }
+.year-notes dd, .year-saved { overflow-wrap: anywhere; margin: 0; }
+.year-note { color: var(--muted); font-size: 13px; margin: 16px 0 0; }
+@media (max-width: 510px) {
+    .year-numbers { grid-template-columns: 1fr 1fr; }
+    .year-numbers div:nth-child(3) { border: none; }
+    .year-art { padding: 14px; }
+    .year-art strong { font-size: 27px; }
+    .reading-journal .report-controls { justify-content: space-between; width: 100%; }
+}

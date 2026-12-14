@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { BarChartOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import SectionState from './SectionState';
+import YearReport from './YearReport';
 import './ReadingJournal.css';
 
 // 用本地日历解析借阅日期，拒绝自动进位的 2 月 30 日等无效日期。
@@ -85,21 +86,28 @@ function YearView({ year, months }) {
     );
 }
 
-export default function ReadingJournal({ history }) {
+export default function ReadingJournal({ history, saved }) {
     const grouped = useMemo(() => groupHistory(history.items), [history.items]);
-    const years = [...grouped.keys()].sort((a, b) => b - a);
+    const savedYears = (saved.items || []).flatMap(({ savedOn }) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(savedOn) ? [Number(savedOn.slice(0, 4))] : []);
+    const years = [...new Set([...grouped.keys(), ...savedYears])].sort((a, b) => b - a);
     const [choice, setChoice] = useState(null);
-    const year = grouped.has(choice) ? choice : years[0];
+    const year = years.includes(choice) ? choice : years[0];
     return (
         <section className="study-panel reading-journal" aria-labelledby="journal-title">
             <header>
                 <h2 id="journal-title"><BarChartOutlined aria-hidden="true" />阅读足迹</h2>
-                {year && <select aria-label="借阅年份" value={year} onChange={event => setChoice(Number(event.target.value))}>
-                    {years.map(y => <option key={y} value={y}>{y} 年</option>)}
-                </select>}
+                {year && <div className="report-controls">
+                    <select aria-label="统计年份" value={year} onChange={event => setChoice(Number(event.target.value))}>
+                        {years.map(y => <option key={y} value={y}>{y} 年</option>)}
+                    </select>
+                    {history.items && saved.items && <YearReport year={year} saved={saved.items}
+                        months={grouped.get(year) || Array.from({ length: 12 }, () => [])} />}
+                    {saved.failed && <button className="study-link" onClick={saved.retry}>重试加载收藏</button>}
+                </div>}
             </header>
             {!history.items ? <SectionState title="借阅历史" failed={history.failed} retry={history.retry} /> :
-                year ? <YearView key={year} year={year} months={grouped.get(year)} /> :
+                grouped.has(year) ? <YearView key={year} year={year} months={grouped.get(year)} /> :
                     <p className="study-empty">还没有可统计的借阅日期。<Link to="/home/bookList">浏览馆藏 →</Link></p>}
         </section>
     );
