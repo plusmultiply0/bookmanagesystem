@@ -75,10 +75,18 @@ class ChatRepository:
     def _title(self, text):
         return " ".join(text.split())[:self.config.chat_title_max_length] or DEFAULT_TITLE
 
-    def _insert(self, owner, key, title):
-        self._lock_account(owner)
+    def check_capacity(self, owner):
+        # 新会话在调用模型前先检查，提交时仍在锁内再次核对。
+        with self._session():
+            self._ensure_capacity(owner)
+
+    def _ensure_capacity(self, owner):
         if self._active(owner).count() >= self.config.chat_max_conversations_per_user:
             raise ConversationError(409, "会话数量已达上限，请先删除不需要的对话")
+
+    def _insert(self, owner, key, title):
+        self._lock_account(owner)
+        self._ensure_capacity(owner)
         now = self.clock()
         row = Conversation(id=key, user_role=owner.role, user_id=owner.user_id, title=self._title(title),
                            version=0, updated_at=now, created_at=now)

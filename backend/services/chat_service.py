@@ -67,7 +67,10 @@ class ChatService:
                 version, turns = page.version, page.turns
             else:
                 # 第一轮成功后再创建会话，失败和取消不会留下空记录。
+                self.repository.check_capacity(owner)
                 version, turns = None, []
+            if request.conversation_version is not None and request.conversation_version != version:
+                raise ConversationError(409, "会话已更新，请重新打开对话")
             if request.regenerate_id:
                 if (not turns or turns[-1].request_id != request.regenerate_id
                         or turns[-1].question != request.question):

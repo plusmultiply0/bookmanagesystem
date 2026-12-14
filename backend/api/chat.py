@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from anyio import CancelScope
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.concurrency import contextmanager_in_threadpool, run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from fastapi.sse import format_sse_event
@@ -76,7 +77,7 @@ async def reserve_chat(request: Request, payload: ChatRequest):
     owner, issued = _identity(request, create=payload.conversation_id is None)
     try:
         with books.ask_limiter.slot(request.client.host if request.client else "unknown"):
-            with store.reserve(owner, payload) as (history, commit):
+            async with contextmanager_in_threadpool(store.reserve(owner, payload)) as (history, commit):
                 events = _events(payload, history, commit, issued, store.config)
                 try:
                     yield events
@@ -114,8 +115,12 @@ async def _events(payload, history, commit, issued, config):
             name, data = pending.result()
             pending = None
             if name == "done":
-                commit(data)
-                yield _event("done", {"request_id": request_id, "fallback": data.fallback})
+                # 仅对完整回答开启短写事务。提交成功后才能通知前端持久化完成。
+                summary = await run_in_threadpool(commit, data)
+                result = {"request_id": request_id, "fallback": data.fallback}
+                if summary is not None:
+                    result["conversation"] = summary
+                yield _event("done", result)
                 return
             yield _event(name, data)
             if name == "error":

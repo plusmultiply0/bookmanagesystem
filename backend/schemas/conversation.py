@@ -7,6 +7,7 @@ from schemas.rag import AskRequest, AskResponse
 
 class ChatRequest(AskRequest):
     conversation_id: str | None = Field(default=None, min_length=1, max_length=100)
+    conversation_version: int | None = Field(default=None, ge=0, strict=True)
     regenerate_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
