@@ -34,7 +34,8 @@ function Catalog({ initialSearch }) {
             <div className="library-width preview-content">
                 {search.mode === 'qa'
                     ? <BookQA renderActions={previewActions} />
-                    : <CatalogResults search={search} renderActions={previewActions} />}
+                    : <CatalogResults key={JSON.stringify([search.mode, search.field, search.keyword])}
+                        search={search} renderActions={previewActions} />}
             </div>
         </>
     );

@@ -1,0 +1,36 @@
+.catalog-filters { font-size: 14px; margin-bottom: 20px; }
+.category-line, .catalog-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+.category-line {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+}
+.category-line button {
+    border-radius: 7px;
+    padding: 6px 16px;
+    color: #415b50;
+    font-size: 15px;
+}
+.category-line button:hover { background: var(--soft); }
+.category-line button[aria-pressed="true"] { background: var(--green); color: white; }
+.category-line .anticon { font-size: 11px; }
+.catalog-toolbar > span:first-child {
+    color: var(--muted);
+    margin-right: auto;
+    font-size: 15px;
+}
+.catalog-toolbar strong { color: var(--green); font-size: 18px; }
+.catalog-toolbar select {
+    padding: 6px 10px;
+    height: 36px;
+    cursor: pointer;
+    border: 1px solid #d8dfd4;
+    border-radius: 7px;
+    background: #fffefa;
+    color: var(--ink);
+}
