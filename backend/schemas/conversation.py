@@ -22,3 +22,21 @@ class Turn(AskResponse):
 class History(BaseModel):
     conversation_id: str
     turns: list[Turn]
+
+
+class ConversationSummary(BaseModel):
+    conversation_id: str
+    title: str
+    updated_at: str
+    version: int
+
+
+class ConversationPage(History, ConversationSummary):
+    next_before: int | None = None
+
+
+class ConversationList(BaseModel):
+    items: list[ConversationSummary]
+    page: int
+    has_more: bool
+    title_max_length: int
