@@ -4,6 +4,7 @@ import { Navigate, Routes, Route } from 'react-router-dom';
 import LibraryFrame from './components/LibraryFrame';
 import { BookPreview } from './beforeLogin';
 import { PreviewHotRanking } from './beforeLoginHot';
+import './preview/Responsive.css';
 
 const theme = {
     token: {
