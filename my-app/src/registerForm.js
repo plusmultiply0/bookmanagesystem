@@ -1,22 +1,11 @@
-import { CheckCircleFilled, LockOutlined, UserOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Form, Input, Modal, Select } from 'antd';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { baseURL } from './api/books';
+import NewPasswordFields from './components/NewPasswordFields';
 import './components/Registration.css';
-
-function PasswordStrength({ password = '' }) {
-    if (!password) return null;
-    const types = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z\d\s]/].filter(pattern => pattern.test(password)).length;
-    const level = password.length < 8 || types < 2 ? 1 : password.length >= 12 && types >= 3 ? 3 : 2;
-    return (
-        <span className="password-strength" data-level={level} role="status">
-            <span aria-hidden="true"><i /><i /><i /></span>
-            密码强度{['', '较弱', '中等', '较强'][level]}
-        </span>
-    );
-}
 
 function ReaderTerms({ open, onClose }) {
     return (
@@ -32,7 +21,6 @@ function ReaderTerms({ open, onClose }) {
 
 export default function RegisterForm() {
     const [form] = Form.useForm();
-    const password = Form.useWatch('password', form);
     const [pending, setPending] = useState(false);
     const [registered, setRegistered] = useState('');
     const [showTerms, setShowTerms] = useState(false);
@@ -90,26 +78,7 @@ export default function RegisterForm() {
                 rules={[{ required: true, whitespace: true, message: '请输入用户名' }]}>
                 <Input prefix={<UserOutlined aria-hidden="true" />} autoComplete="username" maxLength={30} placeholder="设置登录用户名" />
             </Form.Item>
-            <div className="register-password">
-                <Form.Item name="password" label="密码" rules={[
-                    { required: true, whitespace: true, message: '请设置密码' },
-                    { max: 30, message: '密码不能超过 30 个字符' },
-                ]}>
-                    <Input.Password prefix={<LockOutlined aria-hidden="true" />} autoComplete="new-password" placeholder="建议组合字母、数字和符号" />
-                </Form.Item>
-                <PasswordStrength password={password} />
-            </div>
-            <Form.Item name="confirm" label="确认密码" dependencies={['password']} rules={[
-                { required: true, message: '请再次输入密码' },
-                ({ getFieldValue }) => ({
-                    validator(_, value) {
-                        return !value || getFieldValue('password') === value
-                            ? Promise.resolve() : Promise.reject(new Error('两次输入的密码不一致'));
-                    },
-                }),
-            ]}>
-                <Input.Password prefix={<LockOutlined aria-hidden="true" />} autoComplete="new-password" placeholder="再次输入密码" />
-            </Form.Item>
+            <NewPasswordFields />
             <div className="register-contact">
                 <Form.Item name="phone" label="电话号码" rules={[
                     { required: true, whitespace: true, message: '请输入电话号码' },

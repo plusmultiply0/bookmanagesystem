@@ -2,35 +2,6 @@
     margin-bottom: 16px;
 }
 
-.register-password { position: relative; }
-
-.password-strength,
-.password-strength > span {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.password-strength {
-    position: absolute;
-    right: 0;
-    top: 1px;
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.password-strength i {
-    display: block;
-    width: 15px;
-    height: 4px;
-    background: #dce3dd;
-    border-radius: 2px;
-}
-
-.password-strength i:first-child { background: #b65038; }
-.password-strength[data-level="2"] i:nth-child(-n+2) { background: #be822a; }
-.password-strength[data-level="3"] i { background: var(--green); }
-
 .register-contact {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(110px, 1fr);
