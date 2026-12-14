@@ -215,7 +215,7 @@ python -m uvicorn main:app --host 127.0.0.1 --port 5000 --workers 1
 
 过期历史对接口不可见，访问账号列表时清理该账号的过期记录。管理员可在 `backend` 环境运行 `python -m flask --app libraryms prune-chat-history` 清理所有账号的过期记录。此命令会实际删除过期数据，部署时可按需安排定期执行。
 
-重启后账号记录仍在 MySQL 中，访客历史会丢失。访客会话、并发占用和限流仍在进程内维护，建议保持一个 Uvicorn 工作进程。单进程默认最多 100 个临时会话，满载时优先移除最久未使用的空闲会话。
+账号记录保存在 MySQL。启用 [Redis 共享会话与缓存](backend/REDIS.md) 后，未过期的访客会话可跨进程访问并在后端重启后继续使用。未启用时，临时会话保存在本进程，重启后失效。默认最多 100 个临时会话，满载时优先移除最久未访问的会话。
 
 ### SSE 与多轮对话
 
@@ -266,10 +266,10 @@ $result.sources | Select-Object key, name, author, number
 | 未启用生成、模型超时、配额不足或引用校验全部失败 | 返回本地匹配书单，`fallback=true` |
 | 没有可靠依据 | 返回资料不足提示，`sources=[]`。可按实际馆藏调整相似度下限 `RAG_MIN_SCORE` |
 | 参数错误 | HTTP 422 |
-| 同一客户端地址每分钟超过 10 次或单进程已有 2 个问答请求 | HTTP 429，响应头 `Retry-After` 给出建议等待秒数 |
+| 同一客户端地址每分钟超过 10 次或已有 2 个并发问答请求 | HTTP 429，响应头 `Retry-After` 给出建议等待秒数 |
 | 数据库、必要的向量依赖或索引不可用 | HTTP 503。检查 MySQL、依赖与索引状态 |
 
-限流按后端进程独立计数。将 `services.rag_service` 和 `services.llm_service` 的日志级别设为 INFO，可查看检索耗时、生成耗时和供应商返回的总 Token 数。
+单轮和 SSE 共用问答额度。Redis 可用时跨进程计数，未启用或连接失败时使用本地配额。可通过 `GET /api/health/redis` 检查当前状态。将 `services.rag_service` 和 `services.llm_service` 的日志级别设为 INFO，可查看检索耗时、生成耗时和供应商返回的总 Token 数。
 
 ## 回归测试
 
