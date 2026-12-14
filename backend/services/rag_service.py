@@ -45,6 +45,21 @@ def _local_list(books: list[BookResponse]) -> AskResponse:
     )
 
 
+def validate_item(raw, catalog: dict[int, BookResponse], index: int):
+    """单轮和流式接口共享校验。仅在成功时移除候选，避免重复引用。"""
+    try:
+        item = Recommendation.model_validate(raw)
+    except ValidationError:
+        return None
+    book = catalog.get(item.bid)
+    if not book or not book.name or UNSUPPORTED_CLAIM.search(item.reason):
+        return None
+    if item.evidence not in (book.intro or "")[:600]:
+        return None
+    del catalog[item.bid]
+    return book, f"[{index}] 《{book.name}》 {item.reason}\n简介摘录「{item.evidence}」"
+
+
 def _recommendations(data: dict, books: list[BookResponse]) -> AskResponse:
     items = data.get("items")
     if not isinstance(items, list) or len(items) > 20:
@@ -56,30 +71,27 @@ def _recommendations(data: dict, books: list[BookResponse]) -> AskResponse:
     sources = []
     lines = []
     for raw in items:
-        try:
-            item = Recommendation.model_validate(raw)
-        except ValidationError:
-            continue
-        book = catalog.get(item.bid)
-        if not book or not book.name or UNSUPPORTED_CLAIM.search(item.reason):
-            continue
-        if item.evidence not in (book.intro or "")[:600]:
-            continue
-        sources.append(book)
-        del catalog[item.bid]
-        lines.append(f"[{len(sources)}] 《{book.name}》 {item.reason}\n简介摘录「{item.evidence}」")
+        validated = validate_item(raw, catalog, len(sources) + 1)
+        if validated:
+            book, line = validated
+            sources.append(book)
+            lines.append(line)
     if not sources:
         raise LLMUnavailable("invalid_sources")
     return AskResponse(answer="\n\n".join(lines), sources=sources)
 
 
-def ask(question: str, top_k: int | None = None) -> AskResponse:
+def load_config() -> RagConfig:
     try:
-        config = RagConfig.from_env()
+        return RagConfig.from_env()
     except ValidationError:
         # 无效供应商配置不应造成外发，也不应阻断本地查询。
         logger.warning("问答配置无效，使用本地检索默认值")
-        config = RagConfig(rag_enabled=False)
+        return RagConfig(rag_enabled=False)
+
+
+def ask(question: str, top_k: int | None = None) -> AskResponse:
+    config = load_config()
     limit = top_k if top_k is not None else config.rag_top_k
     question = question.strip()
     if re.search(r"原文|全文|逐字|第[零一二三四五六七八九十百千万两\d]+[章回节页]", question):
