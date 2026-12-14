@@ -23,9 +23,10 @@ const theme = {
 };
 
 export default function AuthPage({ register = false }) {
+    const picture = register ? bridge : pavilion;
     return (
         <ConfigProvider theme={theme}>
-            <div className="library-auth">
+            <div className="library-auth" style={{ '--auth-picture': `url("${picture}")` }}>
                 <header className="library-header">
                     <div className="library-width auth-topbar">
                         <Link className="library-brand" to="/">
@@ -40,7 +41,7 @@ export default function AuthPage({ register = false }) {
                 </header>
                 <main className="library-width auth-main">
                     <figure className="auth-landscape">
-                        <img src={register ? bridge : pavilion} alt="" width="1536" height="1024" />
+                        <img src={picture} alt="" width="1536" height="1024" />
                         <figcaption>
                             {register ? '从第一本书开始，遇见更好的自己' : '书中自有山海，卷里别有乾坤'}
                         </figcaption>
