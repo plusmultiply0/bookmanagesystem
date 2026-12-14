@@ -130,7 +130,11 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/books/semantic-search?q=$q&top_k=3"
 
 ## AI 智能问答
 
-在图书列表或访客预览页选择「AI 智能问答」。每次提问独立处理，按回车发送，Shift + 回车换行。可以取消、清空或重试。来源卡片提供详情、借阅和收藏，访客执行借阅和收藏时仍需登录。
+在图书列表或[访客预览页](http://127.0.0.1:5000/preview/books)选择「AI 智能问答」。按回车发送，Shift + 回车换行。来源卡片提供详情、借阅和收藏，访客执行借阅和收藏时仍需登录。
+
+试着依次提问「推荐几本小说」「第二本讲了什么」「它还有库存吗」「对比前两本」「换一批」。书单编号按最近一次推荐的顺序解析。查库存会重新读取正式书目，历史卡片展示回答当时的数据。换一批会排除近期来源，剩余匹配不足时可能返回空书单。
+
+「停止生成」保留页面上的部分文字，可重试。「重新生成」仅替换最后一轮，失败时保留原回答。刷新后重新进入智能问答可恢复当前会话。「新对话」解除当前页与旧会话的关联，旧会话自动过期。「清空历史」还会请求服务器立即删除当前会话。
 
 - **查馆藏。** 输入「《三体Ⅱ》还有库存吗？」或 ISBN。明确的书目查询直接读取 MySQL 正式书目，不调用生成模型。区分零库存与库存未知，书名建议使用书名号。
 - **找推荐。** 输入「推荐几本日本悬疑推理小说」。先完成上面的本地语义检索配置和索引构建。问答复用同一份模型缓存和索引，优先采用与问题中明确分类相符的候选书。
@@ -152,13 +156,62 @@ LLM_MAX_TOKENS=800
 RAG_TOP_K=5
 RAG_MIN_SCORE=0.45
 RAG_ENABLED=true
+
+# 流式输出和临时会话，时间单位为秒
+LLM_STREAM_ENABLED=true
+LLM_STREAM_TIMEOUT=60
+CHAT_ENABLED=true
+CHAT_MAX_ROUNDS=5
+CHAT_SESSION_TTL=1800
+CHAT_MAX_SESSIONS=100
+CHAT_MAX_CONTEXT_CHARS=6000
+SSE_HEARTBEAT_INTERVAL=15
+JWT_SECRET_KEY=
 ```
 
 默认使用 [DeepSeek 的 Chat Completions 接口](https://api-docs.deepseek.com/zh-cn/) 和 [JSON 输出](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。接入其他兼容服务时将 `LLM_PROVIDER` 改为 `openai-compatible`，同时替换地址、模型名和密钥。地址填到 API 根路径（如 `https://example.org/v1`），后端自动追加 `/chat/completions`。远程地址使用 HTTPS。超时设置单位为秒。
 
-云端调用可能产生费用。启用后，登录用户和访客都可以触发调用。后端只发送指令、用户本次问题，以及候选书的编号、书名、作者、分类和最多 600 字符的简介。请勿在问题中写入个人信息。密钥只放在后端，勿提交到 Git。设为 `RAG_ENABLED=false` 并重启后可关闭外部生成，保留本地检索。
+云端调用可能产生费用。启用后，登录用户和访客都可以触发调用。生成时发送指令、检索问题，以及候选书的编号、书名、作者、分类和最多 600 字符的简介。补充阅读偏好时可能额外调用一次模型，将上一轮主题和当前问题改写成独立检索句。历史主题受 `CHAT_MAX_CONTEXT_CHARS` 限制。请勿在问题中写入个人信息。密钥只放在后端，勿提交到 Git。设为 `RAG_ENABLED=false` 并重启后可关闭外部生成，保留本地检索。
 
-### 问答接口
+首次配置时用 `python -c "import secrets; print(secrets.token_urlsafe(48))"` 生成独立的 `JWT_SECRET_KEY`，仅保存在本地。已有随机密钥时保留原值。留空时每次启动随机生成，重启或更换密钥后需要重新登录。
+
+### SSE 与多轮对话
+
+在 `backend` 目录用 PowerShell 启动。已有环境升级时先安装更新的模型客户端依赖。
+
+```powershell
+.\lmsenv\Scripts\Activate.ps1
+python -m pip install -r requirements-llm.txt
+python -m uvicorn main:app --host 127.0.0.1 --port 5000 --workers 1
+```
+
+会话只存在单个 Uvicorn 进程的内存里。默认保存最近 5 轮完整问答，闲置 30 分钟后失效，最多保存 100 个会话。访问时清理过期会话，满载时优先移除最久未使用的空闲会话。重启或开发热重载会丢失历史。多进程部署需要先实现共享存储和并发控制。
+
+| 方法和地址 | 用途 |
+| --- | --- |
+| `POST /api/books/ask/stream` | 请求体包含 `question` 和可选的 `top_k`。首次省略 `conversation_id`，追问携带该值。重新生成时另传最后一轮的 `regenerate_id`，值取该轮的 `request_id`，问题保持不变 |
+| `GET /api/books/conversations/{conversation_id}` | 读取当前身份的完整问答，返回 `conversation_id` 和按时间排序的 `turns` |
+| `DELETE /api/books/conversations/{conversation_id}` | 删除会话，成功返回 204 |
+
+登录用户通过 `Authorization: Bearer <access_token>` 访问，会话绑定本次登录。访客首次提问不带凭证，随后在请求头 `X-Guest-Token` 中传回首次 `start` 返回的 `guest_token`。不要把凭证放入 URL、日志或截图。浏览器仅将当前会话编号和访客凭证存到 `sessionStorage`。
+
+浏览器用 `fetch` 发起 POST 并增量读取 `text/event-stream`。事件之间以空行分隔，`data` 是 JSON。反向代理需关闭响应缓冲，并将读取超时设为大于心跳间隔。
+
+| 事件 | 客户端处理 |
+| --- | --- |
+| `start` | 记录 `conversation_id`、`request_id`、`max_rounds` 及首次访客凭证 |
+| `status`、`fallback` | 展示 `text` 进度或本地检索提示 |
+| `sources` | 用 `books` 替换本轮来源列表 |
+| `delta` | 追加 `text`。每条推荐通过候选编号和原文摘录校验后立即发出。直接查库或本地降级通常只发一条 |
+| `done` | 本轮已保存，包含 `request_id`、`fallback` |
+| `error` | 展示 `message`，本轮未保存。已有部分答案时不拼接另一份本地书单 |
+| `: ping` | 等待时默认每 15 秒发送注释心跳，忽略即可 |
+
+请求开始前可能返回 401（身份失效）、404（会话不存在、过期或无权访问）、409（并发追问或重新生成冲突）、422（输入无效）、429（限流或会话容量已满）。收到部分数据后断线时，刷新历史可确认服务器是否已完成。停止操作会中断网络请求，已经开始的本地推理可能继续到当前计算结束。
+
+`LLM_STREAM_ENABLED=false` 会让服务端一次性读取模型结果，前端仍使用 SSE。`LLM_STREAM_TIMEOUT` 限制每次推荐生成的总耗时。`CHAT_ENABLED=false` 时前端收到 `503 chat_disabled` 后使用原单轮接口。修改配置后重启服务。
+
+### 单轮问答接口
 
 `POST /api/books/ask` 接收 JSON。必填字段 `question` 去除首尾空白后为 1 至 500 个字符。可选整数 `top_k` 限制来源数量，范围 1 至 10，默认读取 `RAG_TOP_K`。PowerShell 示例
 
