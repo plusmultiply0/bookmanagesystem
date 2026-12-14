@@ -1,4 +1,4 @@
-"""单轮馆藏问答。事实查询只访问 MySQL，选书问题复用本地向量索引。"""
+"""单轮馆藏问答。事实查询只访问 MySQL，选书问题复用本地检索。"""
 
 import logging
 import re
@@ -23,11 +23,40 @@ UNSUPPORTED_CLAIM = re.compile(
 )
 
 
-def _retrieve(question: str, limit: int, min_score: float) -> list[BookResponse]:
-    from services.semantic_search_service import get_search_service
+def _grounded(book, question, min_score):
+    # 仅向量分可与余弦阈值比较。关键词路径要求有明确的书目字段或主题证据。
+    if book.vector_score is not None and book.vector_score >= min_score:
+        return True
+    if book.bm25_score is None:
+        return False
+    from retrieval.tokenizer import tokenize
 
-    results = get_search_service().search(question, limit)
-    candidates = [book for book in results if book.score >= min_score and book.name]
+    terms = set(tokenize(question))
+    fields = " ".join((book.name, book.author or "", book.type or "", book.publish or "")).casefold()
+    if any(len(term) >= 2 and term in fields for term in terms):
+        return True
+    intro = (book.intro or "").casefold()
+    return len({t for t in terms if len(t) >= 2 and t in intro}) >= 2
+
+
+def _retrieve(question: str, limit: int, min_score: float) -> list[BookResponse]:
+    from retrieval.config import RetrievalConfig
+
+    try:
+        hybrid = RetrievalConfig.from_env().hybrid_search_enabled
+    except ValidationError:
+        logger.warning("混合检索配置无效，使用语义检索")
+        hybrid = False
+    if hybrid:
+        from services.hybrid_search_service import get_hybrid_service
+
+        results = get_hybrid_service().search(question, limit)
+        candidates = [b for b in results if b.name and _grounded(b, question, min_score)]
+    else:
+        from services.semantic_search_service import get_search_service
+
+        results = get_search_service().search(question, limit)
+        candidates = [book for book in results if book.score >= min_score and book.name]
     # 明确指定分类时，不用其他类别的相似书凑满推荐数。只使用实际馆藏的分类名。
     matches = [
         book for book in candidates
