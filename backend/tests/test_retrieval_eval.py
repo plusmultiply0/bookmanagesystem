@@ -1,8 +1,8 @@
+import json
 import unittest
 from types import SimpleNamespace
 
-from scripts.evaluate_retrieval import DATA, evaluate, metrics
-import json
+from scripts.evaluate_retrieval import DATA, cases_for, evaluate, metrics
 
 
 class RetrievalEvaluationTest(unittest.TestCase):
@@ -11,6 +11,10 @@ class RetrievalEvaluationTest(unittest.TestCase):
         self.assertGreaterEqual(len(cases), 50)
         self.assertEqual(len(set(c["query"] for c in cases)), len(cases))
         self.assertTrue(all(c["relevant"] for c in cases))
+
+    def test_reject_other_catalog(self):
+        with self.assertRaisesRegex(ValueError, "馆藏与评测集不一致"):
+            cases_for([])
 
     def test_cutoff_and_rank(self):
         score = metrics([2, 1, 1, 4, 5, 6], [1, 6])

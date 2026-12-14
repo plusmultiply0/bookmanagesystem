@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-14",
+  "catalog_size": 77,
+  "queries": 60,
+  "cutoff": 5,
+  "gpu": "NVIDIA GeForce GTX 1050 Ti",
+  "peak_gpu_tensor_mib": 1180,
+  "cpu_threads": 4,
+  "cache": false,
+  "filter_category": false,
+  "measures": {
+    "bm25": {
+      "Recall@5": 0.9342,
+      "MRR@5": 0.9097,
+      "NDCG@5": 0.9131,
+      "cuda_p95_ms": 6.72,
+      "cpu_p95_ms": 14.94
+    },
+    "vector": {
+      "Recall@5": 0.9275,
+      "MRR@5": 0.9639,
+      "NDCG@5": 0.9225,
+      "cuda_p95_ms": 25.6,
+      "cpu_p95_ms": 49.11
+    },
+    "hybrid": {
+      "Recall@5": 0.9725,
+      "MRR@5": 0.9639,
+      "NDCG@5": 0.9582,
+      "cuda_p95_ms": 18.1,
+      "cpu_p95_ms": 58.72
+    },
+    "rerank": {
+      "Recall@5": 0.9892,
+      "MRR@5": 0.9917,
+      "NDCG@5": 0.9807,
+      "cuda_p95_ms": 1269.19,
+      "cpu_p95_ms": 7565.54
+    }
+  },
+  "hybrid_redis_p95_ms": {
+    "miss": 35.7,
+    "hit": 22.28,
+    "four_workers_hit": 72.65
+  }
+}

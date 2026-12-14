@@ -45,6 +45,25 @@ class HybridTest(unittest.TestCase):
         BM25Index.build(self.books).save(self.path)
         self.assertEqual(self.service.search("新书")[0].key, 1)
 
+    def test_explicit_category_before_limit(self):
+        self.books[:] = [Book(1, "白夜行", "[日] 东野圭吾", "推理"), Book(2, "厌女", type="女性")]
+        self.vector.rank.return_value = ([(2, .8), (1, .7)], {b.bid: text_hash(b.text) for b in self.books})
+        # 仅有向量索引时也要在前 K 名之外补足分类匹配。
+        self.path.write_bytes(b"broken")
+        q = "推荐几本日本推理小说"
+        self.assertEqual(self.service.search(q, 1, filter_category=False)[0].key, 2)
+        self.assertEqual(self.service.search(q, 1)[0].key, 1)
+        self.assertEqual(self.service.search("女性类书籍", 1)[0].key, 2)
+
+    def test_explicit_region_and_title(self):
+        self.books[:] = [Book(1, "白夜行", "[日] 东野圭吾", "推理"),
+                         Book(2, "无人生还", "[英] 克里斯蒂", "推理")]
+        self.vector.rank.return_value = ([(2, .8), (1, .7)], {b.bid: text_hash(b.text) for b in self.books})
+        self.assertEqual([h.key for h in self.service.search("日本推理小说")], [1])
+        self.assertEqual([h.key for h in self.service.search("英国的推理小说")], [2])
+        self.assertEqual(len(self.service.search("推理小说")), 2)
+        self.assertEqual(len(self.service.search("《日本推理小说》")), 2)
+
     def test_degradation(self):
         self.vector.rank.side_effect = RuntimeError()
         self.assertEqual(self.service.search("白夜行")[0].key, 1)

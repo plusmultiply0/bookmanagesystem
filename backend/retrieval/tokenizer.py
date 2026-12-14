@@ -3,7 +3,10 @@ from functools import lru_cache
 from unicodedata import normalize
 
 
-STOP = set("一个 一些 什么 怎么 如何 哪些 推荐 几本 有没有 想看 想读 介绍 关于 书籍 图书 读物 作品 找本 找找 找到 一下 方面 有关 相关 可以 想要 有没有 这本 这类 作者 书名 馆藏".split())
+STOP = set((
+    "一个 一些 什么 怎么 如何 哪些 推荐 几本 有没有 想看 想读 介绍 关于 书籍 图书 读物 "
+    "作品 找本 找找 找到 一下 方面 有关 相关 可以 想要 这本 这类 作者 书名 馆藏"
+).split())
 
 
 @lru_cache(maxsize=1)

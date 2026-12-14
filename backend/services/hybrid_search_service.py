@@ -1,6 +1,7 @@
 """中文关键词和本地语义检索，可独立降级。"""
 
 import logging
+import re
 from functools import lru_cache
 from threading import Lock
 
@@ -17,6 +18,26 @@ from services.semantic_search_service import get_search_service
 
 logger = logging.getLogger(__name__)
 UNAVAILABLE = (ImportError, OSError, ValueError, RuntimeError, AssertionError)
+
+
+def filter_catalog(query, hits, books):
+    """先筛明确的分类要求，再取前 K 本。完整书名和普通主题词不触发限制。"""
+    if "《" in query or any(b.name == query for b in books.values()):
+        return hits
+    categories = {b.type for b in books.values() if b.type and len(b.type) >= 2
+                  and b.type not in {"小说", "其他"}
+                  and (b.type + "小说" in query or b.type + "类" in query)}
+    if not categories:
+        return hits
+    selected = [h for h in hits if books[h.bid].type in categories]
+    # 仅解释紧邻分类的地区词，并以作者栏明确的地区标记为准。
+    countries = {"日本": "日", "美国": "美", "英国": "英", "德国": "德", "法国": "法"}
+    tags = {tag for name, short in countries.items() for genre in categories
+            if name + genre in query or name + "的" + genre in query for tag in (name, short)}
+    if tags:
+        selected = [h for h in selected
+                    if tags.intersection(re.findall(r"[【\[]([^\]】]+)[\]】]", books[h.bid].author or ""))]
+    return selected
 
 
 class HybridSearchService:
@@ -59,7 +80,7 @@ class HybridSearchService:
             pass
         return None
 
-    def search(self, query, top_k=None):
+    def search(self, query, top_k=None, *, filter_category=True):
         cfg = self.config
         query = query.strip()
         limit = cfg.reranker_top_k if top_k is None else top_k
@@ -67,13 +88,16 @@ class HybridSearchService:
             raise ValueError("请填写有效的搜索内容和数量")
         books = {b.bid: b for b in load_books() if b.text}
         key = self._key(query, limit, books)
-        hits = read_hits(self.db, key, books, limit, cfg.reranker_enabled) if key else None
+        window = max(limit, cfg.hybrid_fusion_top_k)
+        hits = read_hits(self.db, key, books, window, cfg.reranker_enabled) if key else None
         if hits is None:
             hits, complete = self._rank(query, limit, books)
-            hits = hits[:limit]
             if complete and hits and key and key == self._key(query, limit, books):
                 write_hits(self.db, key, hits, cfg.hybrid_cache_ttl)
-        return [HybridBookResponse.model_validate({**vars(books[h.bid]), **vars(h)}) for h in hits]
+        if filter_category:
+            hits = filter_catalog(query, hits, books)
+        return [HybridBookResponse.model_validate({**vars(books[h.bid]), **vars(h)})
+                for h in hits[:limit]]
 
     def _rank(self, query, limit, books):
         cfg = self.config

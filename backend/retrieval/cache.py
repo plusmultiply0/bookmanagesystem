@@ -26,7 +26,7 @@ def cache_key(db, config, query, limit, books, lexical, vector):
     catalog = sha256()
     for bid, book in sorted(books.items()):
         catalog.update(json.dumps([bid, book.text], ensure_ascii=False).encode())
-    return db.key("hybrid", "v1", query, limit, config.model_dump_json(),
+    return db.key("hybrid", "v2", query, limit, config.model_dump_json(),
                   RERANKER_REVISION, lexical, vector, catalog.hexdigest())
 
 
