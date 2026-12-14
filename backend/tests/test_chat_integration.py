@@ -83,6 +83,11 @@ class ChatFlowTests(TestCase):
     def test_preview_refresh(self):
         self.assertEqual(self.client.get("/preview/books").status_code, 200)
 
+    def test_library_refresh(self):
+        for path in ("/home/bookList", "/home/hotRanking", "/home/hotRanking?tab=collect"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)
+
 
 class StreamingOrderTests(IsolatedAsyncioTestCase):
     async def test_first_delta_does_not_wait_for_provider_completion(self):

@@ -24,6 +24,7 @@ from services.redis_backend import RedisUnavailable
 @app.route('/permissionerror')
 @app.route('/home')
 @app.route('/home/bookList')
+@app.route('/home/hotRanking')
 @app.route('/home/messageBoard')
 @app.route('/home/borrowList')
 @app.route('/home/borrowHistory')
