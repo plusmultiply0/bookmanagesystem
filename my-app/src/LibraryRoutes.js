@@ -1,7 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
 import Home from './home';
-import { BookPreview, FrameForAll } from './beforeLogin';
-import { PreviewHotRanking } from './beforeLoginHot'
 import { BorrowList, BorrowHistory } from './borrow';
 import { BookList } from './bookdata';
 import { CollectList } from './collect'
@@ -17,10 +15,6 @@ export default function LibraryRoutes() {
   return (
     <div className="form">
       <Routes>
-        <Route path="/preview" element={<FrameForAll />}>
-          <Route path="/preview/books" element={<BookPreview />} />
-          <Route path="/preview/hotRanking" element={<PreviewHotRanking />} />
-        </Route>
         <Route path='/permissionerror' element={<ProtectResult/>}/>
         <Route path='/home' element={<ProtectedRoute><Home /></ProtectedRoute>}>
           <Route path='/home/bookList' element={<BookList />} />

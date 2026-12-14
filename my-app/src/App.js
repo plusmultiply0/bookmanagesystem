@@ -4,6 +4,7 @@ import LandingPage from './components/LandingPage';
 import './App.css';
 
 const AuthPage = lazy(() => import('./components/AuthPage'));
+const PreviewRoutes = lazy(() => import('./PreviewRoutes'));
 const LibraryRoutes = lazy(() => import('./LibraryRoutes'));
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthPage />} />
           <Route path="/register" element={<AuthPage register />} />
+          <Route path="/preview/*" element={<PreviewRoutes />} />
           <Route path="*" element={<LibraryRoutes />} />
         </Routes>
       </Suspense>
