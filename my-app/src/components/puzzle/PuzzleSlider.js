@@ -1,13 +1,20 @@
 import { DoubleRightOutlined } from '@ant-design/icons';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './PuzzleSlider.css';
 
 export default function PuzzleSlider({ puzzle, disabled, onSubmit, onImageError }) {
     const { background, piece, width, height, size, y } = puzzle;
     const [x, setX] = useState(0);
     const grip = useRef(null);
+    const slider = useRef(null);
     const maximum = width - size;
     const clamp = value => Math.max(0, Math.min(maximum, Math.round(value)));
+
+    // 首次打开、主动换图和答错重试后，方向键都可以直接操作新题。
+    useEffect(() => {
+        const frame = window.requestAnimationFrame(() => slider.current?.focus({ preventScroll: true }));
+        return () => window.cancelAnimationFrame(frame);
+    }, []);
 
     function handleKey(event) {
         if (disabled) return;
@@ -68,7 +75,7 @@ export default function PuzzleSlider({ puzzle, disabled, onSubmit, onImageError 
             </div>
             <div className="puzzle-track">
                 {!x && '向右滑动，完成拼图'}
-                <div className="puzzle-thumb" role="slider" aria-label="移动拼图"
+                <div className="puzzle-thumb" ref={slider} role="slider" aria-label="移动拼图"
                     aria-valuemin={0} aria-valuemax={maximum} aria-valuenow={x}
                     aria-disabled={disabled} tabIndex={disabled ? -1 : 0}
                     aria-describedby="puzzle-instructions" onKeyDown={handleKey}
