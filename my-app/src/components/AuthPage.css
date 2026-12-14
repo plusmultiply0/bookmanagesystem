@@ -137,3 +137,71 @@
     }
     .auth-landscape { display: none; }
 }
+
+.auth-title {
+    margin: 0 0 26px;
+    font: bold 34px/1.3 var(--serif);
+    letter-spacing: .075em;
+    color: var(--ink);
+    text-align: center;
+}
+
+.auth-card .auth-role { margin-bottom: 25px; }
+
+.auth-role .ant-radio-group {
+    display: flex;
+    padding: 4px;
+    width: 100%;
+    border-radius: 10px;
+    background: #eef1e9;
+}
+
+.auth-role .ant-radio-button-wrapper {
+    flex: 1;
+    padding-inline: 4px;
+    height: 40px;
+    line-height: 40px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    text-align: center;
+    color: var(--muted);
+}
+
+.auth-role .ant-radio-button-wrapper::before { display: none; }
+
+.auth-role .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+    background: #fff;
+    color: var(--green);
+    font-weight: 600;
+    box-shadow: 0 1px 5px #203c3024;
+}
+
+.auth-role .ant-radio-button-wrapper:focus-within {
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+}
+
+.auth-card .ant-alert {
+    margin-bottom: 16px;
+    font-size: 14px;
+}
+
+.auth-card .auth-submit {
+    height: 48px;
+    font-size: 17px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.auth-card .auth-alternate {
+    margin: 21px 0 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.auth-card .auth-alternate a {
+    font-weight: bold;
+    color: var(--green);
+}
