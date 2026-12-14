@@ -93,3 +93,48 @@
 .rank-value strong { font: bold 24px/1.3 Georgia, serif; }
 .medallist .item-actions { grid-column: 1 / -1; padding: 0; }
 .medallist .save-book { top: 12px; right: 16px; }
+
+.rank-heat {
+    background: #20392612;
+    border-radius: 8px;
+    height: 5px;
+    margin-top: 8px;
+}
+.rank-heat span { display: block; height: 100%; background: var(--metal, #51816a); border-radius: inherit; }
+.rank-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.rank-rows:not(:empty) {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fffefa;
+}
+.rank-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px 62px minmax(0, 1fr) 16% 104px 208px;
+    gap: 24px;
+    align-items: center;
+    padding: 18px 24px;
+    cursor: pointer;
+    font-size: 14px;
+    border-radius: 16px;
+}
+.rank-row + .rank-row { border-top: 1px solid var(--line); }
+.rank-row:hover { background: #f5f7f0; }
+.rank-number { font: bold 23px/1 Georgia, serif; color: #688076; text-align: center; }
+.rank-row .book-jacket { height: 82px; max-width: 100%; justify-self: center; }
+.rank-row .item-copy, .rank-row .item-actions { padding: 0; }
+.rank-row .item-copy p { margin-bottom: 0; }
+.rank-row .item-actions .save-book {
+    position: relative;
+    inset: auto;
+    flex: none;
+    border: 1px solid var(--line);
+    box-shadow: none;
+}
+.rank-row .stock { justify-self: center; }
+.rank-count { color: var(--muted); }
+.rank-count strong { color: var(--green); font-size: 18px; }

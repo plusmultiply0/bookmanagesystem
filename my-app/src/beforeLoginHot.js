@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FireOutlined, HeartOutlined, ReadOutlined } from '@ant-design/icons';
 import { getPopularBooks, getCollectedBooks, getNewBooks } from './api/books';
 import PreviewHero from './preview/PreviewHero';
-import RankHighlights from './preview/RankHighlights';
+import RankedBooks from './preview/RankHighlights';
 import BookItem from './preview/BookItem';
 import { previewActions } from './preview/GuestActions';
 import './preview/Rankings.css';
@@ -34,14 +34,11 @@ function Board({ board }) {
     if (failed) return <button onClick={() => setAttempt(n => n + 1)}>暂时无法加载，点击重试</button>;
     if (!books) return <p role="status">正在加载{board.label}…</p>;
     if (!books.length) return <p role="status">暂无{board.label}数据</p>;
-    const rest = board.metric ? books.slice(3, 10) : books;
+    if (board.metric) return <RankedBooks books={books.slice(0, 10)} metric={board.metric} />;
     return (
-        <>
-            {board.metric && <RankHighlights books={books.slice(0, 3)} metric={board.metric} />}
-            <div className="catalog-rows">
-                {rest.map(book => <BookItem key={book.key} book={book} compact actions={previewActions(book)} />)}
-            </div>
-        </>
+        <div className="catalog-rows">
+            {books.map(book => <BookItem key={book.key} book={book} compact actions={previewActions(book)} />)}
+        </div>
     );
 }
 

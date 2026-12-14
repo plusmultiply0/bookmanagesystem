@@ -21,7 +21,15 @@ function Laurel({ position }) {
     );
 }
 
-export default function RankHighlights({ books, metric }) {
+function Heat({ value, maximum }) {
+    return (
+        <div aria-hidden="true" className="rank-heat">
+            <span style={{ width: (100 * value / maximum) + '%' }} />
+        </div>
+    );
+}
+
+function RankHighlights({ books, metric, maximum }) {
     return (
         <div className={'podium places-' + books.length}>
             {books.map((book, index) => (
@@ -36,10 +44,38 @@ export default function RankHighlights({ books, metric }) {
                             {index === 0 && <CrownFilled aria-hidden="true" />}
                             {metric} <strong>{book.value}</strong> 次
                         </div>
+                        <Heat value={book.value} maximum={maximum} />
                     </div>
                     <div className="item-actions">{previewActions(book)}</div>
                 </article>
             ))}
         </div>
+    );
+}
+
+export default function RankedBooks({ books, metric }) {
+    const maximum = Math.max(1, ...books.map(book => book.value));
+    return (
+        <>
+            <RankHighlights books={books.slice(0, 3)} metric={metric} maximum={maximum} />
+            <ol className="rank-rows" start={4}>
+                {books.slice(3).map((book, index) => (
+                    <li className="rank-row" key={book.key}>
+                        <strong className="rank-number">{String(index + 4).padStart(2, '0')}</strong>
+                        <BookCover book={book} />
+                        <div className="item-copy">
+                            <h3 title={book.name}>{book.name}</h3>
+                            <p>{[book.author, book.type].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        <div className="rank-count">
+                            {metric} <strong>{book.value}</strong> 次
+                            <Heat value={book.value} maximum={maximum} />
+                        </div>
+                        <Availability number={book.number} />
+                        <div className="item-actions">{previewActions(book)}</div>
+                    </li>
+                ))}
+            </ol>
+        </>
     );
 }
