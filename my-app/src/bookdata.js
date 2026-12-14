@@ -236,14 +236,13 @@ function renderBookActions(book, inTable) {
     ];
 }
 
-function BookList({ previewActions, initialSearch }) {
-    const isPreview = Boolean(previewActions);
-    const [showCards, setShowCards] = useState(isPreview);
+function BookList() {
+    const [showCards, setShowCards] = useState(false);
     const {
         books, keyword, field, mode, awaitingSubmit, loading, error, current, pageSize,
         handleChange, handleSearch, handleFieldChange, handlePageChange, handleModeChange,
         handleCompositionStart, handleCompositionEnd, retry,
-    } = useBookSearch(initialSearch);
+    } = useBookSearch();
     const ranked = mode === 'semantic' || mode === 'hybrid';
     const placeholder = mode === 'hybrid' ? '试试“东野圭吾的推理小说”' : '描述一下你想看的书';
     const qa = mode === 'qa';
@@ -282,7 +281,7 @@ function BookList({ previewActions, initialSearch }) {
         if (!showCards) {
             return (
                 <Table
-                    columns={isPreview ? createBookColumns(previewActions) : columns}
+                    columns={columns}
                     dataSource={books}
                     pagination={pagination}
                     scroll={{ x: 900 }}
@@ -291,7 +290,6 @@ function BookList({ previewActions, initialSearch }) {
         }
 
         const start = (current - 1) * pageSize;
-        const renderActions = previewActions || renderBookActions;
         return (
             <>
                 <Row gutter={[16, 16]}>
@@ -306,7 +304,7 @@ function BookList({ previewActions, initialSearch }) {
                                         style={{ aspectRatio: '2 / 3', objectFit: 'contain' }}
                                     />
                                 }
-                                actions={renderActions(book, false)}
+                                actions={renderBookActions(book, false)}
                             >
                                 <Meta title={book.name} description={book.author} />
                             </Card>
@@ -335,7 +333,7 @@ function BookList({ previewActions, initialSearch }) {
                         { value: 'qa', label: 'AI 智能问答' },
                     ]}
                 />
-                {!isPreview && mode === 'keyword' && (
+                {mode === 'keyword' && (
                     <Select
                         aria-label="搜索字段"
                         style={{ width: 120 }}
@@ -346,7 +344,7 @@ function BookList({ previewActions, initialSearch }) {
                 )}
                 {!qa && <Search
                     aria-label="搜索图书"
-                    placeholder={ranked ? placeholder : (isPreview ? '输入书名' : '请输入关键词')}
+                    placeholder={ranked ? placeholder : '请输入关键词'}
                     value={keyword}
                     onChange={handleChange}
                     onSearch={handleSearch}
@@ -366,7 +364,7 @@ function BookList({ previewActions, initialSearch }) {
                     onChange={setShowCards}
                 />}
             </Space>
-            {qa ? <BookQA renderActions={previewActions || renderBookActions} /> : (
+            {qa ? <BookQA renderActions={renderBookActions} /> : (
                 <Spin
                     spinning={loading}
                     delay={150}

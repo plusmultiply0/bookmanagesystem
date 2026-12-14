@@ -1,0 +1,44 @@
+@import "../components/LibrarySearch.css";
+
+.catalog-search { width: min(55%, 640px); margin-top: 16px; }
+.catalog-search .library-modes { margin-bottom: 10px; gap: 8px 26px; }
+.catalog-search .library-query { padding: 5px; gap: 12px; }
+.catalog-search select {
+    border: 0;
+    border-right: 1px solid #dce2dc;
+    padding: 3px 8px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+}
+.catalog-search .library-query > .anticon { margin-left: 10px; }
+.catalog-search .library-query input:focus-visible { outline: none; }
+.catalog-search .library-query button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 23px;
+}
+.catalog-search .library-query button .anticon { color: inherit; font-size: 17px; }
+.catalog-search .library-query .clear-query {
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 0;
+}
+.quick-terms {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.quick-terms span { color: #687369; }
+.quick-terms button {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 18em;
+}
+.quick-terms button:hover { color: var(--green); text-decoration: underline; }
+.quick-terms button:last-child { flex-shrink: 0; }

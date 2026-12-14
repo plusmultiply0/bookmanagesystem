@@ -1,13 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SearchOutlined } from '@ant-design/icons';
+import suggestions from './searchSuggestions';
 import './LibrarySearch.css';
-
-const suggestions = {
-    keyword: ['三体', '白夜行', '天龙八部', '浪潮之巅'],
-    semantic: ['关于外星文明的小说', '探索内心的心理学读物'],
-    hybrid: ['东野圭吾的推理小说', '讲马斯克创业的传记'],
-};
 
 function searchUrl(mode, q) {
     return `/preview/books?${new URLSearchParams({ mode, q })}`;

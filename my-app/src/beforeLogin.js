@@ -2,7 +2,11 @@ import PreviewHero from './preview/PreviewHero';
 import { Button, Modal, Space } from 'antd';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BookList, Detail } from './bookdata';
+import { Detail } from './bookdata';
+import useBookSearch from './hooks/useBookSearch';
+import CatalogSearch from './preview/CatalogSearch';
+import CatalogResults from './preview/CatalogResults';
+import BookQA from './components/BookQA';
 
 function previewActions(book) {
     return [
@@ -17,15 +21,20 @@ function BookPreview() {
     const keyword = (params.get('q') || '').trim();
     const requested = params.get('mode');
     const mode = ['semantic', 'hybrid'].includes(requested) ? requested : 'keyword';
+    return <Catalog key={params.toString()} initialSearch={{ keyword, mode }} />;
+}
+
+function Catalog({ initialSearch }) {
+    const search = useBookSearch(initialSearch);
     return (
         <>
-            <PreviewHero />
+            <PreviewHero>
+                <CatalogSearch search={search} />
+            </PreviewHero>
             <div className="library-width preview-content">
-                <BookList
-                    key={params.toString()}
-                    initialSearch={{ keyword, mode }}
-                    previewActions={previewActions}
-                />
+                {search.mode === 'qa'
+                    ? <BookQA renderActions={previewActions} />
+                    : <CatalogResults search={search} renderActions={previewActions} />}
             </div>
         </>
     );
