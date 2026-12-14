@@ -397,6 +397,18 @@ def toborrow():
     shouldreturndate = sth['shouldreturndate']
     timestamp = sth['timestamp']
 
+    # 余量检查和扣减在同一条语句内完成，与借阅记录一起提交。
+    book = bookitem.query.filter_by(name=name).first()
+    if book is None:
+        return jsonify({"msg": "book not found"}), 404
+    changed = bookitem.query.filter(bookitem.bid == book.bid, bookitem.number > 0).update(
+        {bookitem.number: bookitem.number - 1}, synchronize_session=False)
+    if not changed:
+        db.session.rollback()
+        return jsonify({"msg": "out of stock", "number": 0}), 409
+    db.session.refresh(book)
+    remaining = book.number
+
     hasborrow = False
     borrowitem = ''
     res1 = bookBorrow.query.filter(bookBorrow.borrowusr == borrowusr).all()
@@ -415,11 +427,8 @@ def toborrow():
             if x.borrowusr == borrowusr:
                 item = x
         item.number = item.number+1
-        # 库存数量-1
-        res2 = bookitem.query.filter(bookitem.name == name).first()
-        res2.number = res2.number-1
         db.session.commit()
-        return jsonify({"msg": "add book num ok！"})
+        return jsonify({"msg": "add book num ok！", "number": remaining})
     # 第一次借书
     else:
         newborrow = bookBorrow(borrowusr=borrowusr,name=name,borrownum=borrownum,borrowdate=borrowdate,shouldreturndate=shouldreturndate,ischecking=0,returnnum=0)
@@ -428,11 +437,8 @@ def toborrow():
         db.session.add(newhistory)
         newdefault = bookDefaultRecord(name=name,borrowusr=borrowusr,borrowdate=borrowdate,shouldreturndate=shouldreturndate,number=borrownum,borrowtimestamp=timestamp,ispayfine=0,isreturnbook=0)
         db.session.add(newdefault)
-        # 库存数量-1
-        res2 = bookitem.query.filter(bookitem.name == name).first()
-        res2.number = res2.number - 1
         db.session.commit()
-        return jsonify({"msg": "borrow book ok！"})
+        return jsonify({"msg": "borrow book ok！", "number": remaining})
 
 @app.route('/borrowdata', methods=["GET"])
 @cross_origin()
