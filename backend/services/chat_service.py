@@ -1,4 +1,4 @@
-"""会话路由与生成占用。单进程内拒绝并发追问，数据库版本防止迟到覆盖。"""
+"""会话路由、跨进程写锁和数据库版本校验。"""
 
 from contextlib import contextmanager
 from threading import Lock
@@ -9,6 +9,7 @@ from services.conversation_service import Account, ConversationError, Conversati
 from services.rag_config import ChatConfig
 from services.redis_guests import RedisGuests
 from services.history_cache import HistoryCache
+from services.chat_guard import chat_guard
 
 
 class ChatService:
@@ -63,22 +64,34 @@ class ChatService:
 
     def clear(self, owner):
         repo = self.managed(owner)
-        with self._lock:
-            if any(user == owner for user, _ in self._busy):
-                raise ConversationError(409, "请等待生成结束后再清空历史")
-        count = repo.clear(owner)
+        with chat_guard(self.backend, owner, None, clear=True):
+            with self._lock:
+                if any(user == owner for user, _ in self._busy):
+                    raise ConversationError(409, "请等待生成结束后再清空历史")
+            count = repo.clear(owner)
         if self.cache:
             self.cache.invalidate(owner)
         return count
 
     @contextmanager
     def reserve(self, owner, request: ChatRequest):
+        key = request.conversation_id or uuid4().hex
+        with chat_guard(self.backend, owner, key) as verify:
+            with self._reserve(owner, request, key) as (history, commit):
+                def guarded_save(turn):
+                    if verify:
+                        verify()
+                    return commit(turn)
+
+                yield history, guarded_save
+
+    @contextmanager
+    def _reserve(self, owner, request, key):
         if not self.persistent(owner):
             with self._temporary(owner, request.conversation_id).reserve(owner, request) as reservation:
                 yield reservation
             return
 
-        key = request.conversation_id or uuid4().hex
         ticket = (owner, key)
         with self._lock:
             if ticket in self._busy:
