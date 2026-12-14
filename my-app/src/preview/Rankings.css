@@ -21,3 +21,75 @@
     border-color: var(--green);
 }
 .ranking-tabs a[aria-current] .anticon { color: var(--gold); }
+
+.podium {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 36px 0 24px;
+}
+.podium.places-1 { display: flex; justify-content: center; }
+.places-1 .medallist { width: min(100%, 420px); }
+.podium.places-2 { grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; }
+.medallist {
+    --metal: #936019;
+    --accent: #daba77;
+    --tint: #faf0d7;
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    gap: 18px;
+    align-items: center;
+    background: linear-gradient(145deg, var(--tint), #fffefa 88%);
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    position: relative;
+    padding: 54px 22px 20px;
+    cursor: pointer;
+}
+.places-3 .place-2 { order: -1; }
+.place-1 { box-shadow: 0 8px 24px #9b6e2517; }
+.places-3 .place-1 { transform: translateY(-8px); }
+.place-2 { --metal: #526971; --accent: #c2d1d3; --tint: #e6edef; }
+.place-3 { --metal: #a05633; --accent: #e5cbb8; --tint: #f8e9de; }
+.rank-laurel {
+    color: var(--metal);
+    position: absolute;
+    top: 3px;
+    left: 16px;
+    width: 64px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font: 26px/1 Georgia, serif;
+}
+.rank-laurel svg { position: absolute; width: 100%; }
+.medal-book {
+    height: 168px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.medal-book .book-jacket { height: 100%; max-width: 100%; }
+.medallist:hover .book-jacket { transform: translateY(-3px); }
+.medal-copy { font-size: 14px; }
+.medal-copy h2 {
+    font: bold clamp(19px, 1.7vw, 25px)/1.4 var(--serif);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.medal-copy p {
+    margin: 6px 0 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted);
+}
+.rank-value { color: var(--metal); font-size: 14px; margin-top: 10px; }
+.rank-value .anticon { margin-right: 5px; }
+.rank-value strong { font: bold 24px/1.3 Georgia, serif; }
+.medallist .item-actions { grid-column: 1 / -1; padding: 0; }
+.medallist .save-book { top: 12px; right: 16px; }
