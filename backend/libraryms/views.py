@@ -9,6 +9,7 @@ from libraryms import db
 from libraryms.account_security import authenticate, hash_password
 from libraryms import account_access
 from libraryms.avatar import avatar_url
+from libraryms.collection_date import CollectionDate, new_collection
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
 import random
@@ -378,7 +379,7 @@ def tocollect():
                 tag=True
         # 没收藏就记录信息，收藏过就忽略
         if not tag:
-            newitem = bookCollect(username=username,isbn=isbn)
+            newitem = new_collection(username, isbn)
             db.session.add(newitem)
             db.session.commit()
         return jsonify({"msg": "collect ok！"})
@@ -396,12 +397,18 @@ def collectdata():
     sth = request.args
     # print(sth)
     username = sth['username']
-    res1 = bookCollect.query.filter(bookCollect.username == username).all()
-    print(res1)
+    rows = (db.session.query(bookCollect, CollectionDate.saved_on)
+            .outerjoin(CollectionDate, CollectionDate.collection_id == bookCollect.id)
+            .filter(bookCollect.username == username).all())
+    books = {book.isbn: book for book in bookitem.query.filter(
+        bookitem.isbn.in_([row.isbn for row, _ in rows])).all()} if rows else {}
     response = []
-    for x in res1:
-        res2 = bookitem.query.filter(bookitem.isbn == x.isbn).first()
-        item = {"id":res2.bid,"key": res2.bid, "name": res2.name, "author": res2.author, "publish": res2.publish, "isbn": res2.isbn,
+    for x, saved_on in rows:
+        res2 = books.get(x.isbn)
+        if not res2:
+            continue
+        item = {"savedOn": saved_on.isoformat() if saved_on else None,
+                "id":res2.bid,"key": res2.bid, "name": res2.name, "author": res2.author, "publish": res2.publish, "isbn": res2.isbn,
                 "price": res2.price, "number": res2.number, "type":res2.type,"intro": res2.intro, "pubdate": res2.pubdate}
         response.append(item)
     return response

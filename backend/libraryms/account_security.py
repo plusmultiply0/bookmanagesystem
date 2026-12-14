@@ -9,6 +9,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from libraryms import app, db
 from libraryms.models import adminusr, normalusr
+from libraryms.collection_date import CollectionDate
 
 
 class AccountSecurity(db.Model):
@@ -22,8 +23,9 @@ class AccountSecurity(db.Model):
 
 @app.cli.command("init-accounts")
 def init_accounts():
-    """只补建账户表，不扫描或修改现有用户。"""
+    """补建账户和收藏日期表，不改写已有用户及收藏。"""
     AccountSecurity.__table__.create(db.engine, checkfirst=True)
+    CollectionDate.__table__.create(db.engine, checkfirst=True)
 
 
 def account_key(account):

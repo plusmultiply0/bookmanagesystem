@@ -121,3 +121,23 @@ class AccountTests(TestCase):
         self.assertIsNone(self.client.get("/selfdata", headers=other).get_json()["avatar"])
         self.client.post("/selfavatar", headers=headers, json={"reset": True})
         self.assertIsNone(self.client.get("/selfdata", headers=headers).get_json()["avatar"])
+
+    def test_existing_collection_has_no_guessed_date(self):
+        from libraryms.models import bookCollect, bookitem
+        from libraryms.collection_date import CollectionDate
+        headers = self.register()
+        self.db.session.add_all([bookitem(name="藏书", isbn="123"),
+                                 bookCollect(username="书友", isbn="123")])
+        self.db.session.commit()
+        def saved_on():
+            return self.client.get("/collectdata?username=书友", headers=headers).get_json()[0]["savedOn"]
+        def toggle(collected):
+            result = self.client.post("/tocollect", headers=headers, json={
+                "username": "书友", "isbn": "123", "isCollect": collected})
+            self.assertEqual(result.status_code, 200)
+        self.assertIsNone(saved_on())
+        toggle(True)
+        toggle(False)
+        self.assertRegex(saved_on(), r"^\d{4}-\d{2}-\d{2}$")
+        toggle(True)
+        self.assertEqual(CollectionDate.query.count(), 0)
