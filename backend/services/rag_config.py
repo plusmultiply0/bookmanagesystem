@@ -7,9 +7,26 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
-class RagConfig(BaseModel):
+class EnvConfig(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True, str_strip_whitespace=True)
 
+    @classmethod
+    def from_env(cls):
+        return cls(**{key: os.environ[key.upper()] for key in cls.model_fields if key.upper() in os.environ})
+
+
+class ChatConfig(EnvConfig):
+    llm_stream_enabled: bool = True
+    llm_stream_timeout: float = Field(default=60, gt=0, le=300)
+    chat_enabled: bool = True
+    chat_max_rounds: int = Field(default=5, ge=1, le=30)
+    chat_session_ttl: int = Field(default=1800, ge=1, le=86400)
+    chat_max_sessions: int = Field(default=100, ge=1, le=10000)
+    chat_max_context_chars: int = Field(default=6000, ge=1, le=50000)
+    sse_heartbeat_interval: float = Field(default=15, gt=0, le=60)
+
+
+class RagConfig(EnvConfig):
     llm_provider: Literal["deepseek", "openai-compatible"] = "deepseek"
     llm_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
     llm_base_url: str = "https://api.deepseek.com"
@@ -35,7 +52,3 @@ class RagConfig(BaseModel):
     @property
     def can_generate(self) -> bool:
         return self.rag_enabled and bool(self.llm_api_key.get_secret_value().strip())
-
-    @classmethod
-    def from_env(cls) -> "RagConfig":
-        return cls(**{key: os.environ[key.upper()] for key in cls.model_fields if key.upper() in os.environ})

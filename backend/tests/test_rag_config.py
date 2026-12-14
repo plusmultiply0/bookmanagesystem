@@ -2,10 +2,21 @@ import os
 from unittest import TestCase
 from unittest.mock import patch
 
-from services.rag_config import RagConfig
+from services.rag_config import ChatConfig, RagConfig
 
 
 class RagConfigTests(TestCase):
+    @patch.dict(os.environ, {"LLM_STREAM_ENABLED": "false", "CHAT_MAX_ROUNDS": "3"}, clear=True)
+    def test_chat_config_is_independent_of_single_turn(self):
+        config = ChatConfig.from_env()
+        self.assertFalse(config.llm_stream_enabled)
+        self.assertEqual(config.chat_max_rounds, 3)
+        self.assertEqual(config.chat_session_ttl, 1800)
+        for field in ("CHAT_MAX_SESSIONS", "SSE_HEARTBEAT_INTERVAL", "LLM_STREAM_TIMEOUT"):
+            with patch.dict(os.environ, {field: "0"}), self.assertRaises(ValueError):
+                ChatConfig.from_env()
+        self.assertFalse(RagConfig.from_env().can_generate)
+
     @patch.dict(os.environ, {}, clear=True)
     def test_defaults_are_local_only(self):
         config = RagConfig.from_env()
