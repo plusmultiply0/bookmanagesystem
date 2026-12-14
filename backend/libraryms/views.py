@@ -9,6 +9,11 @@ from libraryms import db
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
 import random
+from functools import wraps
+
+from services.login_guard import CHALLENGE_TTL, Misaligned, login_guard
+from services.puzzle_image import draw_puzzle
+from services.redis_backend import RedisUnavailable
 
 @app.route('/')
 @app.route('/login')
@@ -48,45 +53,65 @@ def get_image(filename):
 
 
 # 登录、注册------------------------------------------------
+def _login_endpoint(handler):
+    @wraps(handler)
+    def guarded():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify(msg="请求格式错误"), 400
+        username, admin = data.get("username"), data.get("isAdmin", False)
+        if (not isinstance(username, str) or not username.strip() or len(username) > 128
+                or not isinstance(admin, bool)):
+            return jsonify(msg="请检查用户名和登录身份"), 400
+        try:
+            result = handler(data, (username, admin), login_guard())
+        except RedisUnavailable:
+            result = jsonify(msg="验证服务暂时不可用"), 503
+        response = app.make_response(result)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    return guarded
+
+
+@app.route("/login/captcha", methods=["POST"])
+@cross_origin()
+@_login_endpoint
+def login_captcha(data, subject, guard):
+    x, puzzle = draw_puzzle(data.get("previous"))
+    return jsonify(**puzzle, challengeId=guard.issue(subject, x), expiresIn=CHALLENGE_TTL)
+
+
+@app.route("/login/captcha/verify", methods=["POST"])
+@cross_origin()
+@_login_endpoint
+def verify_captcha(data, subject, guard):
+    challenge, x = data.get("challengeId"), data.get("x")
+    if not isinstance(challenge, str) or len(challenge) != 43 or type(x) is not int:
+        return jsonify(msg="拼图参数错误"), 400
+    try:
+        ticket = guard.verify(subject, challenge, x)
+    except Misaligned:
+        return jsonify(msg="拼图未对齐"), 422
+    if ticket is None:
+        return jsonify(msg="拼图已失效"), 410
+    return jsonify(captchaToken=ticket)
+
+
 @app.route("/login", methods=["POST"])
 @cross_origin()
-def login():
-    sth = request.json
-    # print(sth)
-    username = sth['username']
-    password = sth['password']
-    # 非管理员会少传一个数据项，所以需要额外判断
-    if 'isAdmin' in sth.keys():
-        isadmin = sth['isAdmin']
-    else:
-        isadmin=''
-
-    # 判断是否为管理员
-    if isadmin:
-        # 先查找用户名是否存在
-        res1 = adminusr.query.filter(adminusr.username==username).first()
-        if not res1:
-            return jsonify({"msg": "用户名错误"}), 401
-        else:
-        # 找到用户名，再比对密码是否正确
-            res1pwd = res1.password
-            if res1pwd != password:
-                return jsonify({"msg": "密码错误"}), 401
-    else:
-        # 先查找用户名是否存在
-        res1 = normalusr.query.filter(normalusr.username == username).first()
-        if not res1:
-            return jsonify({"msg": "用户名错误"}), 401
-        else:
-            # 找到用户名，再比对密码是否正确
-            res1pwd = res1.password
-            if res1pwd != password:
-                return jsonify({"msg": "密码错误"}), 401
-
-    # 用户名和密码正确，返回token
-    access_token = create_access_token(identity=res1.username, additional_claims={
+@_login_endpoint
+def login(data, subject, guard):
+    username, isadmin = subject
+    if not guard.consume(subject, data.get("captchaToken")):
+        return jsonify(msg="请重新完成安全验证"), 403
+    model = adminusr if isadmin else normalusr
+    account = model.query.filter_by(username=username).first()
+    password = data.get("password")
+    if not account or not isinstance(password, str) or not password or account.password != password:
+        return jsonify(msg="用户名、密码或登录身份错误"), 401
+    access_token = create_access_token(identity=account.username, additional_claims={
         "account_role": "admin" if isadmin else "reader",
-        "account_id": res1.aid if isadmin else res1.nid,
+        "account_id": account.aid if isadmin else account.nid,
     })
     return jsonify(access_token=access_token)
 

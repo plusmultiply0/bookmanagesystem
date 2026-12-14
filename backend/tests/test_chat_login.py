@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from flask import Flask
 from flask_jwt_extended import JWTManager, decode_token
+from login_fixture import verified_login
 
 
 class LoginTests(TestCase):
@@ -24,10 +25,8 @@ class LoginTests(TestCase):
                                 adminusr(aid=6, username="name", password="admin")])
             db.session.commit()
             for admin, password, role, uid in [(False, "user", "reader", 3), (True, "admin", "admin", 6)]:
-                result = app.test_client().post("/login", json={
-                    "isAdmin": admin, "password": password, "username": "name",
-                    "account_role": "admin", "account_id": 999,
-                })
+                result = verified_login(app.test_client(), isAdmin=admin, password=password,
+                                        username="name", account_role="admin", account_id=999)
                 self.assertEqual(result.status_code, 200)
                 claims = decode_token(result.get_json()["access_token"])
                 self.assertEqual((claims["account_role"], claims["account_id"]), (role, uid))

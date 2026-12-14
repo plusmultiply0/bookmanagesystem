@@ -16,6 +16,7 @@ from services.conversation_service import ConversationError
 from services.rag_config import ChatConfig
 from test_chat_api import PATH, parse
 from test_chat_repository import ChatDatabase
+from login_fixture import verified_login
 
 
 class RestartTest(TestCase):
@@ -47,9 +48,8 @@ class RestartTest(TestCase):
                     db.session.commit()
                     engine = db.engine
                 try:
-                    token = catalog.test_client().post("/login", json={
-                        "username": "reader", "password": "fixture",
-                    }).get_json()["access_token"]
+                    result = verified_login(catalog.test_client(), username="reader", password="fixture")
+                    token = result.get_json()["access_token"]
                     headers = {"Authorization": "Bearer " + token}
                     store = ChatService(config, ChatRepository(config, catalog))
                     with (patch("api.chat.get_store", return_value=store),
