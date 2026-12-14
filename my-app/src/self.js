@@ -6,6 +6,7 @@ import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
+import ReadingStats from './profile/ReadingStats';
 import Identity from './profile/Identity';
 
 const { TextArea } = Input;
@@ -39,6 +40,7 @@ const Self = ()=>{
                 <EditPwd />
             </Identity>
             <div className="library-width">
+            <ReadingStats username={self} />
             <Descriptions title="用户信息" bordered>
                 <Descriptions.Item label="用户名" span={3}>{info.username}</Descriptions.Item>
                 <Descriptions.Item label="电话号码" span={3}>{info.tel}</Descriptions.Item>

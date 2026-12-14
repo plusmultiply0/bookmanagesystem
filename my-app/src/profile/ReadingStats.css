@@ -1,0 +1,42 @@
+.study-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #fffefa;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    margin: 24px 0;
+    padding: 20px 0;
+}
+.study-stats .study-metric {
+    --tone: #256451;
+    --tint: #e9f2ea;
+    display: flex;
+    text-align: left;
+    align-items: center;
+    gap: clamp(12px, 1.45vw, 22px);
+    padding: 0 0 0 clamp(20px, 3.5vw, 58px);
+    font-size: 14px;
+    color: var(--muted);
+}
+.study-metric + .study-metric { border-left: 1px solid var(--line); }
+.study-metric:nth-child(2) { --tone: #a6503c; --tint: #f9ede6; }
+.study-metric:nth-child(3) { --tone: #416b78; --tint: #eaf2f3; }
+.study-metric:nth-child(4) { --tone: #98621e; --tint: #fbf1de; }
+.metric-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    color: var(--tone);
+    background: var(--tint);
+    font-size: 23px;
+}
+.metric-copy { display: grid; gap: 4px; }
+.metric-copy strong { font: bold 30px/1.1 Georgia, serif; color: var(--ink); }
+.metric-copy .metric-retry { font-family: inherit; font-size: 14px; line-height: 33px; }
+.metric-copy small { font-size: 12px; margin-left: 7px; }
+.metric-loading { width: 55px; height: 33px; background: var(--soft); border-radius: 5px; }
+.study-metric:hover .metric-icon { background: var(--tone); color: white; }
+.study-metric:hover strong { color: var(--tone); }
