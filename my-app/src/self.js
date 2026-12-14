@@ -13,6 +13,7 @@ import ReadingStats from './profile/ReadingStats';
 import ReaderLinks from './profile/ReaderLinks';
 import SectionState from './profile/SectionState';
 import './profile/Profile.css';
+import './profile/Responsive.css';
 
 function Profile({ username, admin }) {
     const [info, setInfo] = useState(null);

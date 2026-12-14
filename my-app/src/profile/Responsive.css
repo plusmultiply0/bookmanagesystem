@@ -1,0 +1,90 @@
+@media (prefers-reduced-motion: no-preference) {
+    .metric-icon, .study-shortcuts a { transition: color .18s, background .18s; }
+}
+@media (max-width: 1150px) {
+    .study-stats .study-metric { padding-left: 20px; gap: 12px; }
+    .metric-icon { height: 44px; width: 44px; font-size: 21px; }
+    .metric-copy small { display: block; font-size: 11px; margin: 0; }
+    .study-columns { gap: 18px; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+    .study-panel { padding: 20px 22px; }
+    .study-details > div { grid-template-columns: 74px minmax(0, 1fr); }
+    .study-shortcuts a { gap: 7px; padding-inline: 12px; }
+    .study-avatar { width: 86px; font-size: 38px; }
+}
+@media (max-width: 940px) {
+    .study-person { min-height: 202px; width: 59%; gap: 20px; padding-block: 25px; }
+    .study-avatar { width: 72px; font-size: 32px; }
+    .study-actions { gap: 8px; }
+    .study-actions .preview-action { font-size: 14px; padding-inline: 12px; }
+    .study-banner::before { width: 55%; mask-image: linear-gradient(to right, transparent, black 54%); }
+    .study-columns { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    .study-stats .study-metric { padding-left: 14px; gap: 10px; }
+    .study-stats { padding-block: 16px; }
+    .metric-copy strong { font-size: 26px; }
+    .study-details { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .study-shortcuts a { justify-content: center; font-size: 14px; padding: 13px 4px; }
+    .study-tastes li { padding-inline: 10px; }
+    .study-panel { padding: 18px 20px; }
+    .study-panel h2 { font-size: 19px; }
+    .study-stack { gap: 16px; }
+}
+@media (max-width: 760px) {
+    .study-person { width: 74%; min-height: 185px; padding-block: 24px; }
+    .study-identity p { font-size: 14px; margin-bottom: 12px; }
+    .study-banner::before { width: 52%; background-position: 60% 50%; }
+    .study-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; margin-block: 16px; }
+    .study-metric:nth-child(3) { border-left: none; }
+    .study-columns { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .study-shortcuts a { justify-content: flex-start; padding-left: 16px; }
+    .study-content { padding-bottom: 28px; }
+}
+@media (max-width: 580px) {
+    .study-person {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr);
+        gap: 16px;
+        padding: 20px 0 18px;
+        min-height: 0;
+    }
+    .study-banner::before {
+        width: 62%;
+        height: 105px;
+        background-position: 68% 63%;
+        mask-image: linear-gradient(to right, transparent 6%, black 70%),
+            linear-gradient(to top, transparent, black 25%);
+        mask-composite: intersect;
+    }
+    .study-avatar { width: 54px; font-size: 24px; border-width: 2px; }
+    .study-identity { display: contents; }
+    .study-identity h1 { font-size: 24px; gap: 7px; width: 66%; }
+    .study-identity small { font-size: 12px; padding: 1px 5px; }
+    .study-identity p { grid-column: 1 / -1; margin: 0; line-height: 1.55; }
+    .study-actions { grid-column: 1 / -1; gap: 12px; }
+    .study-actions .preview-action { flex: 1; min-height: 39px; }
+    .study-dialog .ant-modal-content { padding: 22px 18px; }
+    .study-dialog .ant-modal-title { font-size: 20px; }
+    .study-dialog .ant-input { font-size: 16px; }
+    .study-dialog .ant-modal-footer .ant-btn { min-height: 40px; }
+    .study-stats .study-metric { font-size: 13px; }
+    .metric-icon { width: 36px; height: 36px; font-size: 18px; }
+    .metric-copy { gap: 1px; }
+    .metric-copy strong { font-size: 23px; }
+    .study-panel { padding: 17px; }
+    .study-panel > header { margin-bottom: 15px; }
+    .study-details { font-size: 14px; }
+    .study-mottos li { padding: 15px 32px 15px 38px; font-size: 16px; }
+    .study-mottos li::before { font-size: 40px; left: 10px; }
+    .study-mottos li::after { right: 12px; width: 12px; height: 20px; }
+    .study-panel .study-link { min-height: 32px; }
+}
+@media (max-width: 370px) {
+    .study-stats .study-metric { padding-left: 10px; gap: 8px; }
+    .study-person { grid-template-columns: 50px minmax(0, 1fr); gap: 12px; }
+    .study-avatar { width: 46px; }
+    .study-identity h1 { font-size: 21px; width: 71%; }
+    .study-banner::before { height: 88px; }
+    .study-panel { padding: 15px; }
+    .study-panel h2 { font-size: 18px; }
+    .study-shortcuts a { padding-left: 10px; }
+}
