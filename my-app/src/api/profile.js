@@ -10,3 +10,11 @@ export function getLoans(username, signal) {
 export function getHistory(username, signal) {
     return api.get('/borrowdata', { params: { username, history: true }, signal });
 }
+
+export function getProfile(username, signal) {
+    return api.get('/selfdata', { params: { username }, signal });
+}
+
+export function updateProfile(username, { tel, intro }) {
+    return api.post('/selfchange', { username, tel: tel.trim(), intro: intro.trim() });
+}

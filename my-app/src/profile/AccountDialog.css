@@ -1,0 +1,20 @@
+.study-dialog { --green: #185441; --muted: #5a6b63; }
+.study-dialog .ant-modal-content { padding: 26px 30px; border-radius: 18px; background: #fffefa; }
+.study-dialog .ant-modal-header { background: transparent; margin-bottom: 22px; }
+.study-dialog .ant-modal-title { font: bold 22px/1.4 "Songti SC", "STSong", SimSun, serif; }
+.study-dialog .ant-form-item { margin-bottom: 18px; }
+.study-dialog .ant-input:not(textarea), .study-dialog .ant-input-affix-wrapper { min-height: 40px; }
+.study-dialog .ant-input-affix-wrapper input.ant-input { min-height: auto; }
+.study-dialog .ant-modal-footer { margin-top: 26px; }
+.study-dialog .ant-modal-footer .ant-btn { min-height: 38px; padding-inline: 18px; }
+.study-readonly {
+    background: #f1f4eb;
+    margin: 0 0 18px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    padding: 12px 16px;
+    border-radius: 10px;
+    gap: 12px;
+}
+.study-readonly dt { color: var(--muted); font-size: 13px; }
+.study-readonly dd { margin: 4px 0 0; overflow-wrap: anywhere; }

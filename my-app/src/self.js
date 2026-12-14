@@ -7,6 +7,7 @@ import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import ReadingStats from './profile/ReadingStats';
+import EditProfile from './profile/EditProfile';
 import ProfileDetails from './profile/ProfileDetails';
 import './profile/Profile.css';
 import Identity from './profile/Identity';
@@ -17,7 +18,9 @@ const { Title} = Typography;
 const baseUrl = 'http://127.0.0.1:5000/selfdata'
 
 const Self = ()=>{
-    const [info,setInfo] = useState({})
+    const [info, setInfo] = useState({});
+    const [dialog, setDialog] = useState(null);
+    const [notice, holder] = message.useMessage();
 
     // 获取用户信息
     const self = window.localStorage.getItem('loggedUser')
@@ -37,117 +40,26 @@ const Self = ()=>{
 
     return(
         <>
+            {holder}
             <Identity username={self} intro={info.intro} admin={localStorage.getItem('admin') === 'true'}>
-                <EditSelf data={info} handleChange={setInfo} />
+                <button className="preview-action primary" disabled={!info.username} onClick={() => setDialog('edit')}>
+                    <EditOutlined aria-hidden="true" />编辑资料
+                </button>
                 <EditPwd />
             </Identity>
+            <EditProfile info={info} open={dialog === 'edit'} onClose={() => setDialog(null)}
+                onSaved={data => { setInfo(data); notice.success('资料已更新'); }} />
             <div className="library-width study-content">
                 <ReadingStats username={self} />
                 <div className="study-stack">
-                    <ProfileDetails info={info} />
+                    <ProfileDetails info={info}>
+                        <button className="study-link" disabled={!info.username} onClick={() => setDialog('edit')}>
+                            <EditOutlined aria-hidden="true" />编辑
+                        </button>
+                    </ProfileDetails>
                     <IdeaRelease />
                 </div>
             </div>
-        </>
-    );
-}
-// 修改自身信息的组件
-const EditSelf = (props)=>{
-    const data = props.data
-    const handleInfo = props.handleChange
-
-    const [isModalOpen, setIsModalOpen] = useState(false);
-
-    const [infoTel,setInfoTel]= useState(data.tel)
-
-    const [infoMsg,setInfoMsg]= useState(data.intro)
-
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const handleTel = (event)=>{
-        setInfoTel(event.target.value)
-    }
-
-    const handleMsg = (event) => {
-        setInfoMsg(event.target.value)
-    }
-
-    const showModal = () => {
-        setIsModalOpen(true);
-        console.log(data.username)
-    };
-
-    const infoUrl = 'http://127.0.0.1:5000/selfchange'
-    // 登录post函数
-    const uniPost = async res => {
-        const response = await axios.post(infoUrl, res)
-        // console.log('response.data:',response.data)
-        return response.data
-    }
-    const handleOk = async () => {
-        const newValues = {
-            username:data.username,
-            sex:data.sex,
-            tel:infoTel?infoTel:data.tel,
-            intro:infoMsg?infoMsg:data.intro
-        }
-        // console.log(newValues)
-        // 更改本地信息
-        handleInfo(newValues)
-         
-        setIsModalOpen(false);
-        // 更改服务器端信息
-        const res1 = await uniPost(newValues)
-        // console.log('res1:', res1)
-        messageApi.open({
-            type: 'success',
-            content: '修改成功！',
-        });
-    };
-    const handleCancel = () => {
-        setIsModalOpen(false);
-    };
-    const onFinish = (values)=>{
-        console.log(values)
-    }
-    return(
-        <>
-            {contextHolder}
-            <button className="preview-action primary" disabled={!data.username} onClick={showModal}>
-                <EditOutlined />编辑资料
-            </button>
-            <Modal open={isModalOpen} onOk={handleOk} onCancel={handleCancel} okText="确认" cancelText="取消">
-                <Form
-                    name="basic"
-                    labelCol={{
-                        span: 8,
-                    }}
-                    wrapperCol={{
-                        span: 16,
-                    }}
-                    initialValues={{
-                        remember: true,
-                    }}
-                    autoComplete="off"
-                    onFinish={onFinish}
-                >
-                    <Form.Item>
-                        修改个人信息
-                    </Form.Item>
-                    <Form.Item label="用户名" name="username">
-                        <Input placeholder={data.username} disabled/>
-                    </Form.Item>
-                    <Form.Item label="电话号码" name="tel">
-                        <Input defaultValue={data.tel} value={infoTel} onChange={handleTel}/>
-                    </Form.Item>
-                    <Form.Item label="性别" name="sex">
-                        <Input placeholder={data.sex} disabled/>
-                    </Form.Item>
-                    <Form.Item label="个人简介" name="intro">
-                        <TextArea rows={4} defaultValue={data.intro} maxLength={120} value={infoMsg} onChange={handleMsg }/>
-                    </Form.Item>
-                </Form>
-            </Modal>
         </>
     );
 }
