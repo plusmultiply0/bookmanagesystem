@@ -1,7 +1,8 @@
-import { Button, Descriptions, Modal, Space, message, notification } from 'antd';
-import { useState, useEffect } from 'react';
+import { Button, Descriptions, Modal, message } from 'antd';
+import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import axios from 'axios';
+import { borrowBook, getReaderLoans, setCollection } from './api/books';
+import { loanDates } from './member/Loans';
 import Catalog from './preview/Catalog';
 
 export function BookList() {
@@ -46,185 +47,57 @@ const Detail = (props)=>{
     )
 }
 
+// 个性推荐沿用单击借阅。提交前检查违约，避免渲染每条推荐时重复请求。
+function Borrow({ data }) {
+    const [busy, setBusy] = useState(false);
+    const [notice, holder] = message.useMessage();
 
-// 通用post函数
-const uniPost = async (url, res) => {
-    const response = await axios.post(url, res)
-    // console.log('response.data:',response.data)
-    return response.data
-}
-
-const Borrow = (props)=>{
-    const data = props.data
-    const tag = props.tag
-
-    const [isBorrow,setBorrow] = useState(true);
-    const [api, contextHolder] = notification.useNotification();
-    const [defaultData,setDefaultData] = useState([])
-
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description:isBorrow?'借阅成功！':'借阅失败！',
-        });
-    };
-    const openNotificationWithIconTwice = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '借阅失败！库存数量不足！',
-        });
-    };
-    const openNotificationWithIconDefault = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '借阅失败！请先缴纳罚金并还书！',
-        });
-    };
-
-    // 获取设置时间的函数
-    function zeroFill(i) {
-        if (i >= 0 && i <= 9) {
-            return "0" + i;
-        } else {
-            return i;
-        }
-    }
-    function getCurrentTime(more) {
-
-        if(!more){
-            var date = new Date();//当前时间
-            var month = zeroFill(date.getMonth() + 1);//月
-            var day = zeroFill(date.getDate());//日
-            //当前时间
-            var curTime = date.getFullYear() + "-" + month + "-" + day
-        }else{
-            var date = new Date();//当前时间
-            var month = zeroFill(date.getMonth() + 2);//月
-            let year = date.getFullYear()
-            let day = zeroFill(date.getDate());//日
-            if(month>12){
-                year = date.getFullYear()+1
-                month = zeroFill(1)
+    async function borrow() {
+        if (busy) return;
+        const username = localStorage.getItem('loggedUser');
+        setBusy(true);
+        try {
+            const { data: records } = await getReaderLoans(username);
+            const today = new Date();
+            if (records.some(item => Number(item.isreturnbook) === 0 &&
+                Math.round((today.getTime() - Number(item.borrowtimestamp)) / 86400000) > 31)) {
+                notice.warning('请先归还超期图书并处理相关罚金');
+                return;
             }
-            var curTime = year + "-" + month + "-" + day
-        }
-        return curTime;
-    }
-
-    const handleCilck = async()=>{
-        const self = window.localStorage.getItem('loggedUser')
-        const newValue = {
-            borrowusr: self,
-            name: data.name,
-            borrownum:1,
-            borrowdate:getCurrentTime(false),
-            shouldreturndate: getCurrentTime(true),
-            timestamp: new Date().getTime()
-        }
-        // console.log(newValue)
-        const zero = data.number
-        if(zero==0){
-            openNotificationWithIconTwice('error')
-            return;
-        }
-        // 前端判断是否存在超期和罚款未缴纳
-        if (defaultData.length > 0) {
-            openNotificationWithIconDefault('error')
-            return;
-        }
-        //
-        const res1 = await uniPost('http://127.0.0.1:5000/toborrow', newValue)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon(isBorrow ? 'success' : 'error')
-
-        if(tag){
-            setTimeout(() => { window.location.reload() }, 2000)
+            await borrowBook({ borrowusr: username, name: data.name, borrownum: 1,
+                timestamp: today.getTime(), ...loanDates(today) });
+            notice.success('借阅成功！');
+        } catch (error) {
+            notice.error(error.response?.status === 409 ? '本书已借完' : '借阅结果未确认，请核对借阅列表');
+        } finally {
+            setBusy(false);
         }
     }
-    // 预先获取违约数据，裁定能否借书
-    useEffect(() => {
-        const res = {
-            username: window.localStorage.getItem('loggedUser'),
-        }
-        let datadefault;
-        axios.get('http://127.0.0.1:5000/defaultdata', {
-            params: res
-        }).then(response => {
-            datadefault = response.data
 
-            // 计算是否超期
-            const nowtime = new Date().getTime()
-
-            datadefault = datadefault.map(item => {
-                // 判断是否还书
-                let diff;
-                // 已还书，根据归还日期进行计算；否则根据当天日期计算
-                if (item.returntimestamp) {
-                    diff = item.returntimestamp - item.borrowtimestamp
-                } else {
-                    diff = nowtime - item.borrowtimestamp
-                }
-                const diffdays = Math.round(diff / 3600 / 1000 / 24) - 31
-
-                return { overduedays: diffdays, ...item }
-            })
-            // 超期，包含缴纳和未缴纳罚款，以及是否归还图书的
-            datadefault = datadefault.filter(item => item.overduedays > 0)
-
-            // 过滤掉归还图书的
-            // 未还书分为缴纳和未缴纳罚款
-            datadefault = datadefault.filter(item => item.isreturnbook==0)
-
-            setDefaultData(datadefault)
-        })
-    }, [])
-
-    return(
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={handleCilck}>借阅</Button>
-            </Space>
-        </>
-    )
+    return <>{holder}<Button loading={busy} disabled={Number(data.number) === 0} onClick={borrow}>借阅</Button></>;
 }
 
-const Collect = (props)=>{
-    const data = props.data
+function Collect({ data }) {
+    const [saved, setSaved] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [notice, holder] = message.useMessage();
 
-    const [isCollect,setCollect]=useState(false)
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const info = async() => {
-
-        const self = window.localStorage.getItem('loggedUser')
-        const newValue = {
-            username:self,
-            isbn:data.isbn,
-            isCollect
+    async function toggle() {
+        setBusy(true);
+        try {
+            await setCollection(localStorage.getItem('loggedUser'), data.isbn, saved);
+            setSaved(!saved);
+            notice.info(saved ? '取消成功！' : '收藏成功！');
+        } catch {
+            notice.error('收藏状态更新失败，请重试');
+        } finally {
+            setBusy(false);
         }
-        // console.log(newValue)
+    }
 
-        setCollect(!isCollect)
-
-        const res1 = await uniPost('http://127.0.0.1:5000/tocollect',newValue)
-
-        // console.log('res1',res1)
-        // 这里状态滞后更新，非取反isCollect为真实状态
-        messageApi.info(!isCollect ? '收藏成功！' : '取消成功！')
-        // console.log(data.isbn)
-        // console.log(isCollect)
-    };
-
-    return (
-        <>
-            {contextHolder}
-            <Button type="primary" onClick={info} ghost>
-                {isCollect ? '取消收藏' :'收藏'}
-            </Button>
-        </>
-    );
+    return <>{holder}<Button type="primary" ghost loading={busy} onClick={toggle}>
+        {saved ? '取消收藏' : '收藏'}
+    </Button></>;
 }
 
 export { Detail, Borrow, Collect };
