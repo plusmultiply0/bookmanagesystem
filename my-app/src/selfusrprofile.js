@@ -104,7 +104,7 @@ const UserProfile = ()=>{
     };
 
     return(
-        <>
+        <div className="library-width preview-content">
             {contextHolder}
             <Card
                 title="你的用户画像/标签"
@@ -142,7 +142,7 @@ const UserProfile = ()=>{
             <br />
             <br />
             <UserRecommend/>
-        </>
+        </div>
     )
 }
 
@@ -295,4 +295,4 @@ const XDetail = (props) => {
 }
 
 
-export {UserProfile}
+export default UserProfile;

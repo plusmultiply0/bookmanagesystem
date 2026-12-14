@@ -7,6 +7,7 @@ import ReaderFrame from './member/ReaderFrame';
 import './preview/Responsive.css';
 
 const Self = lazy(() => import('./self'));
+const UserProfile = lazy(() => import('./selfusrprofile'));
 const AccountRoutes = lazy(() => import('./AccountRoutes'));
 
 export default function LibraryRoutes() {
@@ -15,6 +16,7 @@ export default function LibraryRoutes() {
       <Route element={<ProtectedRoute><ReaderFrame /></ProtectedRoute>}>
         <Route path="/home/bookList" element={<BookList />} />
         <Route path="/home/hotRanking" element={<HotRanking />} />
+        <Route path="/home/userProfile" element={<UserProfile />} />
       </Route>
       <Route path="/home/self" element={<ProtectedRoute><Self /></ProtectedRoute>} />
       <Route path="*" element={<AccountRoutes />} />

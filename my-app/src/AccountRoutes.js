@@ -3,7 +3,6 @@ import Home from './home';
 import { BorrowList, BorrowHistory } from './borrow';
 import { CollectList } from './collect'
 import { InfoCheck, ReaderManage } from './selfadmin'
-import { UserProfile } from './selfusrprofile'
 import { ProtectedRoute, ProtectResult, PageNotFound } from './other'
 import { MessageBoard } from './messageboard'
 import { DefaultRecord } from './defaultrecord'
@@ -19,7 +18,6 @@ export default function AccountRoutes() {
           <Route path='/home/borrowHistory' element={<BorrowHistory />} />
           <Route path='/home/defaultRecord' element={<DefaultRecord />} />
           <Route path='/home/collectList' element={<CollectList />} />
-          <Route path='/home/userProfile' element={<UserProfile />} />
           <Route path='/home/infoCheck' element={<InfoCheck />} />
           <Route path='/home/readerManage' element={<ReaderManage />} />
         </Route>
