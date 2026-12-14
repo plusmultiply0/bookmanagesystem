@@ -99,11 +99,16 @@
     color: var(--muted);
     padding: 0;
     list-style: none;
-    max-height: 96px;
-    overflow-y: auto;
+
 }
 .journal-list li { display: flex; gap: 10px; padding: 3px 0; overflow-wrap: anywhere; }
 .journal-list time { color: var(--gold); min-width: 3em; }
+.journal-more { margin-top: 8px; grid-column: 1 / -1; justify-self: start; }
+.journal-bars em { font-style: normal; }
+@media (max-width: 410px) {
+    .journal-bars em { display: none; }
+    .journal-bars button { font-variant-numeric: tabular-nums; }
+}
 @media (max-width: 1000px) {
     .journal-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 4%; }
 }

@@ -35,7 +35,7 @@ function Trend({ months, month, select }) {
                         aria-label={`${i + 1} 月借阅 ${count} 次`}>
                         <span>{count || ''}</span>
                         <i style={{ height: count ? Math.max(3, 100 * count / max) + '%' : '2px' }} />
-                        <span>{i + 1}月</span>
+                        <span>{i + 1}<em>月</em></span>
                     </button>
                 ))}
             </div>
@@ -70,17 +70,26 @@ function Calendar({ year, month, records, selected, onSelect }) {
 function YearView({ year, months }) {
     const [month, select] = useState(() => 11 - [...months].reverse().findIndex(rows => rows.length));
     const [day, setDay] = useState(null);
+    const [expanded, setExpanded] = useState(false);
+    function chooseDay(value) {
+        setDay(value);
+        setExpanded(false);
+    }
     const visible = day ? months[month].filter(item => item.day === day) : months[month];
     return (
         <div className="journal-body">
-            <Trend months={months} month={month} select={value => { select(value); setDay(null); }} />
-            <Calendar year={year} month={month} records={months[month]} selected={day} onSelect={setDay} />
+            <Trend months={months} month={month} select={value => { select(value); chooseDay(null); }} />
+            <Calendar year={year} month={month} records={months[month]} selected={day} onSelect={chooseDay} />
             <div className="journal-list" aria-live="polite">
                 <strong>{month + 1} 月{day && ` ${day} 日`} · {visible.length} 次借阅</strong>
-                {day && <button className="study-link" onClick={() => setDay(null)}>查看整月</button>}
-                {visible.length > 0 ? <ul>{visible.map((item, index) => (
+                {day && <button className="study-link" onClick={() => chooseDay(null)}>查看整月</button>}
+                {visible.length > 0 ? <ul>{(expanded ? visible : visible.slice(0, 4)).map((item, index) => (
                     <li key={index}><time dateTime={[year, month + 1, item.day].map(v => String(v).padStart(2, '0')).join('-')}>{item.day} 日</time>{item.name || '书名未记录'}</li>
                 ))}</ul> : <p>本月暂无借阅记录</p>}
+                {visible.length > 4 && <button className="study-link journal-more" aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}>
+                    {expanded ? '收起书目' : `查看全部 ${visible.length} 条`}
+                </button>}
             </div>
         </div>
     );

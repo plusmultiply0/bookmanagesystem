@@ -56,3 +56,13 @@ test('只有收藏日期也能打开年度报告，无借阅时不绘制虚假�
     fireEvent.click(screen.getByRole('button', { name: '年度阅读报告' }));
     expect(await screen.findByText(/本年没有可统计的借阅记录/)).toBeVisible();
 });
+
+test('长书单按整条收起，切换月份后恢复四条预览', () => {
+    show(Array.from({ length: 6 }, (_, i) => ({ name: '书目' + i, borrowdate: '2024-01-12' })));
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    fireEvent.click(screen.getByText('查看全部 6 条'));
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: '2 月借阅 0 次' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 月借阅 6 次' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+});
