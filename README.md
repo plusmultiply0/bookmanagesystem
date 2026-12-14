@@ -36,7 +36,7 @@
 - 丰富且较完备的提示信息
 - 访客可在首页搜索馆藏、浏览热门借阅和新书，并查看图书详情及可借数量
 - 图书超期未还会被记录，超期需缴纳罚款并且限制借书
-- 登录页使用滑块验证。连续 3 次账号或密码错误后，当前浏览器暂停登录 30 秒，刷新后继续倒计时。网络故障不计入失败次数。
+- 读者和管理员每次登录都需完成山水拼图。连续 3 次账号或密码错误后暂停登录 30 秒，刷新后继续倒计时。拼图失误和网络故障不计入密码错误次数。
 
 
 
@@ -306,20 +306,34 @@ python -m unittest discover -s tests -v
 
 ### 登录与注册
 
-登录页默认选择「读者登录」。管理员需先切换到「管理员登录」。两种身份都需完成拼图验证。[查看手机端登录页](screenshot/login-mobile.png)
+登录页默认选择「读者登录」。管理员需先切换到「管理员登录」。填写用户名和密码后点击「登录」，页面会弹出安全验证窗口。手机上从底部展开。[查看手机端登录页](screenshot/login-mobile.png)
+
+拖动滑块把拼图移到缺口处，或直接点按缺口中心。使用键盘时，按方向键移动，按住 Shift 可加快移动，按回车确认。验证通过后自动登录。按 Esc 或关闭窗口可以返回修改账号。
 
 ![山水书院登录页](screenshot/login.png)
 
 <details>
-<summary>查看滑块验证、表单提示和倒计时</summary>
+<summary>查看桌面和手机拼图、表单提示与倒计时</summary>
 
-![滑块拼图](screenshot/login2.png)
+![桌面端山水拼图](screenshot/login2.png)
+
+![手机端底部验证面板](screenshot/login-captcha-mobile.png)
 
 ![必填项提示](screenshot/login3.png)
 
 ![连续三次登录失败后的倒计时](screenshot/login4.png)
 
 </details>
+
+**升级现有部署**时，在后端虚拟环境运行 `python -m pip install -r requirements.txt` 安装 Pillow 等依赖，更新静态文件并重启后端。旧版登录客户端需要同步更新。
+
+| 请求 | 用途 |
+| --- | --- |
+| `POST /login/captcha` | 提交 `username`、`isAdmin` 获取拼图和 `challengeId`，有效期 120 秒。换图可传入上一幅的 `previous` 场景编号。 |
+| `POST /login/captcha/verify` | 提交相同身份、`challengeId` 和原图像素坐标 `x`。每道题只验证一次，通过后得到 30 秒内有效的 `captchaToken`。 |
+| `POST /login` | 提交相同身份、密码和 `captchaToken`。无论密码是否正确，凭证均只能使用一次。 |
+
+默认单进程模式使用内存保存短期状态。多进程部署需启用共享 Redis，限流与服务故障行为见 [Redis 部署和验证](backend/REDIS.md#行为和故障处理)。
 
 注册页用于创建读者账号。填写用户名、密码、确认密码、电话号码并选择性别，可以点击《读者服务条款》阅读说明。密码强度仅供参考。注册成功后点击「前往登录」，页面会预填用户名。[查看手机端注册页](screenshot/register-mobile.png)
 
