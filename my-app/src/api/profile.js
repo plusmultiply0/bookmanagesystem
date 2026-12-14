@@ -26,3 +26,11 @@ export function updatePassword(username, password, admin) {
 export function clearMottos(username) {
     return api.post('/delideas', { username });
 }
+
+export function getMottos(username, signal) {
+    return api.get('/selfidea', { params: { username }, signal });
+}
+
+export function addMotto(username, text) {
+    return api.post('/addidea', { username, text });
+}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Form, Input, Typography, List, Skeleton, message } from 'antd';
+import { message } from 'antd';
 
 import axios from 'axios'
 import CollectionFrame from './components/CollectionFrame';
@@ -7,15 +7,12 @@ import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import ReadingStats from './profile/ReadingStats';
-import ClearMottos from './profile/ClearMottos';
+import Mottos from './profile/Mottos';
 import ChangePassword from './profile/ChangePassword';
 import EditProfile from './profile/EditProfile';
 import ProfileDetails from './profile/ProfileDetails';
 import './profile/Profile.css';
 import Identity from './profile/Identity';
-
-const { TextArea } = Input;
-const { Title} = Typography;
 
 const baseUrl = 'http://127.0.0.1:5000/selfdata'
 
@@ -64,120 +61,12 @@ const Self = ()=>{
                             <EditOutlined aria-hidden="true" />编辑
                         </button>
                     </ProfileDetails>
-                    <IdeaRelease />
+                    <Mottos username={self} notice={notice} />
                 </div>
             </div>
         </>
     );
 }
-// 想法发布
-const IdeaRelease = ()=>{
-    const [ideaText,setIdeaText] = useState('')
-    const [ideaList, setIdeaList] = useState([])
-
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const onChange = (e) => {
-        // console.log('Change:', e.target.value);
-        setIdeaText(e.target.value)
-    };
-
-    const addideaUrl = 'http://127.0.0.1:5000/addidea'
-    // 登录post函数
-    const uniPost = async res => {
-        const response = await axios.post(addideaUrl, res)
-        // console.log('response.data:',response.data)
-        return response.data
-    }
-
-    const onFinish = async()=>{
-        const self = window.localStorage.getItem('loggedUser')
-        const newValue = {
-            username: self,
-            text: ideaText,
-        }
-        setIdeaList([newValue, ...ideaList])
-        setIdeaText('')
-        // console.log([newValue, ...ideaList])
-
-        // 发送新想法至服务器
-        const res1 = await uniPost(newValue)
-        // console.log('addidea:', res1)
-        messageApi.open({
-            type: 'success',
-            content: '发布成功！',
-        });
-    }
-
-    // 获取用户信息
-    const self = window.localStorage.getItem('loggedUser')
-    const res = { "username": self }
-    const ideaUrl = 'http://127.0.0.1:5000/selfidea'
-    useEffect(() => {
-        // console.log('idea info')
-        axios.get(ideaUrl, {
-            params: res
-        }).then(response => {
-            const data = response.data
-            setIdeaList(data)
-            // console.log('ideainfo:', data)
-        })
-    }, [])
-    //只在第一次渲染时运行
-
-    return(
-        <>
-            {contextHolder}
-            <Form
-                name="basic"
-                labelCol={{
-                    span: 8,
-                }}
-                wrapperCol={{
-                    span: 16,
-                }}
-                initialValues={{
-                    remember: true,
-                }}
-                autoComplete="off"
-                onFinish={onFinish}
-            >
-                <Form.Item>
-                    <Title level={4}>个人座右铭</Title>
-                </Form.Item>
-                
-                <TextArea showCount maxLength={100} onChange={onChange} autoSize={{
-                    minRows: 3,
-                    maxRows: 5,
-                }} className="ideainput" value={ideaText}/>
-                <br/>
-                <Form.Item>
-                    <Button type='primary' className='ideabutton' htmlType="submit">提交</Button>
-                </Form.Item>
-            </Form>
-            <ClearMottos count={ideaList.length} username={self} onCleared={() => {
-                setIdeaList([]);
-                messageApi.success('座右铭已清空');
-            }} />
-            <List
-                className="idealist"
-                itemLayout="horizontal"
-                dataSource={ideaList}
-                renderItem={(item) => (
-                    <List.Item>
-                        <Skeleton avatar title={false} loading={item.loading} active>
-                            <List.Item.Meta
-                                title={<a href="">{item.username+' '}说</a>}
-                                description={item.text}
-                            />
-                        </Skeleton>
-                    </List.Item>
-                )}
-            />
-        </>
-    )
-}
-
 
 export default function PersonalCenter() {
     return (

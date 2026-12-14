@@ -1,0 +1,36 @@
+.study-mottos ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.study-mottos li {
+    position: relative;
+    background: linear-gradient(110deg, #f8f2e5, #fcf9ef);
+    border-radius: 5px 10px 10px 5px;
+    border-left: 3px solid #af803e;
+    padding: 18px 43px 18px 52px;
+    font: 17px/1.75 var(--serif);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.study-mottos li::before {
+    content: "“";
+    color: #ba914e;
+    position: absolute;
+    font: 54px/1 Georgia, serif;
+    left: 14px;
+    top: 9px;
+}
+.study-mottos li::after {
+    content: "";
+    position: absolute;
+    inset: 0 17px auto auto;
+    width: 14px;
+    height: 23px;
+    background: #b5523d;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+}
+.study-mottos form { margin-block: 12px; }
+.study-mottos form textarea { resize: vertical; font-size: 15px; line-height: 1.6; }
+.study-mottos form > div { display: flex; gap: 12px; margin-top: 10px; align-items: center; font-size: 14px; }
+.study-mottos form output { color: var(--muted); margin-right: auto; }
+.study-empty { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.8; }
+.study-mottos .study-link { min-height: 30px; }
+.study-mottos .study-link:disabled { opacity: .6; }
+.study-mottos .clear-mottos { margin: 12px 0 -7px auto; font-size: 13px; color: #895549; }

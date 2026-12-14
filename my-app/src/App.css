@@ -35,14 +35,14 @@
   margin-left: 20px;
 }
 
-.ideainput,.mbinput{
+.mbinput{
   width: 500px;
 }
 
-.ideabutton,.mbbutton{
+.mbbutton{
   margin-left: 450px;
 }
-.idealist,.mblist{
+.mblist{
   width: 60%;
 }
 
