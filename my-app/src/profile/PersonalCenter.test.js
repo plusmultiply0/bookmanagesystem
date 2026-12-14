@@ -159,3 +159,34 @@ test('资料请求失败时其他板块仍然可用，重试只拉取资料', as
     expect(getInfo).toHaveBeenCalledTimes(2);
     expect(axios.get.mock.calls.filter(([url]) => url === '/collectdata')).toHaveLength(1);
 });
+
+test('重复内容的座右铭按编号单删，失败时保留并可重试', async () => {
+    visit({ '/selfidea': [{ id: 7, text: '静读' }, { id: 9, text: '静读' }] });
+    const actions = await screen.findAllByRole('button', { name: '删除座右铭「静读」' });
+    fireEvent.click(actions[0]);
+    axios.post.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(await screen.findByRole('button', { name: '确认删除' }));
+    await screen.findByText('删除失败，请重试。');
+    fireEvent.click(await screen.findByRole('button', { name: '确认删除' }));
+    await screen.findByText('已删除这条座右铭');
+    expect(axios.post).toHaveBeenLastCalledWith('/delidea', { id: 9 });
+    expect(screen.getAllByText('静读', { selector: 'li' })).toHaveLength(1);
+});
+
+test('原密码必填，不能和新密码相同，错误时保留弹窗', async () => {
+    visit();
+    fireEvent.click(button('账号安全'));
+    field(await screen.findByLabelText('新密码'), 'NewTest9!');
+    field(screen.getByLabelText('确认密码'), 'NewTest9!');
+    fireEvent.click(button('确认修改'));
+    await screen.findByText('请输入原密码');
+    field(screen.getByLabelText('原密码'), 'NewTest9!');
+    fireEvent.click(button('确认修改'));
+    await screen.findByText('新密码不能与原密码相同');
+    expect(axios.post).not.toHaveBeenCalled();
+    field(screen.getByLabelText('原密码'), 'Original7!');
+    axios.post.mockRejectedValueOnce({ response: { status: 403 } });
+    fireEvent.click(button('确认修改'));
+    await screen.findByText('原密码不正确，请重新输入。');
+    expect(screen.getByLabelText('新密码')).toHaveValue('NewTest9!');
+});
