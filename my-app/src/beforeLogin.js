@@ -94,7 +94,8 @@ function previewActions(book) {
 function BookPreview() {
     const [params] = useSearchParams();
     const keyword = (params.get('q') || '').trim();
-    const mode = params.get('mode') === 'semantic' ? 'semantic' : 'keyword';
+    const requested = params.get('mode');
+    const mode = ['semantic', 'hybrid'].includes(requested) ? requested : 'keyword';
     return (
         <BookList
             key={params.toString()}

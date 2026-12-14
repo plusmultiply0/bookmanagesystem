@@ -31,6 +31,12 @@ export function semanticSearchBooks(q, signal) {
     });
 }
 
+export function hybridSearchBooks(q, signal) {
+    return api.get('/api/books/hybrid-search', {
+        params: { q, top_k: 5 }, signal, timeout: 60000,
+    });
+}
+
 export function askBooks(question, signal) {
     return api.post('/api/books/ask', { question }, { signal, timeout: 95000 });
 }

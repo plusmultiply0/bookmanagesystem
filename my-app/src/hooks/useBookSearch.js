@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { getBooks, searchBooks, semanticSearchBooks } from '../api/books';
+import { getBooks, searchBooks, semanticSearchBooks, hybridSearchBooks } from '../api/books';
 
-function errorMessage(error, semantic) {
+function isRanked(mode) {
+    return mode === 'semantic' || mode === 'hybrid';
+}
+
+function errorMessage(error, mode) {
     if (error.code === 'ECONNABORTED') return '搜索超时，请稍后重试。';
     switch (error.response?.status) {
         case 422:
-            return semantic ? '请用 1 至 200 个字符描述你想读的书。' : '请检查搜索条件，关键词最多输入 100 个字符。';
+            return isRanked(mode) ? '请用 1 至 200 个字符描述你想读的书。' : '请检查搜索条件，关键词最多输入 100 个字符。';
         case 503:
-            return semantic ? '语义搜索暂时不可用，请重试或切换到关键词搜索。' : '图书服务暂时不可用，请稍后重试。';
+            if (mode === 'hybrid') return '混合检索暂时不可用，请重试或切换到关键词搜索。';
+            return mode === 'semantic' ? '语义搜索暂时不可用，请重试或切换到关键词搜索。' : '图书服务暂时不可用，请稍后重试。';
         case undefined:
             return '无法连接服务器，请检查网络后重试。';
         default:
@@ -28,11 +33,11 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
     useEffect(() => {
         const { keyword, field, immediate, mode } = query;
         const q = keyword.trim();
-        const semantic = mode === 'semantic' && Boolean(q);
+        const ranked = isRanked(mode) && Boolean(q);
         setError('');
         setLoading(false);
-        // 编辑语义查询时只取消上一次请求，点击搜索或按回车才启动推理。
-        if (mode === 'qa' || composing || (semantic && !immediate)) return;
+        // 编辑自然语言查询时只取消上一次请求，点击搜索或按回车才启动推理。
+        if (mode === 'qa' || composing || (ranked && !immediate)) return;
 
         if (!q && allBooks.current !== null) {
             setBooks(allBooks.current);
@@ -47,7 +52,8 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
             try {
                 let response;
                 if (!q) response = await getBooks(signal);
-                else if (semantic) response = await semanticSearchBooks(q, signal);
+                else if (mode === 'hybrid') response = await hybridSearchBooks(q, signal);
+                else if (mode === 'semantic') response = await semanticSearchBooks(q, signal);
                 else response = await searchBooks(q, field, signal);
                 if (signal.aborted) return;
                 const { data } = response;
@@ -57,7 +63,7 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
             } catch (error) {
                 if (signal.aborted) return;
                 setBooks([]);
-                setError(errorMessage(error, semantic));
+                setError(errorMessage(error, q ? mode : 'keyword'));
             } finally {
                 if (!signal.aborted) setLoading(false);
             }
@@ -109,7 +115,7 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
     return {
         books,
         mode: query.mode,
-        awaitingSubmit: query.mode === 'semantic' && !query.immediate && Boolean(query.keyword.trim()),
+        awaitingSubmit: isRanked(query.mode) && !query.immediate && Boolean(query.keyword.trim()),
         keyword: query.keyword,
         field: query.field,
         loading,

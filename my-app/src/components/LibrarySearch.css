@@ -11,7 +11,8 @@
 }
 
 .library-modes {
-    gap: 26px;
+    flex-wrap: wrap;
+    gap: 6px clamp(12px, 3vw, 26px);
     margin-bottom: 14px;
     color: var(--muted);
 }
@@ -119,6 +120,11 @@
     .library-query button { padding: 9px 20px; }
     .library-modes { font-size: 15px; margin-bottom: 10px; }
     .library-examples { gap: 2px 12px; font-size: 13px; margin-top: 10px; }
+}
+
+@media (max-width: 480px) {
+    .library-modes { font-size: 14px; justify-content: space-between; gap: 6px; }
+    .library-modes svg { display: none; }
 }
 
 @media (max-width: 360px) {

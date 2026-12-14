@@ -10,7 +10,7 @@ from sqlalchemy.exc import (
     TimeoutError,
 )
 
-from schemas.book import BookResponse, SearchField, SemanticBookResponse
+from schemas.book import BookResponse, HybridBookResponse, SearchField, SemanticBookResponse
 from schemas.rag import AskRequest, AskResponse
 from services import book_service, rag_service
 from services.ask_limiter import AskBusy, AskLimiter
@@ -67,6 +67,26 @@ def semantic_search(
         raise HTTPException(
             status_code=503, detail="语义搜索暂时不可用，请稍后重试或切换到关键词搜索"
         ) from error
+
+
+@router.get(
+    "/hybrid-search",
+    summary="融合中文关键词和语义排名，可选本地重排",
+    responses={503: {"description": "混合检索或数据库暂时不可用"}},
+)
+def hybrid_search(
+    q: Annotated[str, Query(min_length=1, max_length=200, pattern=r"\S")],
+    top_k: Annotated[int, Query(ge=1, le=50)] = 5,
+) -> list[HybridBookResponse]:
+    try:
+        from services.hybrid_search_service import get_hybrid_service
+
+        return get_hybrid_service().search(q.strip(), top_k)
+    except SQLAlchemyError as error:
+        raise HTTPException(status_code=503, detail="数据库暂时不可用，请稍后重试") from error
+    except (ImportError, OSError, ValueError, RuntimeError, AssertionError) as error:
+        logger.warning("混合检索异常 (%s)", type(error).__name__)
+        raise HTTPException(status_code=503, detail="混合检索暂时不可用，请稍后重试或切换到关键词搜索") from error
 
 
 @router.post(

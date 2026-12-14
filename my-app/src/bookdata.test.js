@@ -70,6 +70,7 @@ function renderPreview(path = '/') {
 test.each([
     ['关键词搜索', 'C++ & 中文', '/api/books/search', { field: 'name' }],
     ['AI 语义搜索', query, semanticUrl, { top_k: 10 }],
+    ['AI 混合检索', '日本推理小说', '/api/books/hybrid-search', { top_k: 5 }],
 ])('首页%s直接提交给访客列表，保留模式和特殊字符，只查询一次', async (label, q, url, params) => {
     renderPreview('/start');
     fireEvent.click(screen.getByRole('radio', { name: label }));
@@ -89,7 +90,7 @@ test.each([
     expect(axios.get).toHaveBeenCalledWith(url, expect.objectContaining({ params: { q, ...params } }));
 });
 
-test('直接打开访客搜索链接时，只接受关键词和语义模式', async () => {
+test('直接打开访客搜索链接时，不允许通过搜索参数打开问答', async () => {
     renderPreview('/preview/books?mode=qa&q=三体');
     await screen.findByText('未找到相关图书');
     expect(screen.getByRole('radio', { name: '关键词搜索' })).toBeChecked();

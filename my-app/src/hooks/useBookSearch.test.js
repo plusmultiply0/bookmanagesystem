@@ -1,11 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { getBooks, searchBooks, semanticSearchBooks } from '../api/books';
+import { getBooks, searchBooks, semanticSearchBooks, hybridSearchBooks } from '../api/books';
 import useBookSearch from './useBookSearch';
 
 jest.mock('../api/books', () => ({
     getBooks: jest.fn(),
     searchBooks: jest.fn(),
     semanticSearchBooks: jest.fn(),
+    hybridSearchBooks: jest.fn(),
 }));
 
 const catalog = [{ key: 1 }, { key: 2 }];
@@ -16,7 +17,7 @@ async function setup(mode = 'keyword') {
     getBooks.mockResolvedValue({ data: catalog });
     const { result } = renderHook(useBookSearch);
     await waitFor(() => expect(result.current.books).toEqual(catalog));
-    if (mode === 'semantic') act(() => result.current.handleModeChange(mode));
+    if (mode !== 'keyword') act(() => result.current.handleModeChange(mode));
     return result;
 }
 
@@ -45,6 +46,21 @@ test('关键词模式等待中文输入结束，并仅在最后一次修改 300m
     expect(searchBooks).toHaveBeenCalledTimes(1);
     expect(searchBooks).toHaveBeenCalledWith('三体', 'name', expect.anything());
     expect(result.current.books).toEqual([catalog[0]]);
+});
+
+test('混合检索只在确认后请求，清空时丢弃迟到的排名', async () => {
+    const result = await setup('hybrid');
+    let finish;
+    hybridSearchBooks.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    act(() => result.current.handleChange(input('推理')));
+    expect(result.current.awaitingSubmit).toBe(true);
+    expect(hybridSearchBooks).not.toHaveBeenCalled();
+    act(() => result.current.handleSearch('推理'));
+    const signal = hybridSearchBooks.mock.calls[0][1];
+    act(() => result.current.handleChange(input('')));
+    expect(signal.aborted).toBe(true);
+    await act(async () => { finish({ data: ranked }); });
+    expect(result.current.books).toEqual(catalog);
 });
 
 test('语义模式仅在主动提交后检索，保留相似度顺序并重置分页', async () => {

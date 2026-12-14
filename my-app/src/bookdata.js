@@ -7,6 +7,8 @@ import axios from 'axios';
 import useBookSearch from './hooks/useBookSearch';
 import BookQA from './components/BookQA';
 
+import './BookSearch.css';
+
 const { Search } = Input;
 
 const Detail = (props)=>{
@@ -242,7 +244,8 @@ function BookList({ previewActions, initialSearch }) {
         handleChange, handleSearch, handleFieldChange, handlePageChange, handleModeChange,
         handleCompositionStart, handleCompositionEnd, retry,
     } = useBookSearch(initialSearch);
-    const semantic = mode === 'semantic';
+    const ranked = mode === 'semantic' || mode === 'hybrid';
+    const placeholder = mode === 'hybrid' ? '试试“东野圭吾的推理小说”' : '描述一下你想看的书';
     const qa = mode === 'qa';
 
     const pagination = {
@@ -317,8 +320,9 @@ function BookList({ previewActions, initialSearch }) {
 
     return (
         <>
-            <Space wrap size={12} style={{ marginBottom: 16 }}>
+            <Space className="book-search-bar" wrap size={12} style={{ marginBottom: 16 }}>
                 <Radio.Group
+                    className="book-search-modes"
                     aria-label="搜索模式"
                     value={mode}
                     onChange={event => handleModeChange(event.target.value)}
@@ -327,6 +331,7 @@ function BookList({ previewActions, initialSearch }) {
                     options={[
                         { value: 'keyword', label: '关键词搜索' },
                         { value: 'semantic', label: 'AI 语义搜索' },
+                        { value: 'hybrid', label: 'AI 混合检索' },
                         { value: 'qa', label: 'AI 智能问答' },
                     ]}
                 />
@@ -341,17 +346,17 @@ function BookList({ previewActions, initialSearch }) {
                 )}
                 {!qa && <Search
                     aria-label="搜索图书"
-                    placeholder={semantic ? '描述一下你想看的书' : (isPreview ? '输入书名' : '请输入关键词')}
+                    placeholder={ranked ? placeholder : (isPreview ? '输入书名' : '请输入关键词')}
                     value={keyword}
                     onChange={handleChange}
                     onSearch={handleSearch}
                     onCompositionStart={handleCompositionStart}
                     onCompositionEnd={handleCompositionEnd}
-                    maxLength={semantic ? 200 : 100}
+                    maxLength={ranked ? 200 : 100}
                     loading={loading}
                     allowClear
                     enterButton="搜索"
-                    style={{ width: semantic ? 320 : 260, maxWidth: '100%' }}
+                    style={{ width: ranked ? 320 : 260, maxWidth: '100%' }}
                 />}
                 {!qa && <Switch
                     aria-label="图片版"
@@ -365,7 +370,7 @@ function BookList({ previewActions, initialSearch }) {
                 <Spin
                     spinning={loading}
                     delay={150}
-                    tip={semantic && keyword.trim() ? '正在检索，首次加载模型可能需要一些时间' : undefined}
+                    tip={ranked && keyword.trim() ? '正在检索，首次加载模型可能需要一些时间' : undefined}
                 >
                     {renderResults()}
                 </Spin>
