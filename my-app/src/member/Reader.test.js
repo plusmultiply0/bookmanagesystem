@@ -1,0 +1,147 @@
+import '@testing-library/jest-dom';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import axios from 'axios';
+import LibraryRoutes from '../LibraryRoutes';
+import { loanDates } from './Loans';
+
+jest.mock('axios', () => {
+    const client = { get: jest.fn(), post: jest.fn() };
+    return { ...client, create: () => client };
+});
+
+const book = { key: 7, name: '云山', isbn: '98', number: 2, type: '散文', value: 2 };
+const last = { ...book, key: 8, name: '春潮', isbn: '99', number: 1 };
+
+beforeAll(() => {
+    window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
+    const original = window.getComputedStyle;
+    window.getComputedStyle = element => original(element);
+});
+
+beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+    localStorage.setItem('loggedUser', '读者甲');
+    axios.get.mockReset();
+    axios.post.mockReset().mockResolvedValue({ data: { number: 1 } });
+});
+
+async function visit({ path = '/home/bookList', entries = {}, books = [book, last] } = {}) {
+    axios.get.mockImplementation(async url => {
+        const value = entries[url];
+        if (typeof value === 'function') return { data: value() };
+        if (value) return { data: value };
+        return { data: url === '/bookdata' ? books : [] };
+    });
+    render(<MemoryRouter initialEntries={[path]}><LibraryRoutes /></MemoryRouter>);
+    await screen.findByText('云山');
+}
+
+const getButton = (scope, name) => within(scope).getByRole('button', { name });
+const firstCard = () => screen.getAllByRole('article')[0];
+
+test('收藏读取一次，与详情同步，取消成功才更新，失败后可重试', async () => {
+    await visit({ entries: { '/collectdata': [book] } });
+    expect(axios.get.mock.calls.filter(([url]) => url === '/collectdata')).toHaveLength(1);
+    expect(axios.get.mock.calls.filter(([url]) => url === '/defaultdata')).toHaveLength(1);
+    expect(getButton(firstCard(), '取消收藏')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(getButton(firstCard(), '查看《云山》详情'));
+    const dialog = await screen.findByRole('dialog');
+    axios.post.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(getButton(dialog, '取消收藏'));
+    await screen.findByText('收藏状态更新失败，请重试');
+    expect(getButton(firstCard(), '取消收藏')).toBeEnabled();
+    fireEvent.click(getButton(dialog, '取消收藏'));
+    await waitFor(() => expect(getButton(firstCard(), '收藏')).toBeEnabled());
+    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '读者甲', isbn: '98', isCollect: true });
+    expect(getButton(dialog, '收藏')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('确认借阅只写一次，使用接口库存，保留筛选并显示再借', async () => {
+    await visit();
+    fireEvent.click(screen.getByRole('button', { name: '散文' }));
+    fireEvent.click(getButton(firstCard(), '借阅'));
+    expect(axios.post).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    const confirm = getButton(dialog, '确认借阅');
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(getButton(firstCard(), '再借')).toBeEnabled());
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({
+        borrowusr: '读者甲', name: '云山', borrownum: 1, timestamp: expect.any(Number),
+    }));
+    expect(within(firstCard()).getByText('仅剩 1 本')).toBeVisible();
+    expect(screen.getByRole('button', { name: '散文' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('库存冲突时同步已借完，仍能查看详情与收藏', async () => {
+    await visit();
+    axios.post.mockRejectedValueOnce({ response: { status: 409 } });
+    fireEvent.click(getButton(firstCard(), '借阅'));
+    fireEvent.click(getButton(await screen.findByRole('dialog'), '确认借阅'));
+    await within(firstCard()).findByText('已借完');
+    expect(getButton(firstCard(), '不可借')).toBeDisabled();
+    expect(getButton(firstCard(), '收藏')).toBeEnabled();
+    expect(getButton(firstCard(), '查看《云山》详情')).toBeEnabled();
+});
+
+test('违约记录无法加载时允许重试，逾期未归还时不提交借阅', async () => {
+    const read = jest.fn().mockImplementationOnce(() => { throw new Error('offline'); })
+        .mockReturnValue([{ name: '旧书', borrowtimestamp: 1, isreturnbook: 0 }]);
+    await visit({ entries: { '/defaultdata': read } });
+    expect(getButton(firstCard(), '借阅')).toBeDisabled();
+    fireEvent.click(screen.getByText('重新加载借阅记录'));
+    await waitFor(() => expect(getButton(firstCard(), '借阅')).toBeEnabled());
+    fireEvent.click(getButton(firstCard(), '借阅'));
+    expect(await screen.findByRole('link', { name: /查看图书违约记录/ })).toHaveAttribute('href', '/home/defaultRecord');
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('收藏榜写入后仅更新当前榜单，切换榜单仍显示真实收藏状态', async () => {
+    const load = jest.fn().mockReturnValueOnce([book]).mockReturnValue([{ ...book, value: 3 }]);
+    await visit({ path: '/home/hotRanking?tab=collect', entries: {
+        '/hotcollectdata': load, '/newbookrecommenddata': [book],
+    } });
+    fireEvent.click(getButton(firstCard(), '收藏'));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('3')).toBeVisible();
+    expect(axios.get.mock.calls.some(([url]) => url === '/hotborrowdata')).toBe(false);
+    fireEvent.click(screen.getByText('新书速递'));
+    await screen.findByText('新入馆');
+    expect(getButton(firstCard(), '取消收藏')).toBeEnabled();
+});
+
+test('账号隔离最近搜索，管理员可访问审核入口', async () => {
+    sessionStorage.setItem('catalog.recent.name', '["访客词条"]');
+    localStorage.setItem('admin', 'true');
+    await visit();
+    expect(screen.queryByText('访客词条')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /读者甲/ }));
+    expect(await screen.findByRole('link', { name: '信息审核' })).toHaveAttribute('href', '/home/infoCheck');
+});
+
+test('跨年与月底借期落在下一个月的有效日期', () => {
+    expect(loanDates(new Date(2026, 11, 31)).shouldreturndate).toBe('2027-01-31');
+    expect(loanDates(new Date(2026, 0, 31)).shouldreturndate).toBe('2026-02-28');
+    expect(loanDates(new Date(2024, 0, 31)).shouldreturndate).toBe('2024-02-29');
+});
+
+test('只在当前书目内筛选个人收藏和在借记录，已归还记录不再显示', async () => {
+    await visit({ entries: {
+        '/collectdata': [last],
+        '/defaultdata': [
+            { name: '云山', isreturnbook: 0, number: 1, borrowtimestamp: Date.now() },
+            { name: '春潮', isreturnbook: 1, number: 1 },
+        ],
+    } });
+    const filter = screen.getByLabelText('馆藏状态');
+    fireEvent.change(filter, { target: { value: 'saved' } });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(firstCard()).toHaveTextContent('春潮');
+    fireEvent.change(filter, { target: { value: 'borrowed' } });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(firstCard()).toHaveTextContent('云山');
+    expect(getButton(firstCard(), '再借')).toBeEnabled();
+});
