@@ -61,7 +61,6 @@
     .chat-history__scroll { max-height: 65vh; }
 }
 @media (max-width: 720px) {
-    .mainpage:has(.book-qa) .ant-layout-sider { display: none; }
     .mainpage:has(.book-qa) .ant-layout:has(> .ant-layout-content) { padding: 0 6px !important; }
     .mainpage:has(.book-qa) .ant-layout-content { padding: 10px !important; }
     .mainpage:has(.book-qa) .header { padding-inline: 12px; }

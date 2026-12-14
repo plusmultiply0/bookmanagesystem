@@ -161,7 +161,8 @@ export default function ChatHistory({ selected, revision, onSelect, onNew, onRen
             </div>
             <Drawer open={drawer} placement="left" title="对话记录" width="min(320px, 88vw)"
                 onClose={() => setDrawer(false)}>{content}</Drawer>
-            <Modal open={!!dialog} title={{ rename: '重命名对话', delete: '删除对话', clear: '清空全部历史' }[dialog?.kind]}
+            <Modal open={!!dialog} zIndex={1200}
+                title={{ rename: '重命名对话', delete: '删除对话', clear: '清空全部历史' }[dialog?.kind]}
                 onCancel={() => !saving && setDialog(null)} onOk={confirm} confirmLoading={saving}
                 cancelText="取消" okText={dialog?.kind === 'rename' ? '保存标题' : '确认删除'}
                 okButtonProps={{ danger: dialog?.kind !== 'rename', disabled: busy || (dialog?.kind === 'rename' && !title.trim()) }}>

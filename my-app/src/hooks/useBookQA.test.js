@@ -56,7 +56,7 @@ test.each(['clear', 'stop', 'unmount'])('%s 取消进行中的请求并忽略迟
     expect(signal.aborted).toBe(true);
     await act(async () => { answer(null, signal, emit); resolve(); });
     expect(result.current.turns).toEqual([]);
-    if (mode === 'clear') expect(result.current.draft).toBeNull();
+    expect(result.current.draft?.answer).toBe(mode === 'clear' ? undefined : '部分');
 });
 
 test('其他标签切换账户会停止生成并清除本页的内容与临时凭证', () => {

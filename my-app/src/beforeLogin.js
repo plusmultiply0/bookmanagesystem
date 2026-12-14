@@ -58,6 +58,8 @@ const FrameForAll = ()=>{
                 </Header>
                 <Layout>
                     <Sider
+                    breakpoint="md"
+                    collapsedWidth={0}
                         width={200}
                         style={{
                             background: colorBgContainer,

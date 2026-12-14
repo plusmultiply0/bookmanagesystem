@@ -25,6 +25,7 @@ export default function useBookQA() {
     const [conversation, setConversation] = useState(null);
     const [before, setBefore] = useState(null);
     const [revision, setRevision] = useState(0);
+    const [accountEpoch, setAccountEpoch] = useState(0);
     const active = useRef(null);
 
     const open = useCallback(async (id, cursor, version) => {
@@ -77,6 +78,7 @@ export default function useBookQA() {
             setConversation(null);
             setBefore(null);
             setRevision(value => value + 1);
+            setAccountEpoch(value => value + 1);
             setTurns([]);
             setDraft(null);
             setError('');
@@ -178,7 +180,7 @@ export default function useBookQA() {
     const last = turns[turns.length - 1];
     return {
         question, setQuestion, turns, draft, loading, restoring, error, stop, clear,
-        conversation, revision, open, before,
+        conversation, revision, accountEpoch, open, before,
         renamed: updated => {
             if (updated.version === conversation?.version + 1) setConversation(updated);
             else open(updated.conversation_id);
