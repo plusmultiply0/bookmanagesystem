@@ -1,7 +1,7 @@
 import { LockOutlined, ReadOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Form, Input, Radio } from 'antd';
 import axios from 'axios';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { baseURL } from './api/books';
 import { saveChat } from './api/chat';
@@ -17,7 +17,6 @@ export default function LoginForm() {
     const { state } = useLocation();
     const registeredName = state?.registeredName;
     const request = useRef(null);
-    const failures = useRef(0);
     const [form] = Form.useForm();
     const [identity, setIdentity] = useState(null);
     const [pending, setPending] = useState(false);
@@ -32,7 +31,6 @@ export default function LoginForm() {
             const left = remainingSeconds();
             setSeconds(left);
             if (left) {
-                failures.current = 0;
                 setIdentity(null);
                 setError('');
             } else {
@@ -50,6 +48,12 @@ export default function LoginForm() {
             window.removeEventListener('storage', handleStorage);
         };
     }, [locked]);
+
+    const lock = useCallback((wait = 30) => {
+        setIdentity(null);
+        localStorage.setItem('lockoutTime', String(Date.now() + wait * 1000));
+        setSeconds(wait);
+    }, []);
 
     function onFinish({ username, isAdmin }) {
         if (identity || request.current || locked || remainingSeconds()) return;
@@ -78,6 +82,12 @@ export default function LoginForm() {
             navigate('/home/bookList', { replace: true });
         } catch (exception) {
             if (signal.aborted) return;
+            if (exception.response?.status === 429) {
+                const { kind, retryAfter } = exception.response.data;
+                if (kind === 'credentials') lock(retryAfter);
+                else setError(`请求过于频繁，请在 ${retryAfter} 秒后重试`);
+                return;
+            }
             if (exception.response?.status === 403) {
                 setError('验证已失效，请重新登录');
                 return;
@@ -86,13 +96,7 @@ export default function LoginForm() {
                 setError('登录服务暂时不可用，请稍后重试');
                 return;
             }
-            failures.current += 1;
-            if (failures.current >= 3) {
-                localStorage.setItem('lockoutTime', String(Date.now() + 30000));
-                setSeconds(30);
-            } else {
-                setError(`用户名或密码错误，请核对登录身份。还可尝试 ${3 - failures.current} 次`);
-            }
+            setError(`用户名或密码错误，请核对登录身份。还可尝试 ${exception.response.data.remaining} 次`);
         } finally {
             request.current = null;
             if (!signal.aborted) setPending(false);
@@ -132,7 +136,8 @@ export default function LoginForm() {
             >
                 <Input.Password prefix={<LockOutlined aria-hidden="true" />} placeholder="请输入密码" autoFocus={Boolean(registeredName)} autoComplete="current-password" />
             </Form.Item>
-            <LoginChallenge identity={identity} onCancel={() => setIdentity(null)} onVerified={submitLogin} />
+            <LoginChallenge identity={identity} onLock={lock}
+                onCancel={() => setIdentity(null)} onVerified={submitLogin} />
             {locked ? (
                 <Alert type="warning" showIcon message={`连续 3 次登录失败，请在 ${seconds} 秒后重试`} />
             ) : error && <Alert type="error" message={error} showIcon />}

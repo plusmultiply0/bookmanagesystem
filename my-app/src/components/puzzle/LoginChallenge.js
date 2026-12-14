@@ -8,7 +8,7 @@ import './LoginChallenge.css';
 
 const endpoint = baseURL + '/login/captcha';
 
-export default function LoginChallenge({ identity, onCancel, onVerified }) {
+export default function LoginChallenge({ identity, onCancel, onVerified, onLock }) {
     const [puzzle, setPuzzle] = useState(null);
     const [phase, setPhase] = useState('loading');
     const [message, setMessage] = useState('');
@@ -26,6 +26,17 @@ export default function LoginChallenge({ identity, onCancel, onVerified }) {
         setPhase('error');
         setMessage(text);
     }
+
+    const reportFailure = useCallback((error, fallback) => {
+        const { status, data } = error.response || {};
+        if (status === 429 && data?.kind === 'credentials') {
+            onLock(data.retryAfter);
+        } else if (status === 429) {
+            fail(`请求过于频繁，请在 ${data?.retryAfter || 60} 秒后重试`);
+        } else {
+            fail(fallback);
+        }
+    }, [onLock]);
 
     const refresh = useCallback(async () => {
         cancel();
@@ -45,10 +56,9 @@ export default function LoginChallenge({ identity, onCancel, onVerified }) {
             setPhase('ready');
             timer.current = window.setTimeout(() => fail('拼图已过期，请换一张'), data.expiresIn * 1000);
         } catch (error) {
-            if (!signal.aborted) fail(error.response?.status === 429
-                ? '请求过于频繁，请稍后再试' : '拼图加载失败，请重试');
+            if (!signal.aborted) reportFailure(error, '拼图加载失败，请重试');
         }
-    }, [identity, cancel]);
+    }, [identity, cancel, reportFailure]);
 
     useEffect(() => {
         if (identity) refresh();
@@ -77,7 +87,7 @@ export default function LoginChallenge({ identity, onCancel, onVerified }) {
             } else if (status === 410) {
                 fail('拼图已过期，请换一张');
             } else {
-                fail(status === 429 ? '验证过于频繁，请稍后再试' : '验证服务暂时不可用，请重试');
+                reportFailure(error, '验证服务暂时不可用，请重试');
             }
         }
     }

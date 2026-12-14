@@ -11,7 +11,7 @@ from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCol
 import random
 from functools import wraps
 
-from services.login_guard import CHALLENGE_TTL, Misaligned, login_guard
+from services.login_guard import CHALLENGE_TTL, LoginLimited, Misaligned, login_guard
 from services.puzzle_image import draw_puzzle
 from services.redis_backend import RedisUnavailable
 
@@ -64,7 +64,13 @@ def _login_endpoint(handler):
                 or not isinstance(admin, bool)):
             return jsonify(msg="请检查用户名和登录身份"), 400
         try:
-            result = handler(data, (username, admin), login_guard())
+            guard = login_guard()
+            subject = (username, admin)
+            guard.check(request.remote_addr, handler.__name__, subject)
+            result = handler(data, subject, guard)
+        except LoginLimited as exc:
+            result = (jsonify(msg="请稍后重试", kind=exc.kind, retryAfter=exc.wait),
+                      429, {"Retry-After": str(exc.wait)})
         except RedisUnavailable:
             result = jsonify(msg="验证服务暂时不可用"), 503
         response = app.make_response(result)
@@ -108,7 +114,9 @@ def login(data, subject, guard):
     account = model.query.filter_by(username=username).first()
     password = data.get("password")
     if not account or not isinstance(password, str) or not password or account.password != password:
-        return jsonify(msg="用户名、密码或登录身份错误"), 401
+        remaining = guard.failed(request.remote_addr, subject)
+        return jsonify(msg="用户名、密码或登录身份错误", remaining=remaining), 401
+    guard.succeeded(request.remote_addr, subject)
     access_token = create_access_token(identity=account.username, additional_claims={
         "account_role": "admin" if isadmin else "reader",
         "account_id": account.aid if isadmin else account.nid,

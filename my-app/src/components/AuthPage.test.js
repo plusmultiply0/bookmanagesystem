@@ -73,8 +73,8 @@ test.each([false, true])('拼图通过后携带正确身份，清理访客会话
 
 test('服务故障不算密码错误，两次身份验证失败后仍能成功登录', async () => {
     axios.post.mockRejectedValueOnce(new Error('network'))
-        .mockRejectedValueOnce({ response: { status: 401 } })
-        .mockRejectedValueOnce({ response: { status: 401 } })
+        .mockRejectedValueOnce({ response: { status: 401, data: { remaining: 2 } } })
+        .mockRejectedValueOnce({ response: { status: 401, data: { remaining: 1 } } })
         .mockResolvedValueOnce({ data: { access_token: 'ok' } });
     openPage();
     enterLogin();
@@ -91,7 +91,9 @@ test('服务故障不算密码错误，两次身份验证失败后仍能成功�
 
 test('第三次认证错误后锁定 30 秒，重开页面按原截止时间解锁', async () => {
     jest.useFakeTimers();
-    axios.post.mockRejectedValue({ response: { status: 401 } });
+    axios.post.mockRejectedValueOnce({ response: { status: 401, data: { remaining: 2 } } })
+        .mockRejectedValueOnce({ response: { status: 401, data: { remaining: 1 } } })
+        .mockRejectedValueOnce({ response: { status: 429, data: { kind: 'credentials', retryAfter: 30 } } });
     const view = openPage();
     enterLogin();
     for (const text of [/还可尝试 2 次/, /还可尝试 1 次/, /连续 3 次登录失败/]) {
