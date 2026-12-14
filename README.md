@@ -128,6 +128,22 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/books/semantic-search?q=$q&top_k=3"
 
 成功时返回与关键词接口 `GET /api/books/search` 结构一致的图书数组，每本书额外包含 `score`。结果按相似度降序排列，库存和价格取自正式书目。没有有效记录时返回空数组。参数错误返回 422，模型、依赖、索引或数据库不可用时返回 503。AI 服务异常时仍可切换到关键词搜索。
 
+## 中文混合检索与本地重排
+
+首页、图书列表和访客预览页均可选择「AI 混合检索」。例如输入「东野圭吾的推理小说」，按回车可查看最多 5 本书。已有关键词搜索、语义搜索和借阅接口保持原地址。
+
+在 `backend` 虚拟环境完成上面的语义索引构建后，运行以下命令。
+
+```powershell
+python -m pip install -r requirements-retrieval.txt
+python -m scripts.build_bm25
+python -m uvicorn main:app --host 127.0.0.1 --port 5000
+```
+
+按 [配置示例](backend/retrieval.env.example) 向 `backend/.env` 补充配置。设 `HYBRID_SEARCH_ENABLED=true` 后重启，单轮问答和 SSE 多轮推荐将使用混合检索。需要提高前几名的相关性时，可另行下载本地重排模型并启用 `RERANKER_ENABLED`。
+
+[部署、接口与评测说明](backend/RETRIEVAL.md) 包含索引维护、缓存失效规则、CPU 与 GPU 实测结果和复测命令。
+
 ## AI 智能问答
 
 在图书列表或[访客预览页](http://127.0.0.1:5000/preview/books)选择「AI 智能问答」。按回车发送，Shift + 回车换行。来源卡片提供详情、借阅和收藏，访客执行借阅和收藏时仍需登录。
@@ -276,7 +292,7 @@ $result.sources | Select-Object key, name, author, number
 在已安装基础依赖、语义检索依赖和问答依赖的 `backend` 虚拟环境中安装测试依赖后运行后端测试。测试使用 SQLite 内存库、模拟编码器和模拟模型 HTTP 响应，无需 GPU、本地 MySQL 或真实密钥。
 
 ```powershell
-python -m pip install -r requirements-test.txt
+python -m pip install -r requirements-test.txt -r requirements-retrieval.txt
 python -m unittest discover -s tests -v
 ```
 
