@@ -1,0 +1,8 @@
+:is(.preview, .book-dialog) .save-book[aria-pressed="true"] {
+    background: #fff4ed;
+    color: #b04430;
+    border-color: #e9cabb;
+}
+:is(.preview, .book-dialog) .save-book[aria-pressed="true"]:hover { color: #912e20; }
+:is(.preview, .book-dialog) .save-book:disabled { opacity: .6; cursor: not-allowed; }
+:is(.preview, .book-dialog) .save-book[aria-busy="true"] { cursor: progress; }

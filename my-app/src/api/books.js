@@ -44,3 +44,19 @@ export function hybridSearchBooks(q, signal) {
 export function askBooks(question, signal) {
     return api.post('/api/books/ask', { question }, { signal, timeout: 95000 });
 }
+
+export function getReaderCollections(username, signal) {
+    return api.get('/collectdata', { params: { username }, signal });
+}
+
+export function getReaderLoans(username, signal) {
+    return api.get('/defaultdata', { params: { username }, signal });
+}
+
+export function setCollection(username, isbn, isCollect) {
+    return api.post('/tocollect', { username, isbn, isCollect });
+}
+
+export function borrowBook(loan) {
+    return api.post('/toborrow', loan);
+}
