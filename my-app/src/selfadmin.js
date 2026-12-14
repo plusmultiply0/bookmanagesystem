@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Modal, Form, Input, Typography, Result, Space, Table, notification, message, Divider } from 'antd';
 import { Pie, Column } from '@ant-design/plots';
-import axios from 'axios'
+import { memberApi as axios } from './api/session'
 
 import { Detail } from './bookdata'
 

@@ -20,8 +20,12 @@ class AccountTests(TestCase):
         app.config.update(SQLALCHEMY_DATABASE_URI="sqlite://", JWT_SECRET_KEY="test-only")
         db.init_app(app)
         JWTManager(app)
-        for path, handler in [("/login", views.login), ("/register", views.register)]:
-            app.add_url_rule(path, view_func=handler, methods=["POST"])
+        from libraryms.account_access import authorize_account
+        from libraryms import app as original
+        app.before_request(authorize_account)
+        for rule in original.url_map.iter_rules():
+            if rule.endpoint != "static":
+                app.add_url_rule(rule.rule, view_func=original.view_functions[rule.endpoint], methods=rule.methods)
         context = app.app_context()
         context.push()
         db.create_all()
@@ -47,3 +51,20 @@ class AccountTests(TestCase):
             self.assertEqual(verified_login(self.client, username="旧读者", password="以前的密码").status_code, 200)
         self.assertEqual(self.security.query.count(), 2)
         self.assertIsNone(self.reader.query.filter_by(username="旧读者").one().password)
+
+    def register(self, name="书友"):
+        self.client.post("/register", json=dict(nickname=name, password="Secret7!", gender="女", phone="123"))
+        response = verified_login(self.client, username=name, password="Secret7!")
+        return {"Authorization": "Bearer " + response.get_json()["access_token"]}
+
+    def test_private_routes_require_matching_identity(self):
+        headers = self.register()
+        for path in ("/selfdata", "/selfidea", "/userprofilealldata", "/collectdata",
+                     "/borrowdata?history=true", "/defaultdata"):
+            self.assertEqual(self.client.get(path).status_code, 401)
+            self.assertEqual(self.client.get(path, query_string=None if "?" in path else {"username": "其他"},
+                                             headers=headers).status_code, 403)
+        for path in ("/selfchange", "/addidea", "/delideas", "/pwdchange", "/tocollect",
+                     "/toeditusr", "/todelusr"):
+            self.assertEqual(self.client.post(path, headers=headers, json={"username":"其他"}).status_code, 403)
+        self.assertEqual(self.client.get("/selfdata", headers=headers).get_json()["username"], "书友")

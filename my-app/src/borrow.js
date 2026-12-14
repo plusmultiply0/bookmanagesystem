@@ -2,7 +2,7 @@ import { Space, notification, Button, Table, Empty, ConfigProvider, Typography, 
 import { LaptopOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import React, { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import axios from 'axios'
+import { memberApi as axios } from './api/session'
 
 const { Title } = Typography;
 

@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-export const baseURL = 'http://127.0.0.1:5000';
+import { baseURL } from './base';
+import { memberApi } from './session';
+
+export { baseURL };
 const api = axios.create({
     baseURL,
     timeout: 10000,
@@ -46,17 +49,17 @@ export function askBooks(question, signal) {
 }
 
 export function getReaderCollections(username, signal) {
-    return api.get('/collectdata', { params: { username }, signal });
+    return memberApi.get('/collectdata', { params: { username }, signal });
 }
 
 export function getReaderLoans(username, signal) {
-    return api.get('/defaultdata', { params: { username }, signal });
+    return memberApi.get('/defaultdata', { params: { username }, signal });
 }
 
 export function setCollection(username, isbn, isCollect) {
-    return api.post('/tocollect', { username, isbn, isCollect });
+    return memberApi.post('/tocollect', { username, isbn, isCollect });
 }
 
 export function borrowBook(loan) {
-    return api.post('/toborrow', loan);
+    return memberApi.post('/toborrow', loan);
 }

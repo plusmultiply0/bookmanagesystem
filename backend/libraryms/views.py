@@ -1,15 +1,19 @@
 from libraryms import app
 from flask_cors import cross_origin
-from flask import jsonify, make_response, render_template, request, send_file
+from flask import g, jsonify, make_response, render_template, request, send_file
 import os
 
 from flask_jwt_extended import create_access_token
 
 from libraryms import db
-from libraryms.account_security import authenticate
+from libraryms.account_security import authenticate, hash_password
+from libraryms import account_access
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
 import random
+import re
+import secrets
+from werkzeug.security import check_password_hash
 from functools import wraps
 
 from services.login_guard import CHALLENGE_TTL, LoginLimited, Misaligned, login_guard
@@ -126,12 +130,15 @@ def login(data, subject, guard):
         remaining = guard.failed(request.remote_addr, subject)
         return jsonify(msg="用户名、密码或登录身份错误", remaining=remaining), 401
     guard.succeeded(request.remote_addr, subject)
-    access_token = create_access_token(identity=account.username, additional_claims={
-        "account_role": "admin" if isadmin else "reader",
-        "account_id": account.aid if isadmin else account.nid,
+    return jsonify(access_token=issue_token(account, state), username=account.username)
+
+
+def issue_token(account, state):
+    return create_access_token(identity=account.username, additional_claims={
+        "account_role": state.role, "account_id": state.account_id,
         "account_version": state.version,
     })
-    return jsonify(access_token=access_token, username=account.username)
+
 
 @app.route("/register", methods=["POST"])
 @cross_origin()
@@ -156,54 +163,62 @@ def register():
 @app.route('/selfdata', methods=["GET"])
 @cross_origin()
 def self():
-    # print(request)
-    sth = request.args
-    # print(sth)
-    username = sth['username']
-    res1 = usrinfo.query.filter(usrinfo.username == username).first()
-    response = {"username":username,"tel":res1.tel,"sex":res1.sex,"intro":res1.intro}
-    # print(response)
-    return jsonify(response)
+    info = usrinfo.query.filter_by(username=g.account.username).first()
+    if not info:
+        return jsonify(msg="没有找到个人资料"), 404
+    return jsonify(username=info.username, tel=info.tel, sex=info.sex, intro=info.intro)
+
 
 @app.route('/selfchange', methods=["POST"])
 @cross_origin()
 def selfchange():
-    sth = request.json
-    # print('selfchange:',sth)
-    username = sth['username']
-    # 根据名字，查找到对应的表项
-    res1 = usrinfo.query.filter(usrinfo.username == username).first()
-    res1.intro = sth['intro']
-    res1.tel = sth['tel']
+    data = request.get_json()
+    tel, intro = data.get("tel"), data.get("intro")
+    if (not isinstance(tel, str) or len(tel) > 30 or not re.fullmatch(r"\+?\d[\d ()-]*\d", tel)
+            or not isinstance(intro, str) or len(intro) > 120):
+        return jsonify(msg="请检查电话和简介"), 400
+    info = usrinfo.query.filter_by(username=g.account.username).first()
+    if not info:
+        return jsonify(msg="没有找到个人资料"), 404
+    info.intro, info.tel = intro.strip(), tel
     db.session.commit()
-    # print(res1)
-    return jsonify({"username":res1.username,"tel":res1.tel,"sex":res1.sex,"intro":res1.intro})
+    return jsonify(username=info.username, tel=info.tel, sex=info.sex, intro=info.intro)
+
 
 @app.route('/pwdchange', methods=["POST"])
 @cross_origin()
 def pwdchange():
-    sth = request.json
-    # print('selfmsg:', sth)
-    username = sth['username']
-    isadmin = sth['isadmin']
-    if isadmin=='true':
-        # 根据名字，查找到对应的表项
-        # print(1)
-        res1 = adminusr.query.filter(adminusr.username == username).first()
-        res1.password = sth['password']
-    else:
-        # print(2)
-        res1 = normalusr.query.filter(normalusr.username == username).first()
-        res1.password = sth['password']
+    data = request.get_json()
+    current, password = data.get("currentPassword"), data.get("password")
+    if not isinstance(current, str) or not current or len(current) > 128:
+        return jsonify(msg="请输入原密码"), 400
+    if not isinstance(password, str) or not password.strip() or len(password) > 30 or password == current:
+        return jsonify(msg="请设置与原密码不同的新密码，最多 30 个字符"), 400
+    subject = (g.account.username, g.security.role == "admin")
+    try:
+        guard = login_guard()
+        guard.check(request.remote_addr, "pwdchange", subject)
+        if not check_password_hash(g.security.password_hash, current):
+            guard.failed(request.remote_addr, subject)
+            return jsonify(msg="原密码不正确"), 403
+        guard.succeeded(request.remote_addr, subject)
+    except LoginLimited as exc:
+        return jsonify(msg="尝试次数过多，请稍后再试", retryAfter=exc.wait), 429
+    except RedisUnavailable:
+        return jsonify(msg="验证服务暂时不可用"), 503
+    g.security.password_hash = hash_password(password)
+    g.security.version = secrets.token_hex(16)
+    token = issue_token(g.account, g.security)
     db.session.commit()
-    return {"msg": "ok！"}
+    return jsonify(msg="ok！", access_token=token)
+
 
 @app.route('/selfidea', methods=["GET"])
 @cross_origin()
 def selfidea():
     sth = request.args
     # print(sth)
-    username = sth['username']
+    username = g.account.username
     res1 = usridea.query.filter(usridea.username == username).all()
     # print(res1)
     response = []
@@ -218,7 +233,7 @@ def selfidea():
 def addidea():
     sth = request.json
     # print('msg:', sth)
-    username = sth['username']
+    username = g.account.username
     text = sth['text']
     nitem = usridea(username=username, text=text)
     db.session.add(nitem)
@@ -230,7 +245,7 @@ def addidea():
 def delideas():
     sth = request.json
     # print('msg:', sth)
-    username = sth['username']
+    username = g.account.username
     res1 = usridea.query.filter(usridea.username == username).all()
     for x in res1:
         db.session.delete(x)

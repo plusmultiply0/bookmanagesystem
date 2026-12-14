@@ -14,13 +14,14 @@ function remainingSeconds() {
 
 export default function LoginForm() {
     const navigate = useNavigate();
-    const { state } = useLocation();
+    const { state, search } = useLocation();
     const registeredName = state?.registeredName;
     const request = useRef(null);
     const [form] = Form.useForm();
     const [identity, setIdentity] = useState(null);
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(new URLSearchParams(search).has('expired')
+        ? '登录已失效，请重新登录' : '');
     const [seconds, setSeconds] = useState(remainingSeconds);
     const locked = seconds > 0;
 
