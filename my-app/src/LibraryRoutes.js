@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Outlet } from 'react-router-dom';
 import Home from './home';
 import { BorrowList, BorrowHistory } from './borrow';
 import { BookList } from './bookdata';
@@ -10,14 +10,18 @@ import { ProtectedRoute, ProtectResult, PageNotFound } from './other'
 import { MessageBoard } from './messageboard'
 import { DefaultRecord } from './defaultrecord'
 import { HotRanking } from './hotRanking'
+import ReaderFrame from './member/ReaderFrame';
+import './preview/Responsive.css';
 
 export default function LibraryRoutes() {
   return (
-    <div className="form">
-      <Routes>
+    <Routes>
+      <Route element={<ProtectedRoute><ReaderFrame /></ProtectedRoute>}>
+        <Route path="/home/bookList" element={<BookList />} />
+      </Route>
+      <Route element={<div className="form"><Outlet /></div>}>
         <Route path='/permissionerror' element={<ProtectResult/>}/>
         <Route path='/home' element={<ProtectedRoute><Home /></ProtectedRoute>}>
-          <Route path='/home/bookList' element={<BookList />} />
           <Route path='/home/hotRanking' element={<HotRanking />} />
           <Route path='/home/messageBoard' element={<MessageBoard />} />
           <Route path='/home/borrowList' element={<BorrowList/>}/>
@@ -30,7 +34,7 @@ export default function LibraryRoutes() {
           <Route path='/home/readerManage' element={<ReaderManage />} />
         </Route>
         <Route path='*' element={<PageNotFound/>}/>
-      </Routes>
-    </div>
+      </Route>
+    </Routes>
   );
 }

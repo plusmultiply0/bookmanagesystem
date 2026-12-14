@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import axios from 'axios';
 import { BookPreview } from './beforeLogin';
 import { BookList } from './bookdata';
+import ReaderFrame from './member/ReaderFrame';
 import LibrarySearch from './components/LibrarySearch';
 import { streamQuestion } from './api/chat';
 
@@ -28,6 +29,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     axios.get.mockImplementation(async url => ({ data: url === semanticUrl ? [hit] : [] }));
 });
 
@@ -36,21 +39,31 @@ async function enterQuery() {
     fireEvent.click(screen.getByRole('radio', { name: 'AI 语义搜索' }));
     const input = screen.getByLabelText('搜索图书');
     fireEvent.change(input, { target: { value: query } });
-    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(axios.get.mock.calls.filter(([url]) => url === '/bookdata')).toHaveLength(1);
     return input;
 }
 
-test('登录后的图书列表按回车提交语义查询，表格显示书名与最新库存', async () => {
-    render(<BookList />);
+function renderReader() {
+    localStorage.setItem('loggedUser', '读者甲');
+    render(<MemoryRouter initialEntries={['/home/bookList']}>
+        <Routes><Route element={<ReaderFrame />}>
+            <Route path="/home/bookList" element={<BookList />} />
+        </Route></Routes>
+    </MemoryRouter>);
+}
+
+test('登录后的馆藏按回车提交语义查询，书架显示书名与最新库存', async () => {
+    renderReader();
     expect(screen.getByRole('combobox', { name: '搜索字段' })).toBeInTheDocument();
     const input = await enterQuery();
     expect(screen.queryByLabelText('搜索字段')).not.toBeInTheDocument();
-    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+    fireEvent.submit(screen.getByRole('search'));
     expect(axios.get).toHaveBeenCalledWith(semanticUrl, {
         params: { q: query, top_k: 10 }, signal: expect.anything(), timeout: 60000,
     });
-    const row = await screen.findByRole('row', { name: /三体Ⅱ/ });
-    expect(within(row).getByText('3')).toBeInTheDocument();
+    const row = await screen.findByRole('article');
+    expect(within(row).getByText(hit.name)).toBeInTheDocument();
+    expect(within(row).getByText('可借 3 本')).toBeInTheDocument();
     expect(within(row).getByText(hit.author)).toBeInTheDocument();
 });
 
@@ -127,7 +140,7 @@ async function enterQuestion() {
 test('智能问答提交问题，展示馆藏回答及对应来源，清空后隐藏回答', async () => {
     const answer = '推荐阅读这部描写外星文明的小说 [1]。';
     mockAnswer(answer, false);
-    render(<BookList />);
+    renderReader();
     const input = await enterQuestion();
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, shiftKey: true });
     expect(axios.post).not.toHaveBeenCalled();

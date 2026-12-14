@@ -1,7 +1,7 @@
 import React ,{ useState, useEffect } from 'react';
 import { Card, Button, Spin, Tag, Divider, message, Space, Table, Modal, Descriptions } from 'antd';
 import axios from 'axios'
-import { Detail, Borrow, Collect, columns } from './bookdata'
+import { Borrow, Collect } from './bookdata'
 import { Column, WordCloud } from '@ant-design/plots';
 
 // 通用post函数
