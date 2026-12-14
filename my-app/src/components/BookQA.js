@@ -11,7 +11,7 @@ const examples = ['推荐几本日本推理小说', '《三体Ⅱ》还有库存
 export default function BookQA({ renderActions }) {
     const {
         question, setQuestion, submit, stop, clear, retry, regenerate,
-        loading, restoring, error, turns, draft, conversation, revision, open, before, older,
+        loading, restoring, error, turns, draft, conversation, revision, open, before, older, renamed,
     } = useBookQA();
     const input = useRef(null);
     const thread = useRef(null);
@@ -43,7 +43,7 @@ export default function BookQA({ renderActions }) {
     return (
         <section className={'book-qa' + (account ? ' book-qa--account' : '')} aria-label="智能图书问答">
             {account && <ChatHistory key={account} selected={conversation?.conversation_id}
-                revision={revision} busy={busy} onNew={() => clear(false)}
+                revision={revision} busy={busy} onNew={() => clear(false)} onRename={renamed}
                 onSelect={id => { follow.current = true; open(id); }} />}
             <div className="book-qa__desk">
                 <header>

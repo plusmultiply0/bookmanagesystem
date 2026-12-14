@@ -179,6 +179,10 @@ export default function useBookQA() {
     return {
         question, setQuestion, turns, draft, loading, restoring, error, stop, clear,
         conversation, revision, open, before,
+        renamed: updated => {
+            if (updated.version === conversation?.version + 1) setConversation(updated);
+            else open(updated.conversation_id);
+        },
         older: () => open(conversation.conversation_id, before, conversation.version),
         submit: () => send(question.trim()),
         retry: () => send(draft.question, draft.regenerateId),

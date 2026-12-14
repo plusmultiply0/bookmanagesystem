@@ -51,6 +51,9 @@
     font: inherit;
 }
 .chat-history__name:disabled { cursor: wait; }
+.chat-history__row > .ant-btn { margin-right: 4px; color: #526c77; }
+.chat-history > .ant-btn:last-child { margin-top: auto; color: #6e5351; }
+.chat-history > .ant-btn:last-child:hover { background: #fdf1ef; color: #9a3731; }
 @media (max-width: 1080px) {
     .book-qa.book-qa--account { display: block; }
     .chat-history__sidebar { display: none; }

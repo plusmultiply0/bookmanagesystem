@@ -40,8 +40,17 @@ export async function loadChat(id, signal, before) {
     return response.json();
 }
 
-export function deleteChat(id) {
-    return request('conversations/' + encodeURIComponent(id), 'DELETE');
+export async function renameChat(id, title, signal) {
+    const response = await request('conversations/' + encodeURIComponent(id), 'PATCH', signal, { title });
+    return response.json();
+}
+
+export function deleteChat(id, signal) {
+    return request('conversations/' + encodeURIComponent(id), 'DELETE', signal);
+}
+
+export function deleteAllChats(signal) {
+    return request('conversations', 'DELETE', signal);
 }
 
 export async function streamQuestion(payload, signal, emit) {
