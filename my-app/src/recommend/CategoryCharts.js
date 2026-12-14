@@ -37,10 +37,30 @@ function Distribution({ categories }) {
     );
 }
 
+function WordCloud({ categories }) {
+    return (
+        <section className="taste-cloud" aria-labelledby="cloud-title">
+            <header>
+                <h3 id="cloud-title">阅读偏好词云</h3>
+                <small>字号越大，记录越多</small>
+            </header>
+            <ul>
+                {categories.slice(0, 9).map(({ type, value }) => (
+                    <li className="taste-tone" key={type} title={type + ' · ' + value + ' 次'}
+                        style={{ '--weight': value / categories[0].value }}>
+                        {type}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 export default function CategoryCharts({ categories }) {
     return (
         <div className="taste-charts">
             <Distribution categories={categories} />
+            <WordCloud categories={categories} />
         </div>
     );
 }

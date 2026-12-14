@@ -1,6 +1,7 @@
 .taste-charts {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 3.5%;
     padding-top: 20px;
     border-top: 1px solid var(--line);
 }
@@ -52,3 +53,38 @@
     padding-block: 3px;
 }
 .taste-distribution button:hover { text-decoration: underline; }
+
+.taste-cloud {
+    border-left: 1px solid var(--line);
+    padding-left: 7%;
+    container-type: inline-size;
+}
+.taste-cloud ul {
+    display: grid;
+    grid-template-columns: 31% 38% 31%;
+    grid-template-rows: repeat(3, minmax(48px, auto));
+    align-items: center;
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+    text-align: center;
+    background:
+        radial-gradient(ellipse 42% 48% at 46% 44%, #eef2dfaa, transparent),
+        radial-gradient(ellipse 36% 42% at 60% 55%, #efdfbf6b, transparent);
+}
+.taste-cloud li {
+    padding-inline: 3px;
+    color: var(--tone);
+    font: bold calc(14px + var(--weight) * clamp(14px, 5.5cqi, 30px))/1.25 var(--serif);
+    overflow-wrap: anywhere;
+}
+/* 中心留给最常出现的类别，其余交错排布，长类别可自行换行。 */
+.taste-cloud li:nth-child(1) { grid-area: 2 / 2; }
+.taste-cloud li:nth-child(2) { grid-area: 2 / 1; align-self: start; }
+.taste-cloud li:nth-child(3) { grid-area: 2 / 3; align-self: end; }
+.taste-cloud li:nth-child(4) { grid-area: 1 / 2; }
+.taste-cloud li:nth-child(5) { grid-area: 3 / 2; }
+.taste-cloud li:nth-child(6) { grid-area: 1 / 3; align-self: end; }
+.taste-cloud li:nth-child(7) { grid-area: 3 / 1; align-self: start; }
+.taste-cloud li:nth-child(8) { grid-area: 1 / 1; }
+.taste-cloud li:nth-child(9) { grid-area: 3 / 3; }
