@@ -1,0 +1,25 @@
+.taste-books {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+.taste-books .catalog-item {
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    padding: 20px;
+    gap: 14px 18px;
+}
+.taste-books .jacket-stage {
+    grid-row: 1 / 3;
+    height: 158px;
+    background: transparent;
+}
+.taste-books .book-jacket { height: 100%; max-width: 100%; }
+.taste-books .item-copy, .taste-books .item-actions { padding: 0; }
+.taste-books .item-copy h3 { font: bold 20px/1.45 var(--serif); padding-right: 30px; }
+.taste-books .item-copy p { margin-block: 4px 9px; }
+.taste-books .item-meta { justify-content: start; gap: 12px; flex-wrap: wrap; }
+.taste-books .item-actions { max-width: 230px; }
+.taste-books .item-actions .save-book { box-shadow: none; }

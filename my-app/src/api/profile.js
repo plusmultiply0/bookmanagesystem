@@ -55,3 +55,7 @@ export async function getCategories(username, signal) {
     categories.sort((a, b) => b.value - a.value || a.type.localeCompare(b.type, 'zh-CN'));
     return { data: categories };
 }
+
+export function getRecommendations(tags, signal) {
+    return api.post('/userrecommend', { tagarray: tags }, { signal });
+}
