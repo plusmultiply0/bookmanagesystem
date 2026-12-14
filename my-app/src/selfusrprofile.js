@@ -26,16 +26,16 @@ export default function UserProfile() {
                 <section className="taste-panel" aria-labelledby="taste-title">
                     <header className="taste-heading">
                         <h2 id="taste-title"><UserOutlined aria-hidden="true" />我的阅读画像</h2>
+                        {tags?.length > 0 && (
+                            <ul className="taste-tags" aria-label="偏好类别">
+                                {tags.map(tag => <li className="taste-tone" key={tag}>{tag}</li>)}
+                            </ul>
+                        )}
                         {items && <button className="preview-action" onClick={retry}>
                             <ReloadOutlined aria-hidden="true" />重新生成
                         </button>}
                     </header>
                     {!items && <SectionState title="阅读画像" failed={failed} retry={retry} />}
-                    {tags?.length > 0 && (
-                        <ul className="taste-tags" aria-label="偏好类别">
-                            {tags.map(tag => <li key={tag}>{tag}</li>)}
-                        </ul>
-                    )}
                     {items?.length === 0 && <p>借阅或收藏图书后，即可生成阅读画像。</p>}
                 </section>
                 {tags?.length > 0 && <UserRecommend tagData={tags} />}

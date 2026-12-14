@@ -39,6 +39,28 @@
 .taste-heading { justify-content: space-between; margin-bottom: 18px; }
 .taste-heading h2 { font: bold 24px/1.4 var(--serif); margin: 0; }
 .taste-heading h2 .anticon { font-size: 20px; color: var(--gold); }
-.taste-tags { flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.taste-tags {
+    flex: 1;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0 10px;
+    padding: 0;
+    min-width: 0;
+}
+/* 标签、分布图和词云都按同一份类别排名着色。 */
+.taste-tone { --tone: #246449; --wash: #e5f1e5; }
+.taste-tone:nth-child(5n + 2) { --tone: #95601d; --wash: #faf0d9; }
+.taste-tone:nth-child(5n + 3) { --tone: #386778; --wash: #e5eff1; }
+.taste-tone:nth-child(5n + 4) { --tone: #9e4d38; --wash: #f8ece4; }
+.taste-tone:nth-child(5n + 5) { --tone: #646b43; --wash: #f0f1de; }
+.taste-tags li {
+    padding: 4px 16px;
+    border-radius: 5px;
+    color: var(--tone);
+    background: var(--wash);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
 .taste-panel .study-empty { color: var(--muted); }
 .taste-panel .study-link { color: var(--green); margin-left: 10px; text-decoration: underline; }
