@@ -1,6 +1,6 @@
 import PreviewHero from './preview/PreviewHero';
-import { Button, Modal, Space } from 'antd';
-import { ExclamationCircleFilled } from '@ant-design/icons';
+import { Modal } from 'antd';
+import { ExclamationCircleFilled, HeartOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Detail } from './bookdata';
 import useBookSearch from './hooks/useBookSearch';
@@ -10,7 +10,7 @@ import BookQA from './components/BookQA';
 
 function previewActions(book) {
     return [
-        <FakeBorrowCollect key="borrow" name="借阅" />,
+        <FakeBorrowCollect key="borrow" name="借阅" disabled={book.number === 0} />,
         <Detail key="detail" data={book} />,
         <FakeBorrowCollect key="collect" name="收藏" />,
     ];
@@ -43,38 +43,25 @@ function Catalog({ initialSearch }) {
 
 const { confirm } = Modal;
 
-const FakeBorrowCollect = (props) => {
-    const name = props.name
-
-    const buttontype = name === "收藏" ? 'dashed' :'default'
-
+function FakeBorrowCollect({ name, disabled }) {
     const navigate = useNavigate();
-
-    const handleCilck = () => {
+    const collect = name === '收藏';
+    function requireLogin() {
         confirm({
-            title: '提示',
+            title: '登录后继续',
             icon: <ExclamationCircleFilled />,
             content: '收藏或借阅前请先登录！',
             okText: '去登录',
             cancelText: '取消',
-            onOk() {
-                navigate('/login')
-            },
-            onCancel() {
-
-            },
+            onOk: () => navigate('/login'),
         });
     }
-
     return (
-        <>
-            <Space>
-                <Button onClick={handleCilck} type={buttontype}>{name}</Button>
-            </Space>
-        </>
-    )
+        <button type="button" className={collect ? 'save-book' : 'preview-action primary borrow'}
+            disabled={disabled} aria-label={name} title={name} onClick={requireLogin}>
+            {collect ? <HeartOutlined /> : name}
+        </button>
+    );
 }
-
-
 
 export { BookPreview, FakeBorrowCollect };

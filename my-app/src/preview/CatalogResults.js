@@ -1,7 +1,7 @@
 import Filters, { defaults, filterBooks } from './Filters';
 import { useState } from 'react';
 import { Alert, Button, Card, List, Pagination, Spin, Switch } from 'antd';
-import { baseURL } from '../api/books';
+import BookItem from './BookItem';
 
 export default function CatalogResults({ search, renderActions }) {
     const { books, current, pageSize, loading, error, keyword, awaitingSubmit, handlePageChange, retry } = search;
@@ -26,14 +26,16 @@ export default function CatalogResults({ search, renderActions }) {
                 : !books.length ? <p>{keyword.trim() ? '未找到相关图书' : '暂无图书'}</p>
                 : !results.length ? <p>没有符合筛选条件的图书 <button onClick={() => changeFilters(defaults)}>重置筛选</button></p>
                 : <>
-                    <List grid={cards ? { gutter: 16, xs: 2, md: 3, lg: 5 } : undefined} dataSource={page}
-                        renderItem={book => <List.Item>
-                            <Card actions={renderActions(book)} cover={cards &&
-                                <img alt={book.name} src={baseURL + '/images/' + book.isbn + '.jpg'} />}>
-                                <Card.Meta title={book.name} description={book.author} />
-                            </Card>
-                        </List.Item>} />
-                    <Pagination current={current} pageSize={pageSize} total={results.length} onChange={handlePageChange} />
+                    {cards ? <div className="catalog-grid">
+                        {page.map(book => <BookItem key={book.key} book={book}
+                            term={search.mode === 'keyword' ? keyword.trim() : ''}
+                            actions={renderActions(book)} />)}
+                    </div> : <List dataSource={page} renderItem={book => <List.Item>
+                        <Card actions={renderActions(book)}>
+                            <Card.Meta title={book.name} description={book.author} />
+                        </Card>
+                    </List.Item>} />}
+                    <Pagination className="catalog-pagination" current={current} pageSize={pageSize} total={results.length} onChange={handlePageChange} />
                 </>}
         </>
     );
