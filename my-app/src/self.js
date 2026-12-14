@@ -7,6 +7,7 @@ import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import ReadingStats from './profile/ReadingStats';
+import ClearMottos from './profile/ClearMottos';
 import ChangePassword from './profile/ChangePassword';
 import EditProfile from './profile/EditProfile';
 import ProfileDetails from './profile/ProfileDetails';
@@ -108,25 +109,6 @@ const IdeaRelease = ()=>{
         });
     }
 
-    const delideaUrl = 'http://127.0.0.1:5000/delideas'
-    // 登录post函数
-    const delPost = async res => {
-        const response = await axios.post(delideaUrl, res)
-        // console.log('response.data:',response.data)
-        return response.data
-    }
-
-    const handleDel = async()=>{
-        setIdeaList([])
-        const self = window.localStorage.getItem('loggedUser')
-        const res = await delPost({username:self})
-        // console.log('delidea:', res)
-        messageApi.open({
-            type: 'success',
-            content: '删除成功！',
-        });
-    }
-
     // 获取用户信息
     const self = window.localStorage.getItem('loggedUser')
     const res = { "username": self }
@@ -173,7 +155,10 @@ const IdeaRelease = ()=>{
                     <Button type='primary' className='ideabutton' htmlType="submit">提交</Button>
                 </Form.Item>
             </Form>
-            <Button onClick={handleDel}>全部删除</Button>
+            <ClearMottos count={ideaList.length} username={self} onCleared={() => {
+                setIdeaList([]);
+                messageApi.success('座右铭已清空');
+            }} />
             <List
                 className="idealist"
                 itemLayout="horizontal"

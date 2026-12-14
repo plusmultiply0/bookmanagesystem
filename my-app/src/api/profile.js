@@ -22,3 +22,7 @@ export function updateProfile(username, { tel, intro }) {
 export function updatePassword(username, password, admin) {
     return api.post('/pwdchange', { username, password, isadmin: admin ? 'true' : null });
 }
+
+export function clearMottos(username) {
+    return api.post('/delideas', { username });
+}
