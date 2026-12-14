@@ -1,5 +1,5 @@
 import Filters, { defaults, filterBooks } from './Filters';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pagination } from 'antd';
 import ResultState from './ResultState';
 import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
@@ -13,7 +13,7 @@ export default function CatalogResults({ search, renderActions }) {
         localStorage.setItem('catalog.view', grid ? 'grid' : 'list');
     }
     const [filters, setFilters] = useState(defaults);
-    const results = filterBooks(books, filters);
+    const results = useMemo(() => filterBooks(books, filters), [books, filters]);
     function changeFilters(value) {
         setFilters(value);
         handlePageChange(1);

@@ -9,7 +9,7 @@ export function BookCover({ book }) {
         <span className="book-jacket">
             {!book.isbn || missing === book.isbn
                 ? <span className="jacket-placeholder"><ReadOutlined />{book.name || '未命名'}</span>
-                : <img alt={book.name || '图书封面'} src={baseURL + '/images/' + encodeURIComponent(book.isbn) + '.jpg'}
+                : <img loading="lazy" decoding="async" alt={book.name || '图书封面'} src={baseURL + '/images/' + encodeURIComponent(book.isbn) + '.jpg'}
                     onError={() => setMissing(book.isbn)} />}
         </span>
     );

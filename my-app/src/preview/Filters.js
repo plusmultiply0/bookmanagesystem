@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DownOutlined, UpOutlined } from '@ant-design/icons';
 import './Filters.css';
 
@@ -21,7 +21,7 @@ export function filterBooks(books, { category, stock, sort }) {
 
 export default function Filters({ books, count, filters, onChange, ranked, children }) {
     const [expanded, setExpanded] = useState(false);
-    const categories = [...new Set(books.map(book => book.type).filter(Boolean))];
+    const categories = useMemo(() => [...new Set(books.map(book => book.type).filter(Boolean))], [books]);
     const visible = expanded ? categories : categories.slice(0, 8);
     if (filters.category && !visible.includes(filters.category)) visible.push(filters.category);
 

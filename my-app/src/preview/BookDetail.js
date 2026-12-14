@@ -18,7 +18,7 @@ function BookSummary({ text }) {
 }
 
 export default function BookDetail({ book, children }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(null);
     const metadata = [
         ['出版社', book.publish], ['出版日期', book.pubdate],
         ['ISBN', book.isbn], ['定价', book.price != null ? book.price + ' 元' : null],
@@ -27,7 +27,7 @@ export default function BookDetail({ book, children }) {
         <>
             <button className="preview-action detail-trigger" onClick={() => setOpen(true)}
                 aria-label={`查看《${book.name}》详情`} aria-haspopup="dialog">详情</button>
-            <Modal open={open} onCancel={() => setOpen(false)} centered destroyOnClose
+            {open !== null && <Modal open={open} afterClose={() => setOpen(null)} onCancel={() => setOpen(false)} centered destroyOnClose
                 wrapClassName="book-dialog" title="图书详情" width={650}
                 footer={<div className="detail-actions">{children}</div>}>
                 <div className="detail-body">
@@ -49,7 +49,7 @@ export default function BookDetail({ book, children }) {
                     </div>
                     <BookSummary text={book.intro} />
                 </div>
-            </Modal>
+            </Modal>}
         </>
     );
 }
