@@ -134,7 +134,14 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/books/semantic-search?q=$q&top_k=3"
 
 试着依次提问「推荐几本小说」「第二本讲了什么」「它还有库存吗」「对比前两本」「换一批」。书单编号按最近一次推荐的顺序解析。查库存会重新读取正式书目，历史卡片展示回答当时的数据。换一批会排除近期来源，剩余匹配不足时可能返回空书单。
 
-「停止生成」保留页面上的部分文字，可重试。「重新生成」仅替换最后一轮，失败时保留原回答。刷新后重新进入智能问答可恢复当前会话。「新对话」解除当前页与旧会话的关联，旧会话自动过期。「清空历史」还会请求服务器立即删除当前会话。
+「停止生成」保留页面上的部分文字，可重试。「重新生成」仅替换最后一轮，失败时保留原回答。刷新后重新进入智能问答可恢复当前会话。选择「新对话」会先清空当前视图，首次完整回答后再建档。
+
+### 账号历史与访客会话
+
+- **登录用户**可在「对话记录」中查看今天、昨天和更早的对话。窄屏上点击「对话记录」打开抽屉。首次提问自动生成标题，不额外调用模型。重新登录后选择原会话，即可继续追问。
+- **查看历史**可用「加载更多对话」分页查看会话，打开对话后用「查看更早的问答」向前翻页。历史卡片保存当时的书目和库存快照，追问时重新查库。打开历史不会将整段聊天记录传给模型。
+- **管理历史**可从每条对话右侧的菜单重命名或删除。「清空全部历史」包括尚未加载的会话。确认删除后会一并删除相关问答，无法撤销。退出登录会清除浏览器中的当前会话指针，保留数据库历史。
+- **访客**使用临时会话，默认保留最近 5 轮，闲置 30 分钟后失效。访客记录不会自动导入登录账号。访客可用「清空历史」立即删除当前会话。
 
 - **查馆藏。** 输入「《三体Ⅱ》还有库存吗？」或 ISBN。明确的书目查询直接读取 MySQL 正式书目，不调用生成模型。区分零库存与库存未知，书名建议使用书名号。
 - **找推荐。** 输入「推荐几本日本悬疑推理小说」。先完成上面的本地语义检索配置和索引构建。问答复用同一份模型缓存和索引，优先采用与问题中明确分类相符的候选书。
@@ -157,7 +164,7 @@ RAG_TOP_K=5
 RAG_MIN_SCORE=0.45
 RAG_ENABLED=true
 
-# 流式输出和临时会话，时间单位为秒
+# 流式输出与临时会话，超时单位为秒
 LLM_STREAM_ENABLED=true
 LLM_STREAM_TIMEOUT=60
 CHAT_ENABLED=true
@@ -167,6 +174,13 @@ CHAT_MAX_SESSIONS=100
 CHAT_MAX_CONTEXT_CHARS=6000
 SSE_HEARTBEAT_INTERVAL=15
 JWT_SECRET_KEY=
+
+# 登录用户的 MySQL 历史，保留期限单位为天
+CHAT_PERSISTENCE_ENABLED=true
+CHAT_HISTORY_PAGE_SIZE=20
+CHAT_MAX_CONVERSATIONS_PER_USER=100
+CHAT_TITLE_MAX_LENGTH=50
+CHAT_HISTORY_RETENTION_DAYS=90
 ```
 
 默认使用 [DeepSeek 的 Chat Completions 接口](https://api-docs.deepseek.com/zh-cn/) 和 [JSON 输出](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。接入其他兼容服务时将 `LLM_PROVIDER` 改为 `openai-compatible`，同时替换地址、模型名和密钥。地址填到 API 根路径（如 `https://example.org/v1`），后端自动追加 `/chat/completions`。远程地址使用 HTTPS。超时设置单位为秒。
@@ -175,25 +189,47 @@ JWT_SECRET_KEY=
 
 首次配置时用 `python -c "import secrets; print(secrets.token_urlsafe(48))"` 生成独立的 `JWT_SECRET_KEY`，仅保存在本地。已有随机密钥时保留原值。留空时每次启动随机生成，重启或更换密钥后需要重新登录。
 
-### SSE 与多轮对话
+### 从第八阶段升级
 
-在 `backend` 目录用 PowerShell 启动。已有环境升级时先安装更新的模型客户端依赖。
+在 `backend` 目录运行以下 PowerShell 命令。使用现有 MySQL 连接和 JWT 密钥，补齐上述环境变量。升级后旧令牌缺少账号编号和角色，请退出并重新登录一次。原先仅在内存中的临时历史无法迁移。
 
 ```powershell
 .\lmsenv\Scripts\Activate.ps1
 python -m pip install -r requirements-llm.txt
+python -m flask --app libraryms init-chat-db
 python -m uvicorn main:app --host 127.0.0.1 --port 5000 --workers 1
 ```
 
-会话只存在单个 Uvicorn 进程的内存里。默认保存最近 5 轮完整问答，闲置 30 分钟后失效，最多保存 100 个会话。访问时清理过期会话，满载时优先移除最久未使用的空闲会话。重启或开发热重载会丢失历史。多进程部署需要先实现共享存储和并发控制。
+`init-chat-db` 可重复执行，仅创建缺失的 `chat_conversation` 和 `chat_message`。无需重新导入预置数据、重建向量索引或删除旧表。已有同名表时该命令不修改表结构。
+
+**默认存储策略**
+
+| 配置 | 用途 |
+| --- | --- |
+| `CHAT_PERSISTENCE_ENABLED` | 开启后按签名令牌中的角色与账号编号隔离。关闭时新问答仅存于内存，数据库中已有历史保留，账号管理接口返回 `503 history_disabled` |
+| `CHAT_HISTORY_PAGE_SIZE` | 会话与消息的默认每页条数，默认 20，允许 1 至 100 |
+| `CHAT_MAX_CONVERSATIONS_PER_USER` | 每个账号最多 100 个有效会话。达上限时保留原历史，需先删除不需要的对话 |
+| `CHAT_TITLE_MAX_LENGTH` | 自动标题和手动标题的长度上限，默认 50 个字符 |
+| `CHAT_HISTORY_RETENTION_DAYS` | 按最后一次成功写入或重命名时间计算，默认 90 天。读取不延长保留期 |
+| `CHAT_MAX_ROUNDS` | 账号问答最多读取最近 5 轮作为检索上下文。完整历史独立分页。临时会话只保留该轮数 |
+
+过期历史对接口不可见，访问账号列表时清理该账号的过期记录。管理员可在 `backend` 环境运行 `python -m flask --app libraryms prune-chat-history` 清理所有账号的过期记录。此命令会实际删除过期数据，部署时可按需安排定期执行。
+
+重启后账号记录仍在 MySQL 中，访客历史会丢失。访客会话、并发占用和限流仍在进程内维护，建议保持一个 Uvicorn 工作进程。单进程默认最多 100 个临时会话，满载时优先移除最久未使用的空闲会话。
+
+### SSE 与多轮对话
 
 | 方法和地址 | 用途 |
 | --- | --- |
-| `POST /api/books/ask/stream` | 请求体包含 `question` 和可选的 `top_k`。首次省略 `conversation_id`，追问携带该值。重新生成时另传最后一轮的 `regenerate_id`，值取该轮的 `request_id`，问题保持不变 |
-| `GET /api/books/conversations/{conversation_id}` | 读取当前身份的完整问答，返回 `conversation_id` 和按时间排序的 `turns` |
+| `POST /api/books/ask/stream` | 请求体包含 `question` 和可选的 `top_k`。首次省略 `conversation_id`，追问携带该值。账号会话建议传最新 `conversation_version`。重新生成时另传最后一轮的 `regenerate_id`，值取该轮的 `request_id`，问题保持不变 |
+| `GET /api/books/conversations?page=1&page_size=20` | 登录后按更新时间倒序列出 `items`，通过 `has_more` 判断是否继续分页 |
+| `POST /api/books/conversations` | 登录后可显式创建空会话，省略请求体或传 `{"title":"科幻入门"}`，成功返回 201 |
+| `GET /api/books/conversations/{conversation_id}` | 返回按时间正序排列的 `turns`。账号会话默认取最新一页，用 `limit` 控制条数，将上次响应的 `next_before` 作为 `before` 获取更早记录，直到值为空 |
+| `PATCH /api/books/conversations/{conversation_id}` | 传 `{"title":"新的标题"}` 修改自己账号的会话标题 |
 | `DELETE /api/books/conversations/{conversation_id}` | 删除会话，成功返回 204 |
+| `DELETE /api/books/conversations` | 删除当前账号全部会话及问答，成功返回 204 |
 
-登录用户通过 `Authorization: Bearer <access_token>` 访问，会话绑定本次登录。访客首次提问不带凭证，随后在请求头 `X-Guest-Token` 中传回首次 `start` 返回的 `guest_token`。不要把凭证放入 URL、日志或截图。浏览器仅将当前会话编号和访客凭证存到 `sessionStorage`。
+登录用户通过 `Authorization: Bearer <access_token>` 访问。访客首次提问不带凭证，随后在请求头 `X-Guest-Token` 中传回首次 `start` 返回的 `guest_token`。不要把凭证放入 URL、日志或截图。浏览器仅将当前会话编号和访客凭证存到 `sessionStorage`。
 
 浏览器用 `fetch` 发起 POST 并增量读取 `text/event-stream`。事件之间以空行分隔，`data` 是 JSON。反向代理需关闭响应缓冲，并将读取超时设为大于心跳间隔。
 
@@ -203,7 +239,7 @@ python -m uvicorn main:app --host 127.0.0.1 --port 5000 --workers 1
 | `status`、`fallback` | 展示 `text` 进度或本地检索提示 |
 | `sources` | 用 `books` 替换本轮来源列表 |
 | `delta` | 追加 `text`。每条推荐通过候选编号和原文摘录校验后立即发出。直接查库或本地降级通常只发一条 |
-| `done` | 本轮已保存，包含 `request_id`、`fallback` |
+| `done` | 本轮已保存，包含 `request_id`、`fallback`。持久化会话在数据库提交成功后额外返回 `conversation`，包括编号、标题、更新时间和最新 `version` |
 | `error` | 展示 `message`，本轮未保存。已有部分答案时不拼接另一份本地书单 |
 | `: ping` | 等待时默认每 15 秒发送注释心跳，忽略即可 |
 
@@ -244,7 +280,7 @@ python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-前端测试在已安装依赖的 `my-app` 目录执行 `npm test -- --watchAll=false --runInBand`。
+持久化测试还会创建临时 SQLite 文件，关闭数据库连接并重新登录，验证旧快照和实时库存。前端测试在已安装依赖的 `my-app` 目录执行 `npm test -- --watchAll=false --runInBand`。
 
 ## 功能展示
 
