@@ -6,6 +6,7 @@ import os
 from flask_jwt_extended import create_access_token
 
 from libraryms import db
+from libraryms.account_security import authenticate
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
 import random
@@ -119,41 +120,36 @@ def login(data, subject, guard):
     if not guard.consume(subject, data.get("captchaToken")):
         return jsonify(msg="请重新完成安全验证"), 403
     model = adminusr if isadmin else normalusr
-    account = model.query.filter_by(username=username).first()
-    password = data.get("password")
-    if not account or not isinstance(password, str) or not password or account.password != password:
+    account = model.query.filter_by(username=username).with_for_update().first()
+    state = authenticate(account, data.get("password"))
+    if not state:
         remaining = guard.failed(request.remote_addr, subject)
         return jsonify(msg="用户名、密码或登录身份错误", remaining=remaining), 401
     guard.succeeded(request.remote_addr, subject)
     access_token = create_access_token(identity=account.username, additional_claims={
         "account_role": "admin" if isadmin else "reader",
         "account_id": account.aid if isadmin else account.nid,
+        "account_version": state.version,
     })
-    return jsonify(access_token=access_token)
+    return jsonify(access_token=access_token, username=account.username)
 
 @app.route("/register", methods=["POST"])
 @cross_origin()
 def register():
-    sth = request.json
-    # print(sth)
-    username = sth['nickname']
-    password = sth['password']
-    gender = sth['gender']
-    phone = sth['phone']
-#     判断用户名是否重合，普通用户能注册，所以检查普通用户表
-    res1 = normalusr.query.filter(normalusr.username == username).first()
-    if res1:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(msg="请求格式错误"), 400
+    fields = [data.get(key) for key in ("nickname", "password", "gender", "phone")]
+    if not all(isinstance(value, str) and value.strip() and len(value) <= 30 for value in fields):
+        return jsonify(msg="请检查注册信息"), 400
+    username, password, gender, phone = fields
+    username = username.strip()
+    if any(model.query.filter_by(username=username).first() for model in (normalusr, adminusr, usrinfo)):
         return jsonify({"msg": "用户名重复！"}), 401
-    else:
-        # 普通表写入信息
-        m1 = normalusr(username=username, password=password)
-        db.session.add(m1)
-        db.session.commit()
-        # 信息表填入信息
-        m2 = usrinfo(username=username,tel=phone,sex=gender)
-        db.session.add(m2)
-        db.session.commit()
-        return jsonify({"msg": "注册成功！","ok":"true"}), 200
+    db.session.add_all([normalusr(username=username, password=password),
+                        usrinfo(username=username, tel=phone.strip(), sex=gender)])
+    db.session.commit()
+    return jsonify(msg="注册成功！", ok="true")
 # --------------------------------------------------
 
 # 个人信息页路由------------------------------------------------

@@ -76,7 +76,7 @@ export default function LoginForm() {
             if (!data?.access_token) throw new Error('登录响应缺少令牌');
             saveChat(null);
             localStorage.setItem('loggedToken', data.access_token);
-            localStorage.setItem('loggedUser', values.username);
+            localStorage.setItem('loggedUser', data.username || values.username);
             if (values.isAdmin) localStorage.setItem('admin', 'true');
             else localStorage.removeItem('admin');
             navigate('/home/bookList', { replace: true });
