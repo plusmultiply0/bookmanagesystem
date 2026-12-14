@@ -2,7 +2,7 @@ import { CheckCircleOutlined, LockOutlined, ReadOutlined, SafetyCertificateOutli
 import { Alert, Button, Form, Input, Radio } from 'antd';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { baseURL } from './api/books';
 import { saveChat } from './api/chat';
 import LoginPuzzle from './components/LoginPuzzle';
@@ -14,6 +14,8 @@ function remainingSeconds() {
 
 export default function LoginForm() {
     const navigate = useNavigate();
+    const { state } = useLocation();
+    const registeredName = state?.registeredName;
     const request = useRef(null);
     const failures = useRef(0);
     const [verified, setVerified] = useState(false);
@@ -94,7 +96,7 @@ export default function LoginForm() {
             className="loginform"
             layout="vertical"
             requiredMark={false}
-            initialValues={{ isAdmin: false }}
+            initialValues={{ isAdmin: false, username: registeredName }}
             disabled={pending}
             onFinish={onFinish}
         >
@@ -117,7 +119,7 @@ export default function LoginForm() {
                 label="密码"
                 rules={[{ required: true, message: '请输入密码' }]}
             >
-                <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" autoComplete="current-password" />
+                <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" autoFocus={Boolean(registeredName)} autoComplete="current-password" />
             </Form.Item>
             {!locked && (
                 <div className="login-verification">

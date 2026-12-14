@@ -1,5 +1,5 @@
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Form, Input, Modal, Result, Select } from 'antd';
+import { CheckCircleFilled, LockOutlined, UserOutlined } from '@ant-design/icons';
+import { Alert, Button, Checkbox, Form, Input, Modal, Select } from 'antd';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +34,7 @@ export default function RegisterForm() {
     const [form] = Form.useForm();
     const password = Form.useWatch('password', form);
     const [pending, setPending] = useState(false);
-    const [registered, setRegistered] = useState(false);
+    const [registered, setRegistered] = useState('');
     const [showTerms, setShowTerms] = useState(false);
     const [error, setError] = useState('');
     const request = useRef(null);
@@ -53,7 +53,7 @@ export default function RegisterForm() {
             }, { signal, timeout: 15000 });
             if (signal.aborted) return;
             if (data?.ok !== 'true' && data?.ok !== true) throw new Error('注册未完成');
-            setRegistered(true);
+            setRegistered(nickname.trim());
         } catch (exception) {
             if (signal.aborted) return;
             if (exception.response?.status === 401) {
@@ -69,7 +69,17 @@ export default function RegisterForm() {
     }
 
     if (registered) {
-        return <Result status="success" title="注册成功" extra={<Link to="/login">前往登录</Link>} />;
+        return (
+            <section className="register-success" aria-labelledby="created-title">
+                <CheckCircleFilled aria-hidden="true" />
+                <h1 className="auth-title" id="created-title">注册成功</h1>
+                <p role="status">读者账号 <strong>{registered}</strong> 已创建。<br />现在可以登录借阅和收藏图书了。</p>
+                <Link className="register-next" to="/login" state={{ registeredName: registered }} replace>
+                    前往登录
+                </Link>
+                <p className="auth-alternate"><Link to="/preview/books">先浏览馆藏</Link></p>
+            </section>
+        );
     }
 
     return (

@@ -53,3 +53,36 @@
 }
 
 .register-agreement button:hover { text-decoration: underline; }
+
+.register-success {
+    text-align: center;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.register-success > .anticon {
+    color: var(--green);
+    font-size: 50px;
+    margin-bottom: 20px;
+}
+
+.register-success .auth-title { margin-bottom: 14px; }
+
+.register-success strong { color: var(--ink); }
+
+.register-success .register-next {
+    display: block;
+    margin-top: 28px;
+    color: white;
+    background: var(--green);
+    font-weight: 600;
+    line-height: 48px;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.auth-card .register-next:hover {
+    background: #103e31;
+    color: white;
+    text-decoration: none;
+}
