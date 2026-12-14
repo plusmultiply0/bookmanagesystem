@@ -49,7 +49,7 @@ export default function ReadingStats({ username }) {
                 to="collectList" source={saved} />
             <Metric icon={<HistoryOutlined />} label="累计借阅" value={history.items?.length} unit="次"
                 to="borrowHistory" source={history} />
-            <Metric icon={<ClockCircleOutlined />} label="即将到期" note="含今天至三天后" value={totals?.due}
+            <Metric icon={<ClockCircleOutlined />} label="即将到期" note="3 天内" value={totals?.due}
                 unit="本" to="borrowList" source={loans} />
         </section>
     );

@@ -33,4 +33,4 @@
 .study-empty { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.8; }
 .study-mottos .study-link { min-height: 30px; }
 .study-mottos .study-link:disabled { opacity: .6; }
-.study-mottos .clear-mottos { margin: 12px 0 -7px auto; font-size: 13px; color: #895549; }
+.study-mottos button.clear-mottos { margin: 12px 0 -7px auto; font-size: 13px; color: #895549; }

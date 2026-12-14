@@ -4,7 +4,7 @@
 @media (max-width: 1150px) {
     .study-stats .study-metric { padding-left: 20px; gap: 12px; }
     .metric-icon { height: 44px; width: 44px; font-size: 21px; }
-    .metric-copy small { display: block; font-size: 11px; margin: 0; }
+    .metric-copy small { font-size: 11px; margin-left: 4px; }
     .study-columns { gap: 18px; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
     .study-panel { padding: 20px 22px; }
     .study-details > div { grid-template-columns: 74px minmax(0, 1fr); }
@@ -12,7 +12,7 @@
     .study-avatar { width: 86px; font-size: 38px; }
 }
 @media (max-width: 940px) {
-    .study-person { min-height: 202px; width: 59%; gap: 20px; padding-block: 25px; }
+    .study-person { min-height: 202px; width: 55%; gap: 20px; padding-block: 25px; }
     .study-avatar { width: 72px; font-size: 32px; }
     .study-actions { gap: 8px; }
     .study-actions .preview-action { font-size: 14px; padding-inline: 12px; }
@@ -29,7 +29,7 @@
     .study-stack { gap: 16px; }
 }
 @media (max-width: 760px) {
-    .study-person { width: 74%; min-height: 185px; padding-block: 24px; }
+    .study-person { width: 62%; min-height: 185px; padding-block: 24px; }
     .study-identity p { font-size: 14px; margin-bottom: 12px; }
     .study-banner::before { width: 52%; background-position: 60% 50%; }
     .study-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; margin-block: 16px; }
@@ -49,9 +49,9 @@
     }
     .study-banner::before {
         width: 62%;
-        height: 105px;
+        height: 89px;
         background-position: 68% 63%;
-        mask-image: linear-gradient(to right, transparent 6%, black 70%),
+        mask-image: linear-gradient(to right, transparent 15%, black 74%),
             linear-gradient(to top, transparent, black 25%);
         mask-composite: intersect;
     }
@@ -69,6 +69,7 @@
     .study-stats .study-metric { font-size: 13px; }
     .metric-icon { width: 36px; height: 36px; font-size: 18px; }
     .metric-copy { gap: 1px; }
+    .metric-copy small { margin-left: 4px; }
     .metric-copy strong { font-size: 23px; }
     .study-panel { padding: 17px; }
     .study-panel > header { margin-bottom: 15px; }
@@ -80,10 +81,11 @@
 }
 @media (max-width: 370px) {
     .study-stats .study-metric { padding-left: 10px; gap: 8px; }
+    .metric-copy small { font-size: 10px; margin-left: 2px; }
     .study-person { grid-template-columns: 50px minmax(0, 1fr); gap: 12px; }
     .study-avatar { width: 46px; }
     .study-identity h1 { font-size: 21px; width: 71%; }
-    .study-banner::before { height: 88px; }
+    .study-banner::before { height: 76px; }
     .study-panel { padding: 15px; }
     .study-panel h2 { font-size: 18px; }
     .study-shortcuts a { padding-left: 10px; }
