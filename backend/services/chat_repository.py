@@ -105,6 +105,13 @@ class ChatRepository:
             return ConversationList(items=[_summary(row) for row in rows[:limit]], page=page,
                                     has_more=len(rows) > limit, title_max_length=self.config.chat_title_max_length)
 
+    def history_version(self, owner, key):
+        with self._session():
+            version = self._active(owner).filter_by(id=key).with_entities(Conversation.version).scalar()
+            if version is None:
+                raise ConversationError(404, "会话不存在或已过期")
+            return version
+
     def history(self, owner, key, limit, before=None):
         with self._session():
             row = self._get(owner, key)

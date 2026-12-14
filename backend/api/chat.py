@@ -188,7 +188,7 @@ def rename_chat(conversation_id: str, payload: ConversationTitle, request: Reque
     owner, _ = _identity(request)
     response.headers["Cache-Control"] = "no-store"
     with _history_errors():
-        return get_store().managed(owner).rename(owner, conversation_id, payload.title)
+        return get_store().rename(owner, conversation_id, payload.title)
 
 
 @router.delete("/conversations", status_code=204, summary="清空当前账号的全部历史")

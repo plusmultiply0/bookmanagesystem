@@ -8,6 +8,7 @@ from schemas.conversation import ChatRequest, History
 from services.conversation_service import Account, ConversationError, ConversationStore
 from services.rag_config import ChatConfig
 from services.redis_guests import RedisGuests
+from services.history_cache import HistoryCache
 
 
 class ChatService:
@@ -20,6 +21,7 @@ class ChatService:
             from services.chat_repository import ChatRepository
             repository = ChatRepository(config)
         self.repository = repository
+        self.cache = HistoryCache(self.backend, repository, config) if self.backend else None
         self._busy = set()
         self._lock = Lock()
 
@@ -41,19 +43,33 @@ class ChatService:
     def history(self, owner, key, limit=None, before=None):
         if not self.persistent(owner):
             return self._temporary(owner, key).history(owner, key)
-        return self.repository.history(owner, key, limit or self.config.chat_history_page_size, before)
+        size = limit or self.config.chat_history_page_size
+        if self.cache:
+            return self.cache.read(owner, key, size, before)
+        return self.repository.history(owner, key, size, before)
+
+    def rename(self, owner, key, title):
+        result = self.managed(owner).rename(owner, key, title)
+        if self.cache:
+            self.cache.invalidate(owner, key)
+        return result
 
     def delete(self, owner, key):
         if not self.persistent(owner):
             return self._temporary(owner, key).delete(owner, key)
-        return self.repository.delete(owner, key)
+        self.repository.delete(owner, key)
+        if self.cache:
+            self.cache.invalidate(owner, key)
 
     def clear(self, owner):
         repo = self.managed(owner)
         with self._lock:
             if any(user == owner for user, _ in self._busy):
                 raise ConversationError(409, "请等待生成结束后再清空历史")
-        return repo.clear(owner)
+        count = repo.clear(owner)
+        if self.cache:
+            self.cache.invalidate(owner)
+        return count
 
     @contextmanager
     def reserve(self, owner, request: ChatRequest):
@@ -71,7 +87,7 @@ class ChatService:
         try:
             if request.conversation_id:
                 limit = self.config.chat_max_rounds + int(bool(request.regenerate_id))
-                page = self.repository.history(owner, key, limit)
+                page = self.history(owner, key, limit)
                 version, turns = page.version, page.turns
             else:
                 # 第一轮成功后再创建会话，失败和取消不会留下空记录。
@@ -86,7 +102,10 @@ class ChatService:
                 turns = turns[:-1]
 
             def save(turn):
-                return self.repository.save(owner, key, version, turn, request.regenerate_id)
+                result = self.repository.save(owner, key, version, turn, request.regenerate_id)
+                if self.cache:
+                    self.cache.invalidate(owner, key)
+                return result
 
             yield History(conversation_id=key, turns=turns), save
         finally:

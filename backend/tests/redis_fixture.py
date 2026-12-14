@@ -11,6 +11,7 @@ class LiveRedis(TestCase):
     def setUp(self):
         if os.getenv("RUN_REDIS_TESTS") != "1":
             self.skipTest("需要 RUN_REDIS_TESTS=1 和本地 Redis")
+        super().setUp()
         self.prefix = "bookms-test:" + uuid4().hex
         config = RedisConfig(redis_enabled=True, redis_key_prefix=self.prefix,
                              redis_port=int(os.getenv("REDIS_TEST_PORT", "6379")),
