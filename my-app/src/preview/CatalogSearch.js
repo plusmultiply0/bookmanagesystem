@@ -16,11 +16,12 @@ function recentTerms(key) {
     }
 }
 
-function Query({ search }) {
+function Query({ search, username }) {
     const { mode, field, keyword, handleSearch, handleFieldChange, handleChange,
         handleCompositionStart, handleCompositionEnd } = search;
     const exact = mode === 'keyword';
-    const historyKey = 'catalog.recent.' + (exact ? field : mode);
+    const prefix = username ? 'catalog.reader.' + encodeURIComponent(username) + '.' : 'catalog.recent.';
+    const historyKey = prefix + (exact ? field : mode);
     const [history, setHistory] = useState(() => recentTerms(historyKey));
     const examples = exact && field !== 'name' ? [] : suggestions[mode];
     const placeholder = exact ? '输入' + fields[field] + '关键词'
@@ -68,7 +69,7 @@ function Query({ search }) {
     );
 }
 
-export default function CatalogSearch({ search }) {
+export default function CatalogSearch({ search, username }) {
     return (
         <div className="catalog-search">
             <div className="library-modes" role="radiogroup" aria-label="搜索模式">
@@ -81,7 +82,7 @@ export default function CatalogSearch({ search }) {
                     </label>
                 ))}
             </div>
-            {search.mode !== 'qa' && <Query key={search.mode + search.field} search={search} />}
+            {search.mode !== 'qa' && <Query key={search.mode + search.field} search={search} username={username} />}
         </div>
     );
 }

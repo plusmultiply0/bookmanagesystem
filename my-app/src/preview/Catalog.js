@@ -7,20 +7,20 @@ import BookQA from '../components/BookQA';
 import { BookCover } from './BookItem';
 import './GuestQA.css';
 
-export default function Catalog({ renderActions }) {
+export default function Catalog({ renderActions, username }) {
     const [params] = useSearchParams();
     const keyword = (params.get('q') || '').trim();
     const requested = params.get('mode');
     const mode = ['semantic', 'hybrid'].includes(requested) ? requested : 'keyword';
-    return <SearchPage renderActions={renderActions} key={params.toString()} initialSearch={{ keyword, mode }} />;
+    return <SearchPage username={username} renderActions={renderActions} key={params.toString()} initialSearch={{ keyword, mode }} />;
 }
 
-function SearchPage({ initialSearch, renderActions }) {
+function SearchPage({ initialSearch, renderActions, username }) {
     const search = useBookSearch(initialSearch);
     return (
         <>
             <PreviewHero>
-                <CatalogSearch search={search} />
+                <CatalogSearch search={search} username={username} />
             </PreviewHero>
             <div className="library-width preview-content">
                 {search.mode === 'qa'
