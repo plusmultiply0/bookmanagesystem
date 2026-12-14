@@ -1,144 +1,92 @@
-import { LockOutlined, UserOutlined, ReadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Button, Form, Input, Radio, Statistic, message } from 'antd';
+import { CheckCircleOutlined, LockOutlined, ReadOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input, Radio } from 'antd';
 import axios from 'axios';
-import { useState, useRef, useEffect } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { baseURL } from './api/books';
 import { saveChat } from './api/chat';
-import SliderCaptcha from 'rc-slider-captcha';
-import createPuzzle from 'create-puzzle';
-import DemoImage from './images/captcha2.jpg';
+import LoginPuzzle from './components/LoginPuzzle';
 
-const { Countdown } = Statistic;
+function remainingSeconds() {
+    const until = Number(localStorage.getItem('lockoutTime'));
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000)) || 0;
+}
 
 export default function LoginForm() {
+    const navigate = useNavigate();
+    const request = useRef(null);
+    const failures = useRef(0);
+    const [verified, setVerified] = useState(false);
     const [pending, setPending] = useState(false);
-    const [isAlertShow, setAlertShow] = useState(false)
-    const [islogged,setlogged] = useState(false)
+    const [error, setError] = useState('');
+    const [seconds, setSeconds] = useState(remainingSeconds);
+    const locked = seconds > 0;
 
-    const [visible, setVisible] = useState(false);
-    const [duration, setDuration] = useState(0);
-    const [result,setResult] = useState(false);
-    const [captchaAlert,setCaptchaAlert] = useState(false);
-
-    const isLock = window.localStorage.getItem('lockoutTime')
-    // console.log(isLock - Date.now())
-
-    const [failattempt,setFailAttempt]=useState(0);
-    const [locked, setLocked] = useState(isLock?true:false);
-    const [remainingTime, setRemainingTime] = useState(isLock - Date.now())
-    const [lockTime, setLockTime] = useState(parseInt(isLock));
-    // console.log(lockTime)
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const actionRef = useRef();
-
-
-    const onFinish = async (values) => {
-
-        try{
-
-            if (!result){
-                setCaptchaAlert(true);
-                setTimeout(() => { setCaptchaAlert(false) }, 2000)
-                return;
-            }
-
-            if(failattempt>1){
-
-                if (actionRef.current) {
-                    actionRef.current.refresh();
-                    setVisible(false);
-                    setResult(false)
-                }
-
-                const time = 31 * 1000
-                messageApi.open({
-                    type: 'error',
-                    content: `您已被锁定，请在${time/1000-1}秒后重试！`,
-                });
-
-                setLocked(true)
-
-                const lockoutTime = Date.now() + time; // 锁定5分钟
-                localStorage.setItem('lockoutTime', lockoutTime);
-                setLockTime(lockoutTime)
-
-                setRemainingTime(time)
-                return;
-            }
-
-            setPending(true);
-            const { data: res1 } = await axios.post(baseURL + '/login', values, { timeout: 15000 });
-
-
-            setlogged(true)
-            saveChat(null)
-            window.localStorage.setItem('loggedToken', res1.access_token)
-            window.localStorage.setItem('loggedUser',values.username)
-            if (values.isAdmin){
-                window.localStorage.setItem('admin', true)
-            }else{
-                window.localStorage.removeItem('admin')
-            }
-        } catch (exception){
-
-
-            setAlertShow(true)
-
-            if (actionRef.current) {
-                actionRef.current.refresh();
-                setVisible(false);
-                setResult(false)
-            }
-
-            const trytime = failattempt + 1
-
-            messageApi.open({
-                type: 'warning',
-                content: `登录错误！累计3次，账号会被锁定，已累计${trytime}次！`,
-            });
-
-            setFailAttempt(trytime)
-
-
-            setTimeout(()=>{setAlertShow(false)},3000)
-        } finally {
-            setPending(false);
-        }
-    };
-
-    const offsetXRef = useRef(0);
-
-    const waitTime = ()=>{
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                resolve();
-            }, 1000);
-        });
-    }
+    useEffect(() => () => request.current?.abort(), []);
 
     useEffect(() => {
-        const interval = setInterval(() => {
-
-            const newtime = remainingTime - 1000
-            const locktimeto = window.localStorage.getItem('lockoutTime')
-
-            if (locktimeto && newtime <=0) {
-                setLocked(false);
-                setFailAttempt(0);
+        function syncLock() {
+            const left = remainingSeconds();
+            setSeconds(left);
+            if (left) {
+                failures.current = 0;
+                setVerified(false);
+                setError('');
+            } else {
                 localStorage.removeItem('lockoutTime');
-                setRemainingTime(0)
-            } else if (locktimeto && newtime>0){
-                setRemainingTime(newtime)
-
             }
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [remainingTime]);
+        }
+        function handleStorage(event) {
+            if (event.key === 'lockoutTime') syncLock();
+        }
+        syncLock();
+        window.addEventListener('storage', handleStorage);
+        const timer = locked && window.setInterval(syncLock, 1000);
+        return () => {
+            if (timer) window.clearInterval(timer);
+            window.removeEventListener('storage', handleStorage);
+        };
+    }, [locked]);
 
-
-    if (islogged) return <Navigate to="/home/bookList" replace />;
+    async function onFinish(values) {
+        if (request.current || locked || remainingSeconds()) return;
+        if (!verified) {
+            setError('请先完成滑块验证');
+            return;
+        }
+        request.current = new AbortController();
+        const { signal } = request.current;
+        setPending(true);
+        setError('');
+        try {
+            const { data } = await axios.post(baseURL + '/login', values, { timeout: 15000, signal });
+            if (signal.aborted) return;
+            if (!data?.access_token) throw new Error('登录响应缺少令牌');
+            saveChat(null);
+            localStorage.setItem('loggedToken', data.access_token);
+            localStorage.setItem('loggedUser', values.username);
+            if (values.isAdmin) localStorage.setItem('admin', 'true');
+            else localStorage.removeItem('admin');
+            navigate('/home/bookList', { replace: true });
+        } catch (exception) {
+            if (signal.aborted) return;
+            if (exception.response?.status !== 401) {
+                setError('登录服务暂时不可用，请稍后重试');
+                return;
+            }
+            setVerified(false);
+            failures.current += 1;
+            if (failures.current >= 3) {
+                localStorage.setItem('lockoutTime', String(Date.now() + 30000));
+                setSeconds(30);
+            } else {
+                setError(`用户名或密码错误，请核对登录身份。还可尝试 ${3 - failures.current} 次`);
+            }
+        } finally {
+            request.current = null;
+            if (!signal.aborted) setPending(false);
+        }
+    }
 
     return (
         <Form
@@ -171,51 +119,18 @@ export default function LoginForm() {
             >
                 <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" autoComplete="current-password" />
             </Form.Item>
-            <Form.Item>
-                <SliderCaptcha
-                    request={() =>
-                        createPuzzle(DemoImage).then(async (res) => {
-                            offsetXRef.current = res.x;
-                            await waitTime();
-                            return {
-                                bgUrl: res.bgUrl,
-                                puzzleUrl: res.puzzleUrl
-                            };
-                        })
-                    }
-                    onVerify={async (data) => {
-                        await waitTime();
-                        // console.log(data);
-                        if (data.x >= offsetXRef.current - 5 && data.x < offsetXRef.current + 5) {
-                            setDuration(data.duration);
-                            setVisible(true);
-                            await waitTime();
-                            setResult(true);
-                            offsetXRef.current = 0
-                            return Promise.resolve();
-                        }
-                        return Promise.reject();
-                    }}
-                    bgSize={{
-                        width: 250,
-                        height: 110
-                    }}
-                    mode="float"
-                    limitErrorCount={3}
-                    jigsawContent={
-                        visible && (
-                            <div className={"successTip"}>
-                                {Number((duration / 1000).toFixed(2))}秒内完成，打败了98%用户
-                            </div>
-                        )
-                    }
-                    actionRef={actionRef}
-                />
-            </Form.Item>
-            {contextHolder}
-            {isAlertShow && <Alert type="error" message="用户名或密码错误" showIcon />}
-            {captchaAlert && <Alert type="error" message="请先完成滑块验证" showIcon />}
-            {locked && <Countdown title="锁定倒计时" value={lockTime} />}
+            {!locked && (
+                <div className="login-verification">
+                    {verified ? (
+                        <span className="login-verified" role="status"><CheckCircleOutlined /> 验证通过</span>
+                    ) : (
+                        <LoginPuzzle onVerified={() => { setVerified(true); setError(''); }} />
+                    )}
+                </div>
+            )}
+            {locked ? (
+                <Alert type="warning" showIcon message={`连续 3 次登录失败，请在 ${seconds} 秒后重试`} />
+            ) : error && <Alert type="error" message={error} showIcon />}
             <Button className="auth-submit" block type="primary" htmlType="submit" disabled={locked} loading={pending}>
                 登录
             </Button>

@@ -1,0 +1,44 @@
+.login-verification {
+    margin: 2px 0 22px;
+    --rcsc-primary: var(--green);
+    --rcsc-primary-light: #dcece3;
+    --rcsc-success: var(--green);
+    --rcsc-bg-color: #f4f6f0;
+    --rcsc-border-color: #d8e0d5;
+    --rcsc-text-color: #50665b;
+}
+
+.login-puzzle .rc-slider-captcha-control {
+    border-radius: 8px;
+}
+
+.login-puzzle .rc-slider-captcha-button {
+    border-radius: 7px;
+    box-shadow: 0 1px 5px #183a3029;
+}
+
+.login-puzzle .rc-slider-captcha-button:not(:hover, :active, .rc-slider-captcha-button-active) {
+    color: var(--green);
+}
+
+.login-verified,
+.login-puzzle button {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 42px;
+    color: var(--green);
+    background: #e9f3e9;
+    border: 1px solid #cddfce;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.login-puzzle button {
+    cursor: pointer;
+    color: #a33d25;
+    border-color: #f2cec3;
+    background: #fffbf7;
+}
