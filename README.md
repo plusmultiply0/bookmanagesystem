@@ -414,9 +414,18 @@ python -m unittest discover -s tests -v
 
 ![](screenshot/borrowhistory.png)
 
-个人信息页
+#### 个人中心
 
-![](screenshot/self.png)
+登录后从右上角账号菜单进入「个人中心」`/home/self`。阅读概览中的数字可以直接打开对应列表。「当前在借」统计借阅列表里的在借册数，「累计借阅」按借阅历史记录计次。「即将到期」包含今天至三天后应还的图书，不含已逾期的图书。
+
+![个人中心的阅读概览、资料和座右铭](screenshot/self.png)
+
+- 「编辑资料」可修改电话号码和个人简介。电话号码默认隐藏，点击眼睛图标即可查看。简介最多 120 字，允许清空。
+- 「账号安全」可修改密码。两次输入需一致，服务端确认后显示成功提示。
+- 「添加座右铭」可保存不超过 100 字的寄语。「全部删除」需再次确认，会清空当前账号的所有座右铭。
+- 阅读偏好根据借阅历史和收藏类别展示，点击「查看个性推荐」可进入推荐页面。
+
+[手机端个人中心](screenshot/profile-mobile.png) · [编辑资料](screenshot/profile-edit.png) · [修改密码](screenshot/profile-password.png) · [添加座右铭](screenshot/profile-motto.png)
 
 个性推荐部分，包含用户画像/标签生成、图书类别分析图和图书推荐环节
 
