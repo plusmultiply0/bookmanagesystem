@@ -1,0 +1,53 @@
+.preview {
+    --line: #e2e6dc;
+    --gold: #9a6424;
+    --soft: #edf3ea;
+    background: #fcfbf6;
+}
+
+.preview .library-header { background: #fffefa; }
+.preview main { flex: 1; }
+.preview .library-topbar { min-height: 74px; }
+.preview :where(button, input, select) { font: inherit; }
+.preview button:disabled { cursor: not-allowed; }
+.preview button:focus:not(:focus-visible) { outline: none; }
+.preview button:focus-visible { outline-offset: 2px; }
+.preview mark { background: #f8e3b1; color: inherit; }
+.preview-content { padding-block: 28px 48px; }
+.preview-hero {
+    background: linear-gradient(110deg, #f7f5e9, #f3f5ed);
+    border-bottom: 1px solid var(--line);
+}
+.preview-hero .library-copy {
+    padding-block: 30px;
+    max-width: 1200px;
+}
+.preview-hero h1 {
+    font-size: clamp(34px, 3.25vw, 46px);
+    justify-content: flex-start;
+    gap: .35em;
+    letter-spacing: .08em;
+}
+.preview-hero h1 span { font-size: .32em; }
+.preview-hero .library-copy > p {
+    margin-top: 8px;
+    font-size: 16px;
+    text-align: left;
+}
+.preview .preview-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 16px;
+    color: var(--green);
+    border: 1px solid #bdcec2;
+    background: #fffefa;
+    font-size: 14px;
+    border-radius: 8px;
+    min-height: 36px;
+}
+.preview .preview-action:hover { background: var(--soft); }
+.preview .preview-action.primary { color: white; background: var(--green); border-color: var(--green); }
+.preview .preview-action.primary:hover { background: #0c3a2d; }
+.preview .preview-action:disabled { color: #6c756f; background: #eeefe9; border-color: transparent; }

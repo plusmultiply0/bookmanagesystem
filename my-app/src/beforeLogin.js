@@ -1,3 +1,4 @@
+import PreviewHero from './preview/PreviewHero';
 import { Button, Modal, Space } from 'antd';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -17,11 +18,16 @@ function BookPreview() {
     const requested = params.get('mode');
     const mode = ['semantic', 'hybrid'].includes(requested) ? requested : 'keyword';
     return (
-        <BookList
-            key={params.toString()}
-            initialSearch={{ keyword, mode }}
-            previewActions={previewActions}
-        />
+        <>
+            <PreviewHero />
+            <div className="library-width preview-content">
+                <BookList
+                    key={params.toString()}
+                    initialSearch={{ keyword, mode }}
+                    previewActions={previewActions}
+                />
+            </div>
+        </>
     );
 }
 

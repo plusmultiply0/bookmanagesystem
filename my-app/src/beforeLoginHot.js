@@ -1,3 +1,4 @@
+import PreviewHero from './preview/PreviewHero';
 import React, { useState, useEffect } from 'react';
 import { Button, Modal, Form, Input, Typography, Result, Space, Table, notification, message, Divider, List, Carousel, Card, Row, Col, } from 'antd';
 import axios from 'axios'
@@ -12,9 +13,12 @@ const PreviewHotRanking = () => {
 
     return (
         <>
-            <HotBorrow  />
-            <NewBook  />
-            <HotCollect  />
+            <PreviewHero ranking />
+            <div className="library-width preview-content">
+                <HotBorrow />
+                <NewBook />
+                <HotCollect />
+            </div>
         </>
     )
 }
@@ -81,7 +85,7 @@ const HotBorrow = () => {
 // 热门收藏
 const HotCollect = () => {
 
-    
+
 
     const [bookdata, setBookData] = useState([])
 

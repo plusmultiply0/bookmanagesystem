@@ -17,6 +17,6 @@ export default function LandingPage() {
                 </div>
             </section>
             <LibraryShelves />
-            </LibraryFrame>
+        </LibraryFrame>
     );
 }
