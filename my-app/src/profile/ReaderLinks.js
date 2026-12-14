@@ -3,6 +3,7 @@ import { BookOutlined, CommentOutlined, FileTextOutlined, HeartOutlined, History
 import { Link } from 'react-router-dom';
 import useReaderList from '../member/useReaderList';
 import { getInterests } from '../api/profile';
+import SectionState from './SectionState';
 import './ReaderLinks.css';
 
 const links = [
@@ -19,7 +20,7 @@ export default function ReaderLinks({ username }) {
         <aside className="study-stack">
             <section className="study-panel study-tastes">
                 <header><h2><CompassOutlined aria-hidden="true" />我的阅读偏好</h2></header>
-                {failed && <button onClick={retry} className="study-link">重新加载阅读偏好</button>}
+                {!items && <SectionState title="阅读偏好" failed={failed} retry={retry} />}
                 {tags && (tags.length
                     ? <ul>{tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
                     : <p className="study-empty">借阅或收藏喜欢的图书后，这里会显示你的阅读偏好。</p>)}

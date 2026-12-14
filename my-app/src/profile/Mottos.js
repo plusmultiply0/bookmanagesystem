@@ -3,6 +3,7 @@ import { FormOutlined, PlusOutlined } from '@ant-design/icons';
 import { Input } from 'antd';
 import { addMotto, getMottos } from '../api/profile';
 import useReaderList from '../member/useReaderList';
+import SectionState from './SectionState';
 import ClearMottos from './ClearMottos';
 import './Mottos.css';
 
@@ -42,7 +43,7 @@ export default function Mottos({ username, notice }) {
                     <PlusOutlined aria-hidden="true" />添加座右铭
                 </button>}
             </header>
-            {failed && <button className="study-link" onClick={retry}>重新加载座右铭</button>}
+            {!items && <SectionState title="座右铭" failed={failed} retry={retry} />}
             {writing && <form onSubmit={submit}>
                 <Input.TextArea autoFocus disabled={saving} value={draft} maxLength={100} rows={3}
                     aria-label="座右铭内容" placeholder="写下一句激励自己的话…"
