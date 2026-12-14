@@ -5,8 +5,8 @@ import axios from 'axios';
 import AuthPage from './AuthPage';
 
 jest.mock('axios', () => ({ create: () => ({}), post: jest.fn() }));
-jest.mock('./LoginPuzzle', () => ({ onVerified }) => (
-    <button type="button" onClick={onVerified}>完成测试拼图</button>
+jest.mock('./puzzle/LoginChallenge', () => ({ identity, onVerified }) => identity && (
+    <button type="button" onClick={() => onVerified('single-use')}>完成测试拼图</button>
 ));
 
 beforeAll(() => {
@@ -36,8 +36,13 @@ function openPage(path = '/login') {
 }
 
 const fill = (placeholder, value) => fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
-const verify = () => fireEvent.click(screen.getByText('完成测试拼图'));
+const verify = async () => fireEvent.click(await screen.findByText('完成测试拼图'));
 const login = () => fireEvent.click(screen.getByRole('button', { name: /登\s*录/ }));
+async function submit() {
+    await waitFor(() => expect(screen.getByRole('button', { name: /登\s*录/ })).not.toHaveClass('ant-btn-loading'));
+    login();
+    await verify();
+}
 
 function enterLogin() {
     fill('请输入用户名', '读者甲');
@@ -53,13 +58,12 @@ test.each([false, true])('拼图通过后携带正确身份，清理访客会话
     if (isAdmin) fireEvent.click(screen.getByText('管理员登录'));
     enterLogin();
     login();
-    expect(await screen.findByText('请先完成滑块验证')).toBeInTheDocument();
+    expect(await screen.findByText('完成测试拼图')).toBeInTheDocument();
     expect(axios.post).not.toHaveBeenCalled();
-    verify();
-    login();
+    await verify();
     await screen.findByText('进入馆藏');
     expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/login$/),
-        { username: '读者甲', password: 'demo', isAdmin }, expect.anything());
+        { username: '读者甲', password: 'demo', isAdmin, captchaToken: 'single-use' }, expect.anything());
     expect(localStorage.getItem('loggedToken')).toBe('test-token');
     expect(localStorage.getItem('loggedUser')).toBe('读者甲');
     expect(localStorage.getItem('admin')).toBe(isAdmin ? 'true' : null);
@@ -74,16 +78,13 @@ test('服务故障不算密码错误，两次身份验证失败后仍能成功�
         .mockResolvedValueOnce({ data: { access_token: 'ok' } });
     openPage();
     enterLogin();
-    verify();
-    login();
+    await submit();
     await screen.findByText(/登录服务暂时不可用/);
-    login();
+    await submit();
     await screen.findByText(/还可尝试 2 次/);
-    verify();
-    login();
+    await submit();
     await screen.findByText(/还可尝试 1 次/);
-    verify();
-    login();
+    await submit();
     await screen.findByText('进入馆藏');
     expect(localStorage.getItem('lockoutTime')).toBeNull();
 });
@@ -94,8 +95,7 @@ test('第三次认证错误后锁定 30 秒，重开页面按原截止时间解�
     const view = openPage();
     enterLogin();
     for (const text of [/还可尝试 2 次/, /还可尝试 1 次/, /连续 3 次登录失败/]) {
-        verify();
-        login();
+        await submit();
         await screen.findByText(text);
     }
     expect(axios.post).toHaveBeenCalledTimes(3);
@@ -115,8 +115,7 @@ test('切换到注册页会取消在途登录请求', async () => {
     axios.post.mockReturnValue(new Promise(() => {}));
     openPage();
     enterLogin();
-    verify();
-    login();
+    await submit();
     await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
     const { signal } = axios.post.mock.calls[0][2];
     fireEvent.click(screen.getByText('立即注册'));

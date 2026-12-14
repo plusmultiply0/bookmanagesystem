@@ -1,11 +1,11 @@
-import { CheckCircleOutlined, LockOutlined, ReadOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
+import { LockOutlined, ReadOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Form, Input, Radio } from 'antd';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { baseURL } from './api/books';
 import { saveChat } from './api/chat';
-import LoginPuzzle from './components/LoginPuzzle';
+import LoginChallenge from './components/puzzle/LoginChallenge';
 
 function remainingSeconds() {
     const until = Number(localStorage.getItem('lockoutTime'));
@@ -18,7 +18,8 @@ export default function LoginForm() {
     const registeredName = state?.registeredName;
     const request = useRef(null);
     const failures = useRef(0);
-    const [verified, setVerified] = useState(false);
+    const [form] = Form.useForm();
+    const [identity, setIdentity] = useState(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const [seconds, setSeconds] = useState(remainingSeconds);
@@ -32,7 +33,7 @@ export default function LoginForm() {
             setSeconds(left);
             if (left) {
                 failures.current = 0;
-                setVerified(false);
+                setIdentity(null);
                 setError('');
             } else {
                 localStorage.removeItem('lockoutTime');
@@ -50,18 +51,23 @@ export default function LoginForm() {
         };
     }, [locked]);
 
-    async function onFinish(values) {
-        if (request.current || locked || remainingSeconds()) return;
-        if (!verified) {
-            setError('请先完成滑块验证');
-            return;
-        }
+    function onFinish({ username, isAdmin }) {
+        if (identity || request.current || locked || remainingSeconds()) return;
+        setError('');
+        setIdentity({ username, isAdmin });
+    }
+
+    async function submitLogin(captchaToken) {
+        setIdentity(null);
+        const values = form.getFieldsValue();
+        if (request.current || locked || remainingSeconds() || !captchaToken ||
+            values.username !== identity?.username || values.isAdmin !== identity?.isAdmin) return;
         request.current = new AbortController();
         const { signal } = request.current;
         setPending(true);
         setError('');
         try {
-            const { data } = await axios.post(baseURL + '/login', values, { timeout: 15000, signal });
+            const { data } = await axios.post(baseURL + '/login', { ...values, captchaToken }, { timeout: 15000, signal });
             if (signal.aborted) return;
             if (!data?.access_token) throw new Error('登录响应缺少令牌');
             saveChat(null);
@@ -72,11 +78,14 @@ export default function LoginForm() {
             navigate('/home/bookList', { replace: true });
         } catch (exception) {
             if (signal.aborted) return;
+            if (exception.response?.status === 403) {
+                setError('验证已失效，请重新登录');
+                return;
+            }
             if (exception.response?.status !== 401) {
                 setError('登录服务暂时不可用，请稍后重试');
                 return;
             }
-            setVerified(false);
             failures.current += 1;
             if (failures.current >= 3) {
                 localStorage.setItem('lockoutTime', String(Date.now() + 30000));
@@ -92,6 +101,8 @@ export default function LoginForm() {
 
     return (
         <Form
+            form={form}
+            onValuesChange={() => setIdentity(null)}
             name="normal_login"
             className="loginform"
             layout="vertical"
@@ -121,15 +132,7 @@ export default function LoginForm() {
             >
                 <Input.Password prefix={<LockOutlined aria-hidden="true" />} placeholder="请输入密码" autoFocus={Boolean(registeredName)} autoComplete="current-password" />
             </Form.Item>
-            {!locked && (
-                <div className="login-verification">
-                    {verified ? (
-                        <span className="login-verified" role="status"><CheckCircleOutlined aria-hidden="true" /> 验证通过</span>
-                    ) : (
-                        <LoginPuzzle onVerified={() => { setVerified(true); setError(''); }} />
-                    )}
-                </div>
-            )}
+            <LoginChallenge identity={identity} onCancel={() => setIdentity(null)} onVerified={submitLogin} />
             {locked ? (
                 <Alert type="warning" showIcon message={`连续 3 次登录失败，请在 ${seconds} 秒后重试`} />
             ) : error && <Alert type="error" message={error} showIcon />}
