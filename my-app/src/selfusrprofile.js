@@ -39,7 +39,7 @@ export default function UserProfile() {
             <header className="taste-banner">
                 <div className="library-width library-copy">
                     <h1>个性推荐<span aria-hidden="true">薦讀</span></h1>
-                    <p>从你的借阅与收藏中，发现下一本好书。</p>
+                    <p>从你的借阅与收藏中，<span>发现下一本好书。</span></p>
                 </div>
             </header>
             <div className="library-width preview-content taste-content">

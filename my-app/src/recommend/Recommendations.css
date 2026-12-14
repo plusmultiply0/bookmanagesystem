@@ -76,3 +76,36 @@
 .taste-guide h3 { margin: 14px 0 8px; font: bold 22px/1.4 var(--serif); }
 .taste-guide p { font-size: 15px; color: var(--muted); margin: 0 0 24px; }
 .taste-guide > div { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 960px) {
+    .taste-banner::before { width: 66%; mask-image: linear-gradient(90deg, transparent, black 47%); }
+    .taste-panel { padding: 20px; }
+    .taste-heading { flex-wrap: wrap; }
+    .taste-tags { gap: 8px; margin-inline: 0; }
+    .taste-tags li { padding-inline: 12px; }
+}
+@media (max-width: 760px) {
+    .taste-banner .library-copy { width: 90%; padding-block: 22px; }
+    .taste-banner .library-copy > p { width: min(54%, 210px); font-size: 13px; letter-spacing: 0; }
+    .taste-banner .library-copy > p span { display: block; }
+    .taste-banner::before {
+        width: 63%;
+        background-position: 79% center;
+        mask-image: linear-gradient(90deg, transparent 8%, black 55%);
+    }
+    .taste-content { gap: 22px; }
+    .taste-panel { padding: 16px; }
+    .taste-heading { margin-bottom: 14px; }
+    .taste-heading h2 { font-size: 20px; gap: 8px; }
+    .taste-heading .preview-action { padding-inline: 10px; }
+    .taste-tags { order: 1; flex: 1 0 100%; }
+    .taste-tags li { font-size: 13px; }
+    .taste-guide { padding-block: 28px; }
+}
+@media (max-width: 380px) {
+    .taste-banner h1 { font-size: 28px; }
+    .taste-panel { padding: 13px; }
+    .taste-heading h2 { font-size: 18px; gap: 6px; }
+    .taste-heading .preview-action { font-size: 13px; padding-inline: 8px; }
+    .taste-guide .preview-action { padding-inline: 10px; }
+}

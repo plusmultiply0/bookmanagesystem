@@ -88,3 +88,16 @@
 .taste-cloud li:nth-child(7) { grid-area: 3 / 1; align-self: start; }
 .taste-cloud li:nth-child(8) { grid-area: 1 / 1; }
 .taste-cloud li:nth-child(9) { grid-area: 3 / 3; }
+
+@media (max-width: 960px) {
+    .taste-bars { font-size: 13px; }
+    .taste-bars li { grid-template-columns: 4em minmax(0, 1fr) 4em 4em; gap: 6px; }
+}
+@media (max-width: 760px) {
+    .taste-charts { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 16px; }
+    .taste-cloud { border-left: none; padding: 16px 0 0; border-top: 1px solid var(--line); }
+    .taste-cloud ul { grid-template-rows: repeat(3, minmax(36px, auto)); }
+    .taste-charts h3 { font-size: 16px; }
+    .taste-charts small { font-size: 12px; }
+    .taste-bars { gap: 9px; }
+}
