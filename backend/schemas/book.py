@@ -28,3 +28,10 @@ class BookResponse(BaseModel):
 
 class SemanticBookResponse(BookResponse):
     score: float = Field(ge=-1, le=1, description="与查询的余弦相似度")
+
+
+class HybridBookResponse(BookResponse):
+    rrf_score: float = Field(gt=0, allow_inf_nan=False)
+    bm25_score: float | None = Field(None, gt=0, allow_inf_nan=False)
+    vector_score: float | None = Field(None, ge=-1, le=1)
+    reranker_score: float | None = Field(None, allow_inf_nan=False)

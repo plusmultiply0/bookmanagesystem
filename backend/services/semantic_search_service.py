@@ -69,18 +69,23 @@ class SemanticSearchService:
                 pass
         return ranked
 
-    def search(self, query: str, top_k: int = 10) -> list[SemanticBookResponse]:
-        if not query.strip() or top_k < 1:
-            raise ValueError("搜索内容不能为空，top_k 必须为正整数")
+    def rank(self, query):
         # 首次加载和 CUDA 回退都会修改编码器状态，单进程内串行推理。
         with self._inference_lock:
             index = self._get_index()
             if not index.ids.size:
-                return []
+                return [], {}
             ranked = self._ranking(index, query.strip())
+            return ranked, dict(zip(index.ids, index.hashes))
+
+    def search(self, query: str, top_k: int = 10) -> list[SemanticBookResponse]:
+        if not query.strip() or top_k < 1:
+            raise ValueError("搜索内容不能为空，top_k 必须为正整数")
+        ranked, hashes = self.rank(query)
+        if not ranked:
+            return []
 
         # 推理完成后再读取正式书目，避免占用数据库连接并获取最新库存。
-        hashes = dict(zip(index.ids, index.hashes))
         books = {}
         stale = False
         for book in load_books():
