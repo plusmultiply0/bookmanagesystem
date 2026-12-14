@@ -212,7 +212,10 @@
     padding-block: 3px;
 }
 
-.auth-card .ant-form-item-has-error {
+/* 保留错误消息所需的行高，避免组件的负边距压住下一项。 */
+.auth-card .ant-form-item-margin-offset { display: none; }
+
+.auth-card form .ant-form-item.ant-form-item-has-error {
     margin-bottom: 6px;
 }
 
