@@ -1,6 +1,8 @@
 import { Space, Spin } from 'antd';
+import useBookStock from '../hooks/useBookStock';
 
 export default function ChatMessage({ turn, renderActions, generating, cover: Cover }) {
+    const sources = useBookStock(turn.sources);
     return (
         <article className="book-qa__answer">
             <p className="book-qa__question">{turn.question}</p>
@@ -9,9 +11,9 @@ export default function ChatMessage({ turn, renderActions, generating, cover: Co
             {turn.status && <div className="book-qa__status" role="status">
                 {generating && <Spin size="small" />} {turn.status}
             </div>}
-            {turn.sources.length > 0 && <h3>相关馆藏 · {turn.sources.length}</h3>}
+            {sources.length > 0 && <h3>相关馆藏 · {sources.length}</h3>}
             <ol className="book-qa__sources">
-                {turn.sources.map((book, index) => (
+                {sources.map((book, index) => (
                     <li key={book.key}>
                         <div className="book-qa__cover">
                             {Cover ? <Cover book={book} /> : book.isbn && <img alt={book.name || '图书封面'}

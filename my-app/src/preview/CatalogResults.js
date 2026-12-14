@@ -4,9 +4,11 @@ import { Pagination } from 'antd';
 import ResultState from './ResultState';
 import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import BookItem from './BookItem';
+import useBookStock from '../hooks/useBookStock';
 
 export default function CatalogResults({ search, renderActions }) {
-    const { books, current, pageSize, loading, error, keyword, awaitingSubmit, handlePageChange, retry } = search;
+    const books = useBookStock(search.books);
+    const { current: requestedPage, pageSize, loading, error, keyword, awaitingSubmit, handlePageChange, retry } = search;
     const list = useRef(null);
     const [cards, setCards] = useState(() => localStorage.getItem('catalog.view') !== 'list');
     function changeView(grid) {
@@ -19,6 +21,7 @@ export default function CatalogResults({ search, renderActions }) {
         setFilters(value);
         handlePageChange(1);
     }
+    const current = Math.min(requestedPage, Math.max(1, Math.ceil(results.length / pageSize)));
     const start = (current - 1) * pageSize;
     const page = results.slice(start, start + pageSize);
     function changePage(next, size) {

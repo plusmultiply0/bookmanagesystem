@@ -1,0 +1,11 @@
+.reader-error {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    background: #fcf1dd;
+    color: #805324;
+    padding: 10px 5%;
+    gap: 4px 14px;
+    font-size: 14px;
+}
+.reader-error button { text-decoration: underline; text-underline-offset: 3px; }
