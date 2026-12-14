@@ -8,6 +8,7 @@ from embeddings.books import load_books
 from embeddings.index import text_hash
 from retrieval.config import INDEX_PATH, RetrievalConfig
 from retrieval.fusion import fuse
+from retrieval.reranker import Reranker
 from schemas.book import HybridBookResponse
 from services.semantic_search_service import get_search_service
 
@@ -23,6 +24,15 @@ class HybridSearchService:
         self.vector_factory = vector_factory
         self._signature = self._index = None
         self._lock = Lock()
+        self.reranker = Reranker(config) if config.reranker_enabled else None
+
+    def _rerank(self, query, hits, books):
+        if self.reranker and hits:
+            try:
+                return self.reranker.rerank(query, hits, books)
+            except UNAVAILABLE as error:
+                logger.warning("重排暂不可用，保留融合排名 (%s)", type(error).__name__)
+        return hits
 
     def _bm25(self):
         from retrieval.bm25_index import BM25Index
@@ -61,6 +71,7 @@ class HybridSearchService:
         hits = fuse(lexical[:max(limit, cfg.hybrid_bm25_top_k)],
                     semantic[:max(limit, cfg.hybrid_vector_top_k)], cfg)
         hits = hits[:max(limit, cfg.hybrid_fusion_top_k)]
+        hits = self._rerank(query, hits, books)
         return [HybridBookResponse.model_validate({**vars(books[h.bid]), **vars(h)})
                 for h in hits[:limit]]
 
