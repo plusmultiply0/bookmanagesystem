@@ -3,6 +3,7 @@ import { Card, Button, Spin, Tag, Divider, message, Space, Table, Modal, Descrip
 import axios from 'axios'
 import { Borrow, Collect } from './bookdata'
 import { Column, WordCloud } from '@ant-design/plots';
+import './recommend/Recommendations.css';
 
 // 通用post函数
 const uniPost = async (url, res) => {
@@ -104,6 +105,13 @@ const UserProfile = ()=>{
     };
 
     return(
+        <>
+        <header className="taste-banner">
+            <div className="library-width library-copy">
+                <h1>个性推荐<span aria-hidden="true">薦讀</span></h1>
+                <p>从你的借阅与收藏中，发现下一本好书。</p>
+            </div>
+        </header>
         <div className="library-width preview-content">
             {contextHolder}
             <Card
@@ -143,6 +151,7 @@ const UserProfile = ()=>{
             <br />
             <UserRecommend/>
         </div>
+        </>
     )
 }
 

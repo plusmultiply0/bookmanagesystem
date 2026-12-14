@@ -1,0 +1,24 @@
+.taste-banner {
+    position: relative;
+    isolation: isolate;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(110deg, #f9f7ec, #f8eedc);
+}
+.taste-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(73%, 1040px);
+    z-index: -1;
+    background: url("../images/lakeside-academy.jpg") center 53% / cover;
+    mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+.taste-banner .library-copy { max-width: 1200px; padding-block: 40px; }
+.taste-banner h1 {
+    justify-content: start;
+    gap: .35em;
+    font-size: clamp(32px, 3.25vw, 46px);
+    letter-spacing: .08em;
+}
+.taste-banner h1 span { font-size: .32em; }
+.taste-banner .library-copy > p { text-align: left; margin-top: 9px; font-size: 16px; }
