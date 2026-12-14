@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 load_dotenv(Path(__file__).with_name(".env"))
 from libraryms import app as flask_app
 from api.books import router as books_router
+from api.chat import router as chat_router
 
 
 app = FastAPI(title="图书管理系统", version="1.0.0")
@@ -35,6 +36,7 @@ async def health() -> dict[str, str]:
 
 
 app.include_router(books_router)
+app.include_router(chat_router)
 
 # 根路径会匹配所有剩余请求，新的 FastAPI 路由需在此之前注册。
 app.mount("/", WSGIMiddleware(flask_app))
