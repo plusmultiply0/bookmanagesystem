@@ -34,8 +34,8 @@ export default function AuthPage({ register = false }) {
                             图书管理系统
                         </Link>
                         <nav aria-label="快捷导航">
-                            <Link to="/preview/books"><ReadOutlined /> 访客浏览</Link>
-                            <Link to="/"><ArrowLeftOutlined /> 返回首页</Link>
+                            <Link to="/preview/books"><ReadOutlined aria-hidden="true" /> 访客浏览</Link>
+                            <Link to="/"><ArrowLeftOutlined aria-hidden="true" /> 返回首页</Link>
                         </nav>
                     </div>
                 </header>

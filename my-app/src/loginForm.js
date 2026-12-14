@@ -103,8 +103,8 @@ export default function LoginForm() {
             <h1 className="auth-title">欢迎回来</h1>
             <Form.Item name="isAdmin" className="auth-role">
                 <Radio.Group aria-label="登录身份">
-                    <Radio.Button value={false}><ReadOutlined /> 读者登录</Radio.Button>
-                    <Radio.Button value={true}><SafetyCertificateOutlined /> 管理员登录</Radio.Button>
+                    <Radio.Button value={false}><ReadOutlined aria-hidden="true" /> 读者登录</Radio.Button>
+                    <Radio.Button value={true}><SafetyCertificateOutlined aria-hidden="true" /> 管理员登录</Radio.Button>
                 </Radio.Group>
             </Form.Item>
             <Form.Item
@@ -112,19 +112,19 @@ export default function LoginForm() {
                 label="用户名"
                 rules={[{ required: true, whitespace: true, message: '请输入用户名' }]}
             >
-                <Input prefix={<UserOutlined />} placeholder="请输入用户名" autoComplete="username" />
+                <Input prefix={<UserOutlined aria-hidden="true" />} placeholder="请输入用户名" autoComplete="username" />
             </Form.Item>
             <Form.Item
                 name="password"
                 label="密码"
                 rules={[{ required: true, message: '请输入密码' }]}
             >
-                <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" autoFocus={Boolean(registeredName)} autoComplete="current-password" />
+                <Input.Password prefix={<LockOutlined aria-hidden="true" />} placeholder="请输入密码" autoFocus={Boolean(registeredName)} autoComplete="current-password" />
             </Form.Item>
             {!locked && (
                 <div className="login-verification">
                     {verified ? (
-                        <span className="login-verified" role="status"><CheckCircleOutlined /> 验证通过</span>
+                        <span className="login-verified" role="status"><CheckCircleOutlined aria-hidden="true" /> 验证通过</span>
                     ) : (
                         <LoginPuzzle onVerified={() => { setVerified(true); setError(''); }} />
                     )}

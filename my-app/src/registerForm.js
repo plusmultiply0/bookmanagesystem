@@ -88,14 +88,14 @@ export default function RegisterForm() {
             <h1 className="auth-title">创建读者账号</h1>
             <Form.Item name="nickname" label="用户名"
                 rules={[{ required: true, whitespace: true, message: '请输入用户名' }]}>
-                <Input prefix={<UserOutlined />} autoComplete="username" maxLength={30} placeholder="设置登录用户名" />
+                <Input prefix={<UserOutlined aria-hidden="true" />} autoComplete="username" maxLength={30} placeholder="设置登录用户名" />
             </Form.Item>
             <div className="register-password">
                 <Form.Item name="password" label="密码" rules={[
                     { required: true, whitespace: true, message: '请设置密码' },
                     { max: 30, message: '密码不能超过 30 个字符' },
                 ]}>
-                    <Input.Password prefix={<LockOutlined />} autoComplete="new-password" placeholder="建议组合字母、数字和符号" />
+                    <Input.Password prefix={<LockOutlined aria-hidden="true" />} autoComplete="new-password" placeholder="建议组合字母、数字和符号" />
                 </Form.Item>
                 <PasswordStrength password={password} />
             </div>
@@ -108,7 +108,7 @@ export default function RegisterForm() {
                     },
                 }),
             ]}>
-                <Input.Password prefix={<LockOutlined />} autoComplete="new-password" placeholder="再次输入密码" />
+                <Input.Password prefix={<LockOutlined aria-hidden="true" />} autoComplete="new-password" placeholder="再次输入密码" />
             </Form.Item>
             <div className="register-contact">
                 <Form.Item name="phone" label="电话号码" rules={[

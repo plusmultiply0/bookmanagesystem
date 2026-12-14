@@ -7,7 +7,7 @@ import './LoginPuzzle.css';
 export default function LoginPuzzle({ onVerified }) {
     const container = useRef(null);
     const offset = useRef(null);
-    const [width, setWidth] = useState(250);
+    const [width, setWidth] = useState(0);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
@@ -46,7 +46,9 @@ export default function LoginPuzzle({ onVerified }) {
             {failed ? (
                 <button type="button" onClick={() => setFailed(false)}>验证图片加载失败，点击重试</button>
             ) : (
-                <SliderCaptcha
+                width > 0 && <SliderCaptcha
+                    // 组件仅在挂载时绑定拖动事件，宽度改变后需同步更新事件中的坐标系。
+                    key={width}
                     mode="float"
                     limitErrorCount={3}
                     request={request}
