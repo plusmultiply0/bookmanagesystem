@@ -7,6 +7,32 @@ export default function PuzzleSlider({ puzzle, disabled, onSubmit, onImageError 
     const [x, setX] = useState(0);
     const grip = useRef(null);
     const maximum = width - size;
+    const clamp = value => Math.max(0, Math.min(maximum, Math.round(value)));
+
+    function handleKey(event) {
+        if (disabled) return;
+        const step = event.shiftKey ? 32 : 8;
+        const positions = {
+            ArrowRight: x + step, ArrowUp: x + step,
+            ArrowLeft: x - step, ArrowDown: x - step, Home: 0, End: maximum,
+        };
+        if (Object.hasOwn(positions, event.key)) {
+            event.preventDefault();
+            setX(clamp(positions[event.key]));
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (!event.repeat && x > 0) onSubmit(x);
+        }
+    }
+
+    function tapScene(event) {
+        if (disabled || grip.current !== null) return;
+        const scene = event.currentTarget.getBoundingClientRect();
+        // 横向对齐缺口主体的中心（不含右侧凸榫）。
+        const next = clamp((event.clientX - scene.left) * width / scene.width - size * .43);
+        setX(next);
+        if (next > 0) onSubmit(next);
+    }
 
     function dragStart(event) {
         if (disabled || !event.isPrimary || event.button !== 0) return;
@@ -21,7 +47,7 @@ export default function PuzzleSlider({ puzzle, disabled, onSubmit, onImageError 
         if (disabled || grip.current === null || !thumb.hasPointerCapture(event.pointerId)) return;
         const track = thumb.parentElement.getBoundingClientRect();
         const offset = Math.round((event.clientX - track.left - grip.current) * width / track.width);
-        const next = Math.max(0, Math.min(maximum, offset));
+        const next = clamp(offset);
         setX(next);
         if (release) {
             grip.current = null;
@@ -34,7 +60,8 @@ export default function PuzzleSlider({ puzzle, disabled, onSubmit, onImageError 
             '--left': (100 * x / width) + '%',
             '--piece': (100 * size / width) + '%',
         }}>
-            <div className="puzzle-scene" style={{ aspectRatio: width + ' / ' + height }}>
+            <div className="puzzle-scene" style={{ aspectRatio: width + ' / ' + height }}
+                onClick={tapScene} aria-hidden="true">
                 <img alt="山水书院拼图" src={background} onError={onImageError} draggable={false} />
                 <img className="puzzle-piece" alt="" src={piece} draggable={false}
                     style={{ top: (100 * y / height) + '%' }} onError={onImageError} />
@@ -44,6 +71,7 @@ export default function PuzzleSlider({ puzzle, disabled, onSubmit, onImageError 
                 <div className="puzzle-thumb" role="slider" aria-label="移动拼图"
                     aria-valuemin={0} aria-valuemax={maximum} aria-valuenow={x}
                     aria-disabled={disabled} tabIndex={disabled ? -1 : 0}
+                    aria-describedby="puzzle-instructions" onKeyDown={handleKey}
                     onPointerDown={dragStart}
                     onPointerMove={event => move(event, false)}
                     onPointerUp={event => move(event, true)}

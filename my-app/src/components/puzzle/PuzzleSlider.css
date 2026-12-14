@@ -3,6 +3,8 @@
 }
 
 .puzzle-scene {
+    cursor: crosshair;
+    touch-action: manipulation;
     overflow: hidden;
     position: relative;
     border-radius: 12px;

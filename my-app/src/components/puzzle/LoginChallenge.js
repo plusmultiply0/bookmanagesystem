@@ -106,6 +106,9 @@ export default function LoginChallenge({ identity, onCancel, onVerified }) {
                     {phase === 'miss' && '未对齐，请再试一次'}
                 </div>
             </div>
+            <p className="puzzle-help" id="puzzle-instructions">
+                也可点按缺口中心，或用方向键移动、回车确认
+            </p>
         </PuzzleDialog>
     );
 }

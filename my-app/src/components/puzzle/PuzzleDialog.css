@@ -73,6 +73,57 @@
     font-size: 17px;
 }
 
+.puzzle-help {
+    margin: 14px 0 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+    .puzzle-dialog.ant-modal-wrap {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .puzzle-dialog.ant-modal-centered::before { display: none; }
+
+    .puzzle-dialog .ant-modal {
+        width: 100% !important;
+        max-width: 100%;
+        margin: auto 0 0;
+        padding: 0;
+        top: 0;
+    }
+
+    .puzzle-dialog .ant-modal-content {
+        --gutter: clamp(16px, 5vw, 24px);
+        border-radius: 20px 20px 0 0;
+        padding-bottom: calc(22px + env(safe-area-inset-bottom));
+    }
+
+    .puzzle-dialog .ant-modal-title { font-size: 21px; }
+    .puzzle-dialog .puzzle-actions { top: 14px; }
+    .puzzle-dialog button { min-height: 44px; }
+    .puzzle-dialog .puzzle-help { font-size: clamp(12px, 3.3vw, 14px); }
+    .puzzle-dialog .puzzle-thumb { min-width: 44px; }
+}
+
+@media (max-width: 560px) and (prefers-reduced-motion: no-preference) {
+    .puzzle-dialog .ant-modal.ant-zoom-appear,
+    .puzzle-dialog .ant-modal.ant-zoom-enter {
+        animation: puzzle-rise .22s ease-out both;
+    }
+    .puzzle-dialog .ant-modal.ant-zoom-leave {
+        animation: puzzle-rise .18s ease-in reverse both;
+    }
+    @keyframes puzzle-rise {
+        from { transform: translateY(100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .puzzle-dialog .ant-modal,
     .puzzle-dialog .ant-modal * {
