@@ -7,6 +7,7 @@ import { getCategories } from './api/profile';
 import { Borrow, Collect } from './bookdata';
 import useReaderList from './member/useReaderList';
 import SectionState from './profile/SectionState';
+import CategoryCharts from './recommend/CategoryCharts';
 import './recommend/Recommendations.css';
 
 export default function UserProfile() {
@@ -36,6 +37,7 @@ export default function UserProfile() {
                         </button>}
                     </header>
                     {!items && <SectionState title="阅读画像" failed={failed} retry={retry} />}
+                    {items?.length > 0 && <CategoryCharts categories={items} />}
                     {items?.length === 0 && <p>借阅或收藏图书后，即可生成阅读画像。</p>}
                 </section>
                 {tags?.length > 0 && <UserRecommend tagData={tags} />}

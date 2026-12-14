@@ -1,0 +1,54 @@
+.taste-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+.taste-charts header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 5px;
+    margin-bottom: 14px;
+}
+.taste-charts h3 { margin: 0; font: bold 18px/1.5 var(--serif); }
+.taste-charts small { color: var(--muted); font-size: 13px; }
+.taste-bars {
+    list-style: none;
+    display: grid;
+    padding: 0;
+    gap: 12px;
+    margin: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+.taste-bars li {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr) 4.5em 4.2em;
+    gap: 12px;
+    align-items: center;
+}
+.taste-bars li > :first-child { overflow-wrap: anywhere; }
+.taste-track { height: 9px; border-radius: 2px; background: #eff0e9; }
+.taste-track i {
+    display: block;
+    min-width: 2px;
+    border-radius: inherit;
+    height: 100%;
+    background: var(--tone);
+    opacity: .82;
+}
+.taste-bars li:hover i { opacity: 1; }
+.taste-bars li > :nth-last-child(-n+2) { text-align: right; }
+.taste-bars li > :last-child { color: var(--muted); }
+.taste-distribution button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--green);
+    font-size: 13px;
+    margin-top: 14px;
+    padding-block: 3px;
+}
+.taste-distribution button:hover { text-decoration: underline; }
