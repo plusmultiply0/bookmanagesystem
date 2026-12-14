@@ -1,207 +1,59 @@
-import React ,{ useState, useEffect } from 'react';
-import { Card, Button, Spin, Tag, Divider, message, Space, Table, Modal, Descriptions } from 'antd';
-import axios from 'axios'
-import { Borrow, Collect } from './bookdata'
-import { Column, WordCloud } from '@ant-design/plots';
+import { useState } from 'react';
+import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Card, Descriptions, Modal, Space, Table, message } from 'antd';
+import axios from 'axios';
+import { useOutletContext } from 'react-router-dom';
+import { getCategories } from './api/profile';
+import { Borrow, Collect } from './bookdata';
+import useReaderList from './member/useReaderList';
+import SectionState from './profile/SectionState';
 import './recommend/Recommendations.css';
 
-// 通用post函数
-const uniPost = async (url, res) => {
-    const response = await axios.post(url, res)
-    // console.log('response.data:',response.data)
-    return response.data
-}
+export default function UserProfile() {
+    const { username } = useOutletContext();
+    const { items, failed, retry } = useReaderList(getCategories, username);
+    const tags = items?.slice(0, 3).map(item => item.type);
 
-const colorsforpic = ['#F4664A', '#5B8FF9']
-
-const UserProfile = ()=>{
-    const [usrdata,setUsrData] = useState([])
-    const [alldata,setAllData] = useState([])
-    const [loading, setLoading] = useState(false);
-
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const handleCilck = async()=>{
-        setLoading(true)
-        const values = {
-            username: window.localStorage.getItem('loggedUser')
-        }
-        const url = 'http://127.0.0.1:5000/userprofile'
-        axios.get(url, {
-            params: values
-        }).then(response => {
-            const data = response.data
-            setUsrData(data)
-            // console.log('info',data)
-            if(data.length==0){
-                messageApi.open({
-                    type: 'error',
-                    content: '数据为空，生成失败！请进行收藏或者借阅！',
-                });
-            }else{
-                messageApi.open({
-                    type: 'success',
-                    content: '生成成功！',
-                });
-            }
-        })
-        const urlad = 'http://127.0.0.1:5000/userprofilealldata'
-        axios.get(urlad, {
-            params: values
-        }).then(response => {
-            const data = response.data
-            setAllData(data)
-            // console.log('info',data)
-        })
-        setLoading(false)
-    }
-
-    // 图表配置
-    const config = {
-        data:alldata,
-        xField: 'type',
-        yField: 'value',
-        seriesField: '',
-        color: ({ type }) => {
-            let num = Math.round(Math.random() * 1);
-
-            return colorsforpic[num];
-        },
-        label: {
-            content: (originData) => {
-                const val = parseFloat(originData.value);
-
-                let num = 0;
-                alldata.map((item)=>{
-                    num = num + item.value
-                })
-
-                return (val * 100 / num).toFixed(1) + '%';
-            },
-            offset: 10,
-        },
-        legend: false,
-        xAxis: {
-            label: {
-                autoHide: true,
-                autoRotate: false,
-            },
-        },
-    };
-
-    const configwc = {
-        data:alldata,
-        wordField: 'type',
-        weightField: 'value',
-        colorField: 'type',
-        wordStyle: {
-            fontFamily: 'Verdana',
-            fontSize: [20, 50],
-            rotation: 0,
-        },
-        // 返回值设置成一个 [0, 1) 区间内的值，
-        // 可以让每次渲染的位置相同（前提是每次的宽高一致）。
-        random: () => 0.5,
-    };
-
-    return(
+    return (
         <>
-        <header className="taste-banner">
-            <div className="library-width library-copy">
-                <h1>个性推荐<span aria-hidden="true">薦讀</span></h1>
-                <p>从你的借阅与收藏中，发现下一本好书。</p>
+            <header className="taste-banner">
+                <div className="library-width library-copy">
+                    <h1>个性推荐<span aria-hidden="true">薦讀</span></h1>
+                    <p>从你的借阅与收藏中，发现下一本好书。</p>
+                </div>
+            </header>
+            <div className="library-width preview-content taste-content">
+                <section className="taste-panel" aria-labelledby="taste-title">
+                    <header className="taste-heading">
+                        <h2 id="taste-title"><UserOutlined aria-hidden="true" />我的阅读画像</h2>
+                        {items && <button className="preview-action" onClick={retry}>
+                            <ReloadOutlined aria-hidden="true" />重新生成
+                        </button>}
+                    </header>
+                    {!items && <SectionState title="阅读画像" failed={failed} retry={retry} />}
+                    {tags?.length > 0 && (
+                        <ul className="taste-tags" aria-label="偏好类别">
+                            {tags.map(tag => <li key={tag}>{tag}</li>)}
+                        </ul>
+                    )}
+                    {items?.length === 0 && <p>借阅或收藏图书后，即可生成阅读画像。</p>}
+                </section>
+                {tags?.length > 0 && <UserRecommend tagData={tags} />}
             </div>
-        </header>
-        <div className="library-width preview-content">
-            {contextHolder}
-            <Card
-                title="你的用户画像/标签"
-                extra={<Button type="primary" onClick={handleCilck}>生成</Button>}
-                style={{
-                    width: "100%",
-                }}
-            >
-                <Spin spinning={loading} tip="加载中" size="large">
-                    <p>用户画像是根据你的借阅和收藏信息，后台生成与你的形象最符合的标签</p>
-                    {
-                        usrdata.length?<Divider orientation="left">你最可能喜欢的三个标签如下：</Divider>:<></>
-                    }
-                    {
-                        usrdata.map(item => {
-                            let num = Math.round(Math.random()*11);
-                            return (<Tag color={colors[num]} key={Math.random()}>{item}</Tag>)
-                    })
-                    }
-                    {
-                        alldata.length ? <Divider orientation="left">你的图书类别数据分析图如下：</Divider> : <></>
-                    }
-                    {
-                        alldata.length==0?<></>:<Column {...config} />
-                    }
-                    {
-                        alldata.length ? <Divider orientation="left">你的图书类别数据词云图如下：</Divider> : <></>
-                    }
-                    {
-                        alldata.length == 0 ? <></> : <WordCloud {...configwc} />
-                    }
-                </Spin>
-            </Card>
-            <br/>
-            <br />
-            <br />
-            <UserRecommend/>
-        </div>
         </>
-    )
+    );
 }
 
-// 11种
-const colors = ["magenta", "red", "volcano", "orange", "gold", "lime", "green", "cyan", "blue", "geekblue", "purple"]
-
-const UserRecommend = ()=>{
-
-    const [data,setData] = useState([])
-    const [tagData,setTagData]=useState([])
+function UserRecommend({ tagData }) {
+    const [data, setData] = useState([]);
     const [messageApi, contextHolder] = message.useMessage();
 
-    const values = {
-        username: window.localStorage.getItem('loggedUser')
-    }
-    const url = 'http://127.0.0.1:5000/userprofile'
-
-    const tagvalue = {
-        tagarray:tagData
-    }
-    const urlsecond = 'http://127.0.0.1:5000/userrecommend'
-
-    // 预先获取标签
-    useEffect(() => {
-        
-        axios.get(url, {
-            params: values
-        }).then(response => {
-            const data = response.data
-            setTagData(data)
-            // console.log('info',data)
-        })
-    }, [])
-    //只在第一次渲染时运行
-
-    const handleCilck = async()=>{
-        const res1 = await uniPost(urlsecond, tagvalue)
-        // console.log('data:', res1)
-        setData(res1)
-
-        if (res1.length == 0) {
-            messageApi.open({
-                type: 'error',
-                content: '数据为空，生成失败！请进行收藏或者借阅！',
-            });
-        } else {
-            messageApi.open({
-                type: 'success',
-                content: '生成成功！',
-            });
+    async function generate() {
+        try {
+            const response = await axios.post('http://127.0.0.1:5000/userrecommend', { tagarray: tagData });
+            setData(response.data);
+        } catch {
+            messageApi.error('推荐加载失败，请重试');
         }
     }
 
@@ -210,13 +62,13 @@ const UserRecommend = ()=>{
             {contextHolder}
             <Card
                 title="图书推荐"
-                extra={<Button type="primary" onClick={handleCilck}>生成</Button>}
+                extra={<Button type="primary" onClick={generate}>生成</Button>}
                 style={{
                     width: "100%",
                 }}
             >
                 <p>图书推荐是根据你的借阅和收藏信息，后台生成的你可能喜欢的图书清单</p>
-                {data.length == 0 ? <></> : <Table columns={usrcolumns} dataSource={data} locale={{ emptyText: '暂无数据' }} />}
+                {data.length === 0 ? <></> : <Table columns={usrcolumns} dataSource={data} locale={{ emptyText: '暂无数据' }} />}
             </Card>
         </>
     )
@@ -302,6 +154,3 @@ const XDetail = (props) => {
         </>
     )
 }
-
-
-export default UserProfile;

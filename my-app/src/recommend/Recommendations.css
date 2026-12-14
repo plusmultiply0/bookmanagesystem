@@ -22,3 +22,23 @@
 }
 .taste-banner h1 span { font-size: .32em; }
 .taste-banner .library-copy > p { text-align: left; margin-top: 9px; font-size: 16px; }
+
+.taste-content { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.taste-panel {
+    background: #fffefa;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 28px;
+    box-shadow: 0 5px 22px #20432e06;
+}
+.taste-heading, .taste-heading h2, .taste-tags {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.taste-heading { justify-content: space-between; margin-bottom: 18px; }
+.taste-heading h2 { font: bold 24px/1.4 var(--serif); margin: 0; }
+.taste-heading h2 .anticon { font-size: 20px; color: var(--gold); }
+.taste-tags { flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.taste-panel .study-empty { color: var(--muted); }
+.taste-panel .study-link { color: var(--green); margin-left: 10px; text-decoration: underline; }

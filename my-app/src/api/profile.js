@@ -38,3 +38,20 @@ export function addMotto(username, text) {
 export function getInterests(username, signal) {
     return api.get('/userprofile', { params: { username }, signal });
 }
+
+export async function getCategories(username, signal) {
+    const { data } = await api.get('/userprofilealldata', { params: { username }, signal });
+    if (!Array.isArray(data)) throw new Error('类别数据格式错误');
+    // 接口按集合返回类别，同次数的类别也要有稳定的次序。
+    const counts = new Map();
+    for (const row of data) {
+        const type = typeof row?.type === 'string' ? row.type.trim() : '';
+        const value = Number(row?.value);
+        if (type && Number.isSafeInteger(value) && value > 0) {
+            counts.set(type, (counts.get(type) || 0) + value);
+        }
+    }
+    const categories = Array.from(counts, ([type, value]) => ({ type, value }));
+    categories.sort((a, b) => b.value - a.value || a.type.localeCompare(b.type, 'zh-CN'));
+    return { data: categories };
+}
