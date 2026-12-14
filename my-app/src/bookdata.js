@@ -234,14 +234,14 @@ function renderBookActions(book, inTable) {
     ];
 }
 
-function BookList({ previewActions }) {
+function BookList({ previewActions, initialSearch }) {
     const isPreview = Boolean(previewActions);
     const [showCards, setShowCards] = useState(isPreview);
     const {
         books, keyword, field, mode, awaitingSubmit, loading, error, current, pageSize,
         handleChange, handleSearch, handleFieldChange, handlePageChange, handleModeChange,
         handleCompositionStart, handleCompositionEnd, retry,
-    } = useBookSearch();
+    } = useBookSearch(initialSearch);
     const semantic = mode === 'semantic';
     const qa = mode === 'qa';
 

@@ -15,10 +15,10 @@ function errorMessage(error, semantic) {
     }
 }
 
-export default function useBookSearch() {
+export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
     const allBooks = useRef(null);
     const [books, setBooks] = useState([]);
-    const [query, setQuery] = useState({ keyword: '', field: 'name', mode: 'keyword', immediate: true });
+    const [query, setQuery] = useState({ keyword, field: 'name', mode, immediate: true });
     const [composing, setComposing] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');

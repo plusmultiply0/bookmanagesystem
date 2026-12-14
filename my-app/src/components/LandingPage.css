@@ -18,12 +18,12 @@
     box-sizing: border-box;
 }
 
-.library-landing a {
+:where(.library-landing) a {
     color: inherit;
     text-decoration: none;
 }
 
-.library-landing button {
+:where(.library-landing) button {
     color: inherit;
     font: inherit;
     background: none;

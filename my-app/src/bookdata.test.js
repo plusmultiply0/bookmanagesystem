@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import axios from 'axios';
 import { BookPreview } from './beforeLogin';
 import { BookList } from './bookdata';
+import LibrarySearch from './components/LibrarySearch';
 import { streamQuestion } from './api/chat';
 
 jest.mock('./api/chat', () => ({
@@ -53,16 +54,49 @@ test('登录后的图书列表按回车提交语义查询，表格显示书名�
     expect(within(row).getByText(hit.author)).toBeInTheDocument();
 });
 
-function renderPreview() {
+function renderPreview(path = '/') {
     render(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[path]}>
             <Routes>
+                <Route path="/start" element={<LibrarySearch />} />
+                <Route path="/preview/books" element={<BookPreview />} />
                 <Route path="/" element={<BookPreview />} />
                 <Route path="/login" element={<h1>登录页面</h1>} />
             </Routes>
         </MemoryRouter>
     );
 }
+
+test.each([
+    ['关键词搜索', 'C++ & 中文', '/api/books/search', { field: 'name' }],
+    ['AI 语义搜索', query, semanticUrl, { top_k: 10 }],
+])('首页%s直接提交给访客列表，保留模式和特殊字符，只查询一次', async (label, q, url, params) => {
+    renderPreview('/start');
+    fireEvent.click(screen.getByRole('radio', { name: label }));
+    const input = screen.getByLabelText('搜索图书');
+    fireEvent.change(input, { target: { value: '  ' } });
+    fireEvent.submit(screen.getByRole('search'));
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: '  ' + q + '  ' } });
+    fireEvent.submit(screen.getByRole('search'));
+    expect(axios.get).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }));
+    await screen.findByRole('switch');
+    expect(screen.getByRole('radio', { name: label })).toBeChecked();
+    expect(screen.getByLabelText('搜索图书')).toHaveValue(q);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(axios.get).toHaveBeenCalledWith(url, expect.objectContaining({ params: { q, ...params } }));
+});
+
+test('直接打开访客搜索链接时，只接受关键词和语义模式', async () => {
+    renderPreview('/preview/books?mode=qa&q=三体');
+    await screen.findByText('未找到相关图书');
+    expect(screen.getByRole('radio', { name: '关键词搜索' })).toBeChecked();
+    expect(axios.get).toHaveBeenCalledWith('/api/books/search', expect.objectContaining({
+        params: { q: '三体', field: 'name' },
+    }));
+});
 
 async function expectLoginPrompt(action) {
     fireEvent.click(screen.getByRole('button', { name: action }));

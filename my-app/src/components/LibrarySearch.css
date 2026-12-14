@@ -1,0 +1,127 @@
+.library-search {
+    margin-top: clamp(22px, 2.5vw, 40px);
+}
+
+.library-modes,
+.library-modes span,
+.library-query,
+.library-examples {
+    display: flex;
+    align-items: center;
+}
+
+.library-modes {
+    gap: 26px;
+    margin-bottom: 14px;
+    color: var(--muted);
+}
+
+.library-modes label {
+    position: relative;
+    cursor: pointer;
+}
+
+.library-modes input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.library-modes span {
+    gap: 5px;
+    padding-bottom: 6px;
+    border-bottom: 3px solid transparent;
+}
+
+.library-modes input:checked + span {
+    color: var(--green);
+    border-color: currentColor;
+    font-weight: bold;
+}
+
+.library-modes input:focus-visible + span {
+    outline: 3px solid #b47729;
+    outline-offset: 3px;
+}
+
+.library-modes svg {
+    color: #b87e2f;
+}
+
+.library-query {
+    gap: 12px;
+    padding: 5px 5px 5px 19px;
+    border: 1px solid #66897b;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px #193d2e0d;
+    transition: box-shadow .2s;
+}
+
+.library-query:focus-within {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px #18544122, 0 6px 22px #193d2e15;
+}
+
+.library-query .anticon {
+    color: var(--muted);
+    font-size: 22px;
+}
+
+.library-query input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: var(--ink);
+    font: inherit;
+}
+
+.library-query input::placeholder {
+    color: #757e79;
+}
+
+.library-query button {
+    padding: 11px 32px;
+    border-radius: 8px;
+    background: var(--green);
+    color: white;
+    font-weight: bold;
+    letter-spacing: .12em;
+}
+
+.library-query button:hover {
+    background: #0c3a2d;
+}
+
+.library-examples {
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.library-examples a {
+    color: #346656;
+    padding-block: 3px;
+}
+
+.library-examples a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+@media (max-width: 980px) {
+    .library-query { gap: 8px; padding-left: 12px; }
+    .library-query button { padding: 9px 20px; }
+    .library-modes { font-size: 15px; margin-bottom: 10px; }
+    .library-examples { gap: 2px 12px; font-size: 13px; margin-top: 10px; }
+}
+
+@media (max-width: 360px) {
+    .library-query button { padding-inline: 12px; }
+    .library-examples { column-gap: 9px; }
+}

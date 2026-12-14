@@ -1,5 +1,5 @@
 import { Button, Layout, Menu, theme, Dropdown, Typography, Space, Modal } from 'antd';
-import { Link, useNavigate, Outlet } from 'react-router-dom';
+import { Link, useNavigate, Outlet, useSearchParams } from 'react-router-dom';
 import { BookOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import React from 'react';
 import { BookList, Detail } from './bookdata';
@@ -91,7 +91,18 @@ function previewActions(book) {
     ];
 }
 
-const BookPreview = () => <BookList previewActions={previewActions} />;
+function BookPreview() {
+    const [params] = useSearchParams();
+    const keyword = (params.get('q') || '').trim();
+    const mode = params.get('mode') === 'semantic' ? 'semantic' : 'keyword';
+    return (
+        <BookList
+            key={params.toString()}
+            initialSearch={{ keyword, mode }}
+            previewActions={previewActions}
+        />
+    );
+}
 
 const LoginRegisterButton = () => {
 
