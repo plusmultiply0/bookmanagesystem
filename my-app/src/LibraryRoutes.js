@@ -18,11 +18,11 @@ export default function LibraryRoutes() {
     <Routes>
       <Route element={<ProtectedRoute><ReaderFrame /></ProtectedRoute>}>
         <Route path="/home/bookList" element={<BookList />} />
+        <Route path="/home/hotRanking" element={<HotRanking />} />
       </Route>
       <Route element={<div className="form"><Outlet /></div>}>
         <Route path='/permissionerror' element={<ProtectResult/>}/>
         <Route path='/home' element={<ProtectedRoute><Home /></ProtectedRoute>}>
-          <Route path='/home/hotRanking' element={<HotRanking />} />
           <Route path='/home/messageBoard' element={<MessageBoard />} />
           <Route path='/home/borrowList' element={<BorrowList/>}/>
           <Route path='/home/borrowHistory' element={<BorrowHistory />} />

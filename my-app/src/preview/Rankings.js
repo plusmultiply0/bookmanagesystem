@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FireOutlined, HeartOutlined, ReadOutlined } from '@ant-design/icons';
 import { getPopularBooks, getCollectedBooks, getNewBooks } from '../api/books';
 import ResultState from './ResultState';
+import useBookStock from '../hooks/useBookStock';
 import PreviewHero from './PreviewHero';
 import RankedBooks from './RankHighlights';
 import { Availability, BookCover } from './BookItem';
@@ -14,8 +15,9 @@ const boards = [
     { id: 'new', label: '新书速递', icon: ReadOutlined, load: getNewBooks },
 ];
 
-function Board({ board, renderActions }) {
-    const [books, setBooks] = useState(null);
+function Board({ board, renderActions, revision }) {
+    const [data, setBooks] = useState(null);
+    const books = useBookStock(data);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
@@ -29,7 +31,7 @@ function Board({ board, renderActions }) {
             if (!signal.aborted) setFailed(true);
         });
         return () => controller.abort();
-    }, [board, attempt]);
+    }, [board, attempt, revision]);
 
     if (failed) return <ResultState message={`暂时无法加载${board.label}`} retry={() => setAttempt(n => n + 1)} />;
     if (!books) return <ResultState ranking loading message={`正在加载${board.label}…`} />;
@@ -59,7 +61,7 @@ function Board({ board, renderActions }) {
     );
 }
 
-export default function Rankings({ renderActions }) {
+export default function Rankings({ renderActions, revisions }) {
     const [params] = useSearchParams();
     const current = boards.find(board => board.id === params.get('tab')) || boards[0];
     return (
@@ -74,7 +76,8 @@ export default function Rankings({ renderActions }) {
                     ))}
                 </nav>
                 <section aria-label={current.label}>
-                    <Board key={current.id} board={current} renderActions={renderActions} />
+                    <Board key={current.id} board={current} renderActions={renderActions}
+                        revision={revisions?.[current.id]} />
                 </section>
             </div>
         </>
