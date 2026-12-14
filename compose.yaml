@@ -1,0 +1,20 @@
+# 已手动启动 book-redis 时直接复用它，无需再执行 compose up。
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: book-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - book-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  book-redis-data:
+    name: book-redis-data
