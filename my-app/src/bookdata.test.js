@@ -110,7 +110,7 @@ async function expectLoginPrompt(action) {
 test.each([/借\s*阅/, /收\s*藏/])('访客点击搜索后展示图书卡片，%s 仍要求登录', async action => {
     renderPreview();
     await enterQuery();
-    fireEvent.click(screen.getByRole('button', { name: /搜\s*索/ }));
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }));
     expect(await screen.findByAltText(hit.name)).toHaveAttribute('src', expect.stringContaining(hit.isbn));
     await expectLoginPrompt(action);
     expect(axios.post).not.toHaveBeenCalled();
