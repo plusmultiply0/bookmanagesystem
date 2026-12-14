@@ -21,13 +21,15 @@ export function loanDates(today) {
 export function useLoans(username, message, onStock) {
     const { items, setItems, failed, retry } = useReaderList(getReaderLoans, username);
     const [request, setRequest] = useState(null);
+    const [visible, setVisible] = useState(false);
+    const trigger = useRef(null);
     const [busy, setBusy] = useState(false);
     const [revision, setRevision] = useState(0);
     const submitting = useRef(false);
     const active = useMemo(() => new Map(items?.filter(item => Number(item.isreturnbook) === 0)
         .map(item => [item.name, item])), [items]);
 
-    function open(book) {
+    function open(book, button) {
         if (!items || !(book.number > 0)) return;
         // 与图书违约页一致，按借阅时间戳计算未归还的超期记录。
         const overdue = [...active.values()].some(item =>
@@ -35,11 +37,13 @@ export function useLoans(username, message, onStock) {
         const previous = active.get(book.name);
         const dates = loanDates(new Date());
         if (previous?.shouldreturndate) dates.shouldreturndate = previous.shouldreturndate;
+        trigger.current = button;
         setRequest({ book, previous, overdue, dates });
+        setVisible(true);
     }
 
     async function confirm() {
-        if (submitting.current || !request || request.overdue) return;
+        if (submitting.current || !visible || !request || request.overdue) return;
         submitting.current = true;
         setBusy(true);
         const { book, previous, dates } = request;
@@ -53,12 +57,12 @@ export function useLoans(username, message, onStock) {
                 ? list.map(item => item === previous ? { ...item, number: Number(item.number) + 1 } : item)
                 : [...list, { name: book.name, number: 1, isreturnbook: 0, borrowtimestamp: timestamp, ...dates }]);
             setRevision(value => value + 1);
-            setRequest(null);
+            setVisible(false);
             message.success('借阅成功，请于 ' + dates.shouldreturndate + ' 前归还');
         } catch (error) {
             if (error.response?.status === 409) {
                 onStock(book.key, 0);
-                setRequest(null);
+                setVisible(false);
                 message.warning('本书已借完，请选择其他图书');
             } else {
                 message.error('借阅请求未确认，请先查看我的借阅');
@@ -69,8 +73,14 @@ export function useLoans(username, message, onStock) {
         }
     }
 
-    return { open, active, ready: items !== null, failed, retry, revision, request,
-        busy, confirm, close: () => { if (!submitting.current) setRequest(null); } };
+    function afterClose() {
+        trigger.current?.focus({ preventScroll: true });
+        trigger.current = null;
+        setRequest(null);
+    }
+
+    return { open, active, ready: items !== null, failed, retry, revision, request, visible, afterClose,
+        busy, confirm, close: () => { if (!submitting.current) setVisible(false); } };
 }
 
 export function BorrowButton({ book, loans }) {
@@ -78,7 +88,7 @@ export function BorrowButton({ book, loans }) {
     const borrowed = loans.active.get(book.name);
     return (
         <button type="button" className="preview-action primary borrow" aria-haspopup="dialog"
-            disabled={!available || !loans.ready || loans.busy} onClick={() => loans.open(book)}
+            disabled={!available || !loans.ready || loans.busy} onClick={event => loans.open(book, event.currentTarget)}
             title={borrowed ? `已借 ${borrowed.number} 本，应还日期 ${borrowed.shouldreturndate}` : undefined}>
             {!available ? '不可借' : borrowed ? '再借' : '借阅'}
         </button>
@@ -90,10 +100,11 @@ export function LoanDialog({ loans }) {
     if (!request) return null;
     const { book, previous, overdue, dates } = request;
     return (
-        <Modal centered open width={420} wrapClassName="loan-dialog"
+        <Modal centered open={loans.visible} afterClose={loans.afterClose} focusTriggerAfterClose={false}
+            width={420} wrapClassName="loan-dialog" zIndex={1050}
             title={<><ReadOutlined /> {overdue ? '暂时无法借阅' : '确认借阅'}</>}
             onCancel={close} closable={!busy} maskClosable={!busy} keyboard={!busy}
-            confirmLoading={busy} cancelButtonProps={{ disabled: busy }}
+            confirmLoading={busy} cancelButtonProps={{ disabled: busy, autoFocus: true }}
             cancelText="取消" okText="确认借阅" onOk={confirm}
             footer={overdue ? <Link to="/home/defaultRecord">查看图书违约记录 →</Link> : undefined}>
             {overdue ? <p>你有超期未归还的图书，请先还书并处理相关罚金。</p> : <>
