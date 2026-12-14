@@ -44,6 +44,11 @@ class SemanticSearchService:
             self._signature = signature
         return self._index
 
+    def version(self):
+        with self._inference_lock:
+            self._get_index()
+            return self._fingerprint
+
     def _ranking(self, index, query):
         db = self.backend
         if db:
