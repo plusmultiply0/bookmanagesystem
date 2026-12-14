@@ -19,6 +19,11 @@ class ChatConfig(EnvConfig):
     llm_stream_enabled: bool = True
     llm_stream_timeout: float = Field(default=60, gt=0, le=300)
     chat_enabled: bool = True
+    chat_persistence_enabled: bool = True
+    chat_history_page_size: int = Field(default=20, ge=1, le=100)
+    chat_max_conversations_per_user: int = Field(default=100, ge=1, le=10000)
+    chat_title_max_length: int = Field(default=50, ge=1, le=100)
+    chat_history_retention_days: int = Field(default=90, ge=1, le=3650)
     chat_max_rounds: int = Field(default=5, ge=1, le=30)
     chat_session_ttl: int = Field(default=1800, ge=1, le=86400)
     chat_max_sessions: int = Field(default=100, ge=1, le=10000)

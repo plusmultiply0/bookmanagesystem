@@ -1,4 +1,5 @@
 import click
+from libraryms.chat_models import create_chat_tables
 from libraryms import app,db
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
@@ -6,6 +7,13 @@ from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCol
 @app.shell_context_processor
 def make_shell_context():
     return dict(db=db,normalusr=normalusr,adminusr=adminusr,usrinfo=usrinfo,usridea=usridea,bookitem=bookitem,bookCollect=bookCollect,bookBorrow=bookBorrow,bookBorrowHistory=bookBorrowHistory,booknewitem=booknewitem,bookDefaultRecord=bookDefaultRecord,messageboardparentcomment=messageboardparentcomment,messageboardchildcomment=messageboardchildcomment)
+
+@app.cli.command("init-chat-db")
+def init_chat_db():
+    """仅创建缺失的两张问答表，不重置已有数据。"""
+    create_chat_tables()
+    click.echo("Chat tables ready.")
+
 
 # 初始化数据库，建表
 @app.cli.command()
