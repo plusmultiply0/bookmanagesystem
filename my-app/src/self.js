@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Descriptions, Button, Modal, Form, Input, Typography, List, Skeleton, message } from 'antd';
+import { Button, Modal, Form, Input, Typography, List, Skeleton, message } from 'antd';
 
 import axios from 'axios'
 import CollectionFrame from './components/CollectionFrame';
@@ -7,6 +7,8 @@ import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import ReadingStats from './profile/ReadingStats';
+import ProfileDetails from './profile/ProfileDetails';
+import './profile/Profile.css';
 import Identity from './profile/Identity';
 
 const { TextArea } = Input;
@@ -39,15 +41,12 @@ const Self = ()=>{
                 <EditSelf data={info} handleChange={setInfo} />
                 <EditPwd />
             </Identity>
-            <div className="library-width">
-            <ReadingStats username={self} />
-            <Descriptions title="用户信息" bordered>
-                <Descriptions.Item label="用户名" span={3}>{info.username}</Descriptions.Item>
-                <Descriptions.Item label="电话号码" span={3}>{info.tel}</Descriptions.Item>
-                <Descriptions.Item label="性别" span={3}>{info.sex}</Descriptions.Item>
-                <Descriptions.Item label="简介" span={3}>{info.intro}</Descriptions.Item>
-            </Descriptions>
-            <IdeaRelease/>
+            <div className="library-width study-content">
+                <ReadingStats username={self} />
+                <div className="study-stack">
+                    <ProfileDetails info={info} />
+                    <IdeaRelease />
+                </div>
             </div>
         </>
     );
