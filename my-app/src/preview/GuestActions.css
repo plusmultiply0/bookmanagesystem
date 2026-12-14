@@ -1,0 +1,10 @@
+.guest-prompt .ant-modal-content { padding: 26px; border-radius: 18px; background: #fffefa; }
+.guest-prompt .ant-modal-header { background: transparent; }
+.guest-prompt .ant-modal-title {
+    font: bold 20px/1.5 "Songti SC", "STSong", "SimSun", serif;
+    color: #185441;
+}
+.guest-prompt p { color: #455d50; margin: 12px 0 6px; }
+.guest-prompt a { color: #185441; text-decoration: underline; text-underline-offset: 3px; }
+.guest-prompt .ant-modal-footer { margin-top: 26px; }
+.guest-prompt .ant-btn { height: 38px; padding-inline: 20px; }

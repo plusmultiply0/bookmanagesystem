@@ -4,7 +4,7 @@ import { Button, Modal, Form, Input, Typography, Result, Space, Table, notificat
 import axios from 'axios'
 
 import { Detail, Borrow, Collect } from './bookdata'
-import { FakeBorrowCollect } from './beforeLogin'
+import { GuestAction } from './preview/GuestActions'
 
 const { Title } = Typography;
 const { Meta } = Card;
@@ -55,9 +55,9 @@ const HotBorrow = () => {
                     <List.Item
                         key={item.key}
                         actions={[
-                            <FakeBorrowCollect name="借阅" />,
+                            <GuestAction book={item} name="借阅" />,
                             <Detail data={item} />,
-                            <FakeBorrowCollect name="收藏" />
+                            <GuestAction book={item} name="收藏" />
                         ]}
                         extra={
                             <img
@@ -116,9 +116,9 @@ const HotCollect = () => {
                     <List.Item
                         key={item.key}
                         actions={[
-                            <FakeBorrowCollect name="借阅" />,
+                            <GuestAction book={item} name="借阅" />,
                             <Detail data={item} />,
-                            <FakeBorrowCollect name="收藏" />
+                            <GuestAction book={item} name="收藏" />
                         ]}
                         extra={
                             <img
@@ -172,9 +172,9 @@ const NewBook = () => {
                                     }}
                                     cover={<img alt="example" src={"http://127.0.0.1:5000/images/" + item.isbn + ".jpg"} />}
                                     actions={[
-                                        <FakeBorrowCollect name="借阅" />,
+                                        <GuestAction book={item} name="借阅" />,
                                         <Detail data={item} />,
-                                        <FakeBorrowCollect name="收藏" />
+                                        <GuestAction book={item} name="收藏" />
                                     ]}
                                 >
                                     <Meta title={item.name} description={item.author} />
