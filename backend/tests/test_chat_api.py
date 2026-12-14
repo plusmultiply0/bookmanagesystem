@@ -1,6 +1,8 @@
+import asyncio
 import json
 import os
-from unittest import TestCase
+from datetime import timedelta
+from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -86,6 +88,26 @@ class ChatApiTests(TestCase):
             self.assertEqual(response.status_code, 429)
             self.assertIn("retry-after", response.headers)
 
+    def test_login_is_bound_to_access_token_not_just_account_name(self):
+        from flask_jwt_extended import create_access_token, create_refresh_token
+        from libraryms import app
+
+        with app.app_context():
+            token = create_access_token(identity="reader")
+            other = create_access_token(identity="reader")
+            refresh = create_refresh_token(identity="reader")
+            expired = create_access_token(identity="reader", expires_delta=timedelta(seconds=-1))
+        headers = {"Authorization": "Bearer " + token}
+        response = self.client.post(PATH, headers=headers, json={"question": "科幻"})
+        start = parse(response)[0]
+        self.assertNotIn("guest_token", start)
+        path = HISTORY + start["conversation_id"]
+        self.assertEqual(self.client.get(path, headers=headers).status_code, 200)
+        for bad, code in [(other, 404), (refresh, 401), (expired, 401), ("invalid", 401)]:
+            headers = {"Authorization": "Bearer " + bad, "X-Guest-Token": "x" * 43}
+            self.assertEqual(self.client.get(path, headers=headers).status_code, code)
+            self.assertEqual(self.client.delete(path, headers=headers).status_code, code)
+
     def test_stream_error_sanitized_and_not_saved(self):
         async def broken(*args):
             yield "delta", {"text": "部分回答"}
@@ -99,3 +121,27 @@ class ChatApiTests(TestCase):
         response = self.client.get(HISTORY + start["conversation_id"],
                                    headers={"X-Guest-Token": start["guest_token"]})
         self.assertEqual(response.status_code, 404)
+
+
+class DisconnectTests(IsolatedAsyncioTestCase):
+    async def test_heartbeat_keeps_generation_alive_and_close_cancels_it(self):
+        with patch.dict(os.environ, DATABASE_URL="sqlite://"):
+            from api.chat import _events
+        from schemas.conversation import ChatRequest, History
+        closed = asyncio.Event()
+
+        async def delayed(*args):
+            try:
+                await asyncio.sleep(10)
+                yield "delta", {}
+            finally:
+                closed.set()
+
+        with patch("api.chat.stream_turn", delayed):
+            events = _events(ChatRequest(question="测试"), History(conversation_id="1", turns=[]),
+                             self.fail, None, ChatConfig(sse_heartbeat_interval=0.01))
+            self.assertIn(b"start", await anext(events))
+            self.assertIn(b"ping", await anext(events))
+            self.assertFalse(closed.is_set())
+            await events.aclose()
+            self.assertTrue(closed.is_set())

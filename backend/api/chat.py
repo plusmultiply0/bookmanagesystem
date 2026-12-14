@@ -1,14 +1,15 @@
 """流式问答与临时会话。所有权、限流和会话占用在响应头发出前检查。"""
 
+import asyncio
 import json
 import logging
 import re
-from contextlib import aclosing
 from functools import lru_cache
 from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import uuid4
 
+from anyio import CancelScope
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
@@ -50,7 +51,8 @@ def _identity(request: Request, create=False):
                 raise ValueError
             with flask_app.app_context():
                 claims = decode_token(token)
-            if claims["type"] != "access" or not claims["sub"] or not claims["jti"]:
+            if (claims["type"] != "access" or not claims["sub"] or not claims["jti"]
+                    or not claims.get("exp")):
                 raise ValueError
         except (JWTExtendedException, PyJWTError, KeyError, ValueError, TypeError):
             raise HTTPException(401, "登录已失效，请重新登录") from None
@@ -71,7 +73,13 @@ async def reserve_chat(request: Request, payload: ChatRequest):
     try:
         with books.ask_limiter.slot(request.client.host if request.client else "unknown"):
             with store.reserve(owner, payload) as (history, commit):
-                yield payload, history, commit, issued, store.config
+                events = _events(payload, history, commit, issued, store.config)
+                try:
+                    yield events
+                finally:
+                    # 客户端也可能恰好在发送心跳或正文时断开。
+                    with CancelScope(shield=True):
+                        await events.aclose()
     except AskBusy as exc:
         raise HTTPException(429, "问答请求较多，请稍后重试",
                             headers={"Retry-After": str(exc.retry_after)}) from None
@@ -83,35 +91,48 @@ def _event(name, data):
     return format_sse_event(event=name, data_str=json.dumps(jsonable_encoder(data), ensure_ascii=False))
 
 
-async def _events(reservation):
-    payload, history, commit, issued, config = reservation
+async def _events(payload, history, commit, issued, config):
     request_id = uuid4().hex
     info = {"conversation_id": history.conversation_id, "request_id": request_id,
             "max_rounds": config.chat_max_rounds}
     if issued:
         info["guest_token"] = issued
     yield _event("start", info)
+    events = stream_turn(payload, history, request_id, config)
+    pending = None
     try:
-        async with aclosing(stream_turn(payload, history, request_id, config)) as events:
-            async for name, data in events:
-                if name == "done":
-                    commit(data)
-                    yield _event("done", {"request_id": request_id, "fallback": data.fallback})
-                    return
-                yield _event(name, data)
-                if name == "error":
-                    return
+        while True:
+            pending = asyncio.create_task(anext(events))
+            while not pending.done():
+                ready, _ = await asyncio.wait({pending}, timeout=config.sse_heartbeat_interval)
+                if not ready:
+                    yield format_sse_event(comment="ping")
+            name, data = pending.result()
+            pending = None
+            if name == "done":
+                commit(data)
+                yield _event("done", {"request_id": request_id, "fallback": data.fallback})
+                return
+            yield _event(name, data)
+            if name == "error":
+                return
     except ConversationError as exc:
         yield _event("error", {"message": str(exc)})
     except Exception as exc:
         logger.error("问答流异常 request_id=%s type=%s", request_id, type(exc).__name__)
         yield _event("error", {"message": "馆藏问答暂时不可用，本轮未保存，请稍后重试。"})
+    finally:
+        with CancelScope(shield=True):
+            if pending is not None:
+                pending.cancel()
+                await asyncio.gather(pending, return_exceptions=True)
+            await events.aclose()
 
 
 @router.post("/ask/stream", response_class=StreamingResponse, summary="流式提问或重新生成最后一轮",
              responses={200: {"content": {"text/event-stream": {}}}})
-async def stream_ask(reservation=Depends(reserve_chat)):
-    return StreamingResponse(_events(reservation), media_type="text/event-stream", headers={
+async def stream_ask(events=Depends(reserve_chat)):
+    return StreamingResponse(events, media_type="text/event-stream", headers={
         "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no",
     })
 

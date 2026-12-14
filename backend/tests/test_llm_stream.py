@@ -1,3 +1,4 @@
+import asyncio
 import json
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
@@ -51,3 +52,12 @@ class ProviderStreamTests(IsolatedAsyncioTestCase):
             self.assertEqual(await anext(iterator), "中文")
             await iterator.aclose()
             self.assertTrue(client.is_closed)
+
+    async def test_deadline_covers_silent_provider(self):
+        async def delayed(*args):
+            await asyncio.sleep(5)
+            yield "late"
+
+        with patch.object(self.llm, "_request", delayed):
+            with self.assertRaisesRegex(LLMUnavailable, "timeout"):
+                await anext(self.llm.stream_generate([], 0.01))

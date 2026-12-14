@@ -1,6 +1,8 @@
 """Chat Completions 客户端。日志只记录耗时、用量和状态。"""
 
+import asyncio
 import json
+from contextlib import aclosing
 import logging
 from time import perf_counter
 
@@ -36,6 +38,18 @@ class LLMService:
 
     async def stream_generate(self, messages, timeout: float, *, stream=True):
         """只输出正文增量。网络中断、截断或缺失结束标记都不能算作成功。"""
+        deadline = perf_counter() + timeout
+        async with aclosing(self._request(messages, timeout, stream)) as iterator:
+            while True:
+                try:
+                    chunk = await asyncio.wait_for(anext(iterator), deadline - perf_counter())
+                except StopAsyncIteration:
+                    return
+                except asyncio.TimeoutError:
+                    raise LLMUnavailable("timeout") from None
+                yield chunk
+
+    async def _request(self, messages, timeout, stream):
         cfg = self.config
         payload = self._payload(messages, stream)
         try:

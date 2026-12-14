@@ -43,7 +43,23 @@ export default function useBookQA() {
                 }
             });
         }
-        return () => active.current?.abort();
+        function onAccountChange(event) {
+            if (event.key !== 'loggedToken' && event.key !== null) return;
+            active.current?.abort();
+            active.current = null;
+            saveChat(null);
+            setTurns([]);
+            setDraft(null);
+            setError('');
+            setQuestion('');
+            setLoading(false);
+            setRestoring(false);
+        }
+        window.addEventListener('storage', onAccountChange);
+        return () => {
+            window.removeEventListener('storage', onAccountChange);
+            active.current?.abort();
+        };
     }, []);
 
     function stop() {

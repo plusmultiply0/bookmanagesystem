@@ -59,6 +59,14 @@ test.each(['clear', 'stop', 'unmount'])('%s 取消进行中的请求并忽略迟
     if (mode === 'clear') expect(result.current.draft).toBeNull();
 });
 
+test('其他标签切换账户会停止生成并清除本页的内容与临时凭证', () => {
+    const { result, signal } = pendingQuestion();
+    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'loggedToken' })));
+    expect(signal.aborted).toBe(true);
+    expect(saveChat).toHaveBeenCalledWith(null);
+    expect(result.current.draft).toBeNull();
+});
+
 test.each([429, 503])('收到 %i 后可按原问题重试并展示本地书单', async status => {
     const { result } = renderHook(useBookQA);
     streamQuestion.mockRejectedValueOnce({ status }).mockImplementationOnce(answer);
