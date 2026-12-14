@@ -42,6 +42,10 @@
 
 ## 如何使用本项目
 
+**从旧版本升级**　请先备份数据库。在 `backend` 的虚拟环境中运行 `python -m flask --app libraryms init-accounts`，再启动服务。此命令只补建 `account_security` 和 `collection_date` 两张表，可以重复执行。新数据库直接按下方步骤初始化。升级后需重新登录。
+
+新注册账号和新建的示例账号使用带独立随机盐的 PBKDF2-SHA256 哈希。旧账号成功登录后，系统在同一事务中保存哈希并清空原密码字段。尚未登录的旧账号仍保留原有凭证，升级后应一并备份账户表和新增的两张表。无密码的模拟读者不会获得登录权限。
+
 1. 使用<code>git clone</code>下载项目代码
 2. 进入backend文件夹，在 python3 环境下，创建python虚拟环境 testvenv<code>python -m venv testvenv</code>，激活虚拟环境 <code>testvenv\scripts\activate</code>
 3. 在虚拟环境下，安装依赖库 <code>pip install -r requirements.txt</code>
@@ -418,14 +422,19 @@ python -m unittest discover -s tests -v
 
 登录后从右上角账号菜单进入「个人中心」`/home/self`。阅读概览中的数字可以直接打开对应列表。「当前在借」统计借阅列表里的在借册数，「累计借阅」按借阅历史记录计次。「即将到期」包含今天至三天后应还的图书，不含已逾期的图书。
 
-![个人中心的阅读概览、资料和座右铭](screenshot/self.png)
+![个人中心、座右铭和阅读足迹](screenshot/self.png)
 
 - 「编辑资料」可修改电话号码和个人简介。电话号码默认隐藏，点击眼睛图标即可查看。简介最多 120 字，允许清空。
-- 「账号安全」可修改密码。两次输入需一致，服务端确认后显示成功提示。
-- 「添加座右铭」可保存不超过 100 字的寄语。「全部删除」需再次确认，会清空当前账号的所有座右铭。
+- 「账号安全」需先验证原密码。新密码不能与原密码相同。操作成功后，当前页面更新登录令牌，其他设备需要重新登录。
+- 点击头像可选择 5 MB 以内的 JPG、PNG 或 WebP 图片，调整缩放和位置。只上传裁剪结果，也可以恢复默认首字头像。
+- 「添加座右铭」可保存不超过 100 字的寄语。点击书签右侧的垃圾桶可单独删除，单条删除和全部清空都需要确认。
 - 阅读偏好根据借阅历史和收藏类别展示，点击「查看个性推荐」可进入推荐页面。
 
-[手机端个人中心](screenshot/profile-mobile.png) · [编辑资料](screenshot/profile-edit.png) · [修改密码](screenshot/profile-password.png) · [添加座右铭](screenshot/profile-motto.png)
+「阅读足迹」按借阅日期统计。选择年份后，点击月份查看对应的借阅日历，点击高亮日期可以筛选当天书目。同一天借阅多本书只算一个借阅日。缺失或无效的日期不计入趋势和年报，仍计入累计借阅。
+
+「年度阅读报告」汇总当年的借阅次数、借阅天数、活跃月份及首末借阅书目。收藏只计入当年加入且仍然保留的图书。升级前没有收藏日期的图书会单独提示，不补填日期。
+
+[手机端个人中心](screenshot/profile-mobile.png) · [编辑资料](screenshot/profile-edit.png) · [修改密码](screenshot/profile-password.png) · [更换头像](screenshot/profile-avatar.png) · [添加座右铭](screenshot/profile-motto.png) · [年度阅读报告](screenshot/profile-year.png)
 
 #### 个性推荐
 
