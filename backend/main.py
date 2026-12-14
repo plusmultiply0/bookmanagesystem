@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from a2wsgi import WSGIMiddleware
@@ -10,9 +12,18 @@ load_dotenv(Path(__file__).with_name(".env"))
 from libraryms import app as flask_app
 from api.books import router as books_router
 from api.chat import router as chat_router
+from services.redis_backend import get_redis
 
 
-app = FastAPI(title="图书管理系统", version="1.0.0")
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(get_redis().close)
+
+
+app = FastAPI(title="图书管理系统", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
