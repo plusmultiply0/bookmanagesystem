@@ -1,0 +1,75 @@
+.study-banner {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(115deg, #f7f5e9, #f1f4eb 60%, #eee8d7);
+    border-bottom: 1px solid var(--line);
+}
+.study-banner::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 max(0px, calc(50% - 840px)) 0 auto;
+    width: min(65%, 980px);
+    background: url("../images/bamboo-study.jpg") center 64% / cover no-repeat;
+    mask-image: linear-gradient(to right, transparent, #0002 15%, black 42%);
+}
+@media (min-width: 1681px) {
+    .study-banner::before {
+        mask-image: linear-gradient(to right, transparent, #0002 15%, black 42%, black 88%, transparent);
+    }
+}
+.study-person {
+    width: 52%;
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 2.2vw, 32px);
+    min-height: 230px;
+    padding-block: 34px;
+}
+.study-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 100px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 4px solid #fffdf4;
+    outline: 1px solid #b99a5f88;
+    outline-offset: 3px;
+    color: #fffaeb;
+    background: linear-gradient(135deg, #417664, #0f4136 80%);
+    box-shadow: 0 6px 20px #183e321f;
+    font: bold 44px/1 var(--serif);
+}
+.study-identity { min-width: 0; }
+.study-identity h1 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font: bold clamp(28px, 2.6vw, 40px)/1.25 var(--serif);
+    letter-spacing: .04em;
+}
+.study-identity h1 span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.study-identity small {
+    flex: none;
+    color: #a43e29;
+    border: 1px solid currentColor;
+    font: bold 14px/1.45 var(--serif);
+    border-radius: 4px;
+    padding: 1px 7px;
+    background: #fff8ed;
+    transform: rotate(-3deg);
+}
+.study-identity p {
+    color: #52665b;
+    font-size: 15px;
+    margin: 8px 0 19px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.study-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.study-actions .preview-action { font-size: 14px; }

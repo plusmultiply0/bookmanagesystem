@@ -5,28 +5,8 @@ import axios from 'axios'
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
 
-const selfdata = [
-    {
-        username:'zjc',
-        tel:'13912345678',
-        sex:'男',
-        intro:'',
-    },
-]
-const list = [
-    {
-        username:'zjc',
-        text:'这是一个内容1',
-    },
-    {
-        username: 'zjc',
-        text: '这是一个内容2',
-    },
-    {
-        username: 'zjc',
-        text: '这是一个内容3',
-    },
-]
+import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
+import Identity from './profile/Identity';
 
 const { TextArea } = Input;
 const { Title} = Typography;
@@ -54,17 +34,19 @@ const Self = ()=>{
 
     return(
         <>
-            <Descriptions title="用户信息" bordered extra={<EditSelf data={info} handleChange={setInfo}/> }>
+            <Identity username={self} intro={info.intro} admin={localStorage.getItem('admin') === 'true'}>
+                <EditSelf data={info} handleChange={setInfo} />
+                <EditPwd />
+            </Identity>
+            <div className="library-width">
+            <Descriptions title="用户信息" bordered>
                 <Descriptions.Item label="用户名" span={3}>{info.username}</Descriptions.Item>
                 <Descriptions.Item label="电话号码" span={3}>{info.tel}</Descriptions.Item>
                 <Descriptions.Item label="性别" span={3}>{info.sex}</Descriptions.Item>
                 <Descriptions.Item label="简介" span={3}>{info.intro}</Descriptions.Item>
             </Descriptions>
-            <br/>
-            <EditPwd/>
-            <br/>
-            <br/>
             <IdeaRelease/>
+            </div>
         </>
     );
 }
@@ -130,7 +112,9 @@ const EditSelf = (props)=>{
     return(
         <>
             {contextHolder}
-            <Button type="primary" onClick={showModal}>编辑</Button>
+            <button className="preview-action primary" disabled={!data.username} onClick={showModal}>
+                <EditOutlined />编辑资料
+            </button>
             <Modal open={isModalOpen} onOk={handleOk} onCancel={handleCancel} okText="确认" cancelText="取消">
                 <Form
                     name="basic"
@@ -227,7 +211,7 @@ const EditPwd = ()=>{
     return(
         <>
             {contextHolder}
-            <Button type="primary" onClick={showModal}>修改密码</Button>
+            <button className="preview-action" onClick={showModal}><SafetyOutlined />账号安全</button>
             <Modal open={isModalOpen} onOk={handleOk} onCancel={handleCancel} okText="确认" cancelText="取消">
                 <Form
                     form={form}
@@ -408,7 +392,7 @@ const IdeaRelease = ()=>{
 export default function PersonalCenter() {
     return (
         <CollectionFrame header={<ReaderHeader />}>
-            <div className="library-width"><Self /></div>
+            <Self />
         </CollectionFrame>
     );
 }
