@@ -1,6 +1,8 @@
 """供命令行和 Web 接口共用的图书语义检索。"""
 
+import json
 import logging
+from hashlib import sha256
 from threading import Lock
 
 from embeddings.books import load_books
@@ -8,14 +10,17 @@ from embeddings.config import EmbeddingConfig
 from embeddings.encoder import EmbeddingEncoder
 from embeddings.index import BookIndex, text_hash
 from schemas.book import SemanticBookResponse
+from services.redis_backend import RedisUnavailable, get_redis
 
 
 logger = logging.getLogger(__name__)
 
 
 class SemanticSearchService:
-    def __init__(self, config: EmbeddingConfig):
+    def __init__(self, config: EmbeddingConfig, backend=None):
         self.config = config
+        self.backend = backend if backend and backend.enabled else None
+        self._fingerprint = None
         self.encoder = EmbeddingEncoder(config)
         self._inference_lock = Lock()
         self._index: BookIndex | None = None
@@ -31,8 +36,38 @@ class SemanticSearchService:
         if self._index is None or signature != self._signature:
             # 构建脚本原子替换文件。只有新索引校验通过，才更新缓存和文件签名。
             self._index = BookIndex.load(path, self.config.model_key)
+            if self.backend:
+                digest = sha256(self._index.model_name.encode())
+                for values in (self._index.ids, self._index.hashes, self._index.vectors):
+                    digest.update(values.tobytes())
+                self._fingerprint = digest.hexdigest()
             self._signature = signature
         return self._index
+
+    def _ranking(self, index, query):
+        db = self.backend
+        if db:
+            key = db.key("ranking", self._fingerprint, query)
+            try:
+                raw = db.call("get", key)
+                if raw:
+                    rows = json.loads(raw)
+                    if (isinstance(rows, list) and len(rows) == len(index.ids)
+                            and all(type(i) is int and type(s) in (int, float) and -1 <= s <= 1
+                                    for i, s in rows)
+                            and {i for i, _ in rows} == set(index.ids)
+                            and all(a[1] >= b[1] for a, b in zip(rows, rows[1:]))):
+                        return rows
+            except (RedisUnavailable, ValueError, TypeError, RecursionError):
+                pass
+        ranked = index.search(self.encoder.encode_query(query), len(index.ids))
+        if db:
+            try:
+                # 整份排序可复用于不同 top_k，并在下架或书目信息变化时顺延补足。
+                db.call("set", key, json.dumps(ranked, separators=(",", ":")), ex=db.config.redis_cache_ttl)
+            except RedisUnavailable:
+                pass
+        return ranked
 
     def search(self, query: str, top_k: int = 10) -> list[SemanticBookResponse]:
         if not query.strip() or top_k < 1:
@@ -42,9 +77,8 @@ class SemanticSearchService:
             index = self._get_index()
             if not index.ids.size:
                 return []
-            vector = self.encoder.encode_query(query.strip())
+            ranked = self._ranking(index, query.strip())
 
-        ranked = index.search(vector, len(index.ids))
         # 推理完成后再读取正式书目，避免占用数据库连接并获取最新库存。
         hashes = dict(zip(index.ids, index.hashes))
         books = {}
@@ -79,5 +113,5 @@ def get_search_service() -> SemanticSearchService:
     global _service
     with _service_lock:
         if _service is None:
-            _service = SemanticSearchService(EmbeddingConfig.from_env())
+            _service = SemanticSearchService(EmbeddingConfig.from_env(), get_redis())
         return _service
