@@ -4,6 +4,7 @@ import suggestions from '../components/searchSuggestions';
 import './CatalogSearch.css';
 
 const modes = { keyword: '关键词搜索', semantic: 'AI 语义搜索', hybrid: 'AI 混合检索', qa: 'AI 智能问答' };
+const shortLabels = { keyword: '关键词', semantic: 'AI 语义', hybrid: 'AI 混合', qa: 'AI 问答' };
 const fields = { name: '书名', author: '作者', isbn: 'ISBN', type: '类别', publisher: '出版社' };
 
 function recentTerms(key) {
@@ -73,9 +74,10 @@ export default function CatalogSearch({ search }) {
             <div className="library-modes" role="radiogroup" aria-label="搜索模式">
                 {Object.entries(modes).map(([mode, label]) => (
                     <label key={mode}>
-                        <input type="radio" name="mode" checked={mode === search.mode}
+                        <input type="radio" name="mode" aria-label={label} checked={mode === search.mode}
                             onChange={() => search.handleModeChange(mode)} />
-                        <span>{label}</span>
+                        <span className="mode-long">{label}</span>
+                        <span className="mode-short" aria-hidden="true">{shortLabels[mode]}</span>
                     </label>
                 ))}
             </div>

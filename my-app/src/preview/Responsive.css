@@ -16,7 +16,7 @@
     .preview .catalog-search { width: min(100%, 550px); }
     .catalog-search .library-query { max-width: 86%; }
     .preview-hero::before { width: 48%; top: 25%; right: -4%; }
-    .preview-hero.is-ranking::before { top: 50%; right: 0; width: 52%; }
+    .preview-hero.is-ranking::before { top: 50%; transform: translateY(-50%); right: 0; width: 52%; }
     .medallist { grid-template-columns: minmax(0, 1fr); text-align: center; }
     .medal-book { height: 160px; }
     .medal-copy h2 { font-size: 19px; }
@@ -33,10 +33,10 @@
 }
 
 @media (max-width: 760px) {
-    .preview-hero .library-copy, .preview-hero.is-ranking .library-copy { padding-block: 18px; }
+    .preview-hero .library-copy, .preview-hero.is-ranking .library-copy { padding-block: 18px; width: 90%; }
     .preview-hero h1 { font-size: 32px; }
     .preview-hero::before, .preview-hero.is-ranking::before {
-        width: 54%;
+        width: min(54%, 246px);
         right: -2%;
         top: 0;
         transform: none;
@@ -44,7 +44,7 @@
         mask-image: linear-gradient(90deg, transparent, black 45%);
     }
     .preview-hero.is-ranking .library-copy > p { font-size: 13px; width: 52%; }
-    .preview .catalog-search { width: 100%; margin-top: 26px; }
+    .preview .catalog-search { width: 100%; margin-top: 24px; }
     .catalog-search .library-modes { font-size: 14px; gap: 6px; justify-content: space-between; }
     .catalog-search .library-query { max-width: none; gap: 7px; }
     .catalog-search .library-query button { padding: 8px 14px; }
@@ -76,8 +76,8 @@
         text-align: left;
         gap: 8px 16px;
     }
-    .medal-book { grid-row: 1 / 3; height: 128px; }
-    .place-1 .medal-book { height: 146px; }
+    .medal-book { grid-row: 1 / 3; height: min(128px, 34vw); }
+    .place-1 .medal-book { height: min(146px, 35vw); }
     .medal-copy { padding-right: 30px; }
     .medal-copy h2 { margin-left: 38px; font-size: 18px; min-height: 26px; }
     .medal-copy p { margin-top: 6px; font-size: 13px; }
@@ -153,17 +153,30 @@
     .loading-books, .loading-books.ranking-loading { grid-template-columns: 1fr 1fr; gap: 12px; }
 }
 @media (max-width: 440px) {
-    .catalog-search .library-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .preview-hero h1 { font-size: clamp(26px, 7.6vw, 32px); }
+    .preview-hero.is-ranking .library-copy > p { font-size: 12px; letter-spacing: normal; }
+    .preview .catalog-search { margin-top: 18px; }
+    .catalog-search .library-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    .catalog-search .library-modes .mode-long { display: none; }
+    .catalog-search .library-modes .mode-short { display: flex; white-space: nowrap; padding-inline: 0; }
     .catalog-search .library-modes span { justify-content: center; padding: 6px; border: 0; border-radius: 7px; }
     .catalog-search .library-modes input:checked + span { background: #e1eadd; }
     .catalog-search .library-modes svg { display: none; }
     .catalog-toolbar { justify-content: space-between; }
-    .catalog-toolbar > span:first-child { min-width: 100%; }
+    .catalog-toolbar { gap: 5px; }
     .rank-row { padding-inline: 9px; font-size: 12px; }
     .ranking-tabs a .anticon { display: none; }
     .catalog-rows .item-actions { grid-column: 1 / -1; width: 100%; }
     .catalog-rows .jacket-stage { grid-row: 1; }
     .arrival { grid-template-columns: 72px minmax(0,1fr); }
-    .arrival .book-jacket { grid-row: 1; height: 108px; }
+    .arrival .book-jacket { grid-row: 1; height: 100px; }
     .arrival .item-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+@media (max-width: 370px) {
+    .catalog-toolbar > span:first-child { min-width: 100%; }
+    .catalog-search .library-query { gap: 4px; }
+    .catalog-search .library-query button[type="submit"] { padding-inline: 10px; }
+    .catalog-grid .save-book { width: 32px; height: 32px; font-size: 15px; }
+    .medal-copy { padding-right: 22px; }
 }

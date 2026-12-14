@@ -1,5 +1,6 @@
 @import "../components/LibrarySearch.css";
 
+.catalog-search .library-modes .mode-short { display: none; }
 .catalog-search { width: min(55%, 640px); margin-top: 16px; }
 .catalog-search .library-modes { margin-bottom: 10px; gap: 8px 26px; }
 .catalog-search .library-query { padding: 5px; gap: 12px; }
@@ -41,4 +42,4 @@
     max-width: 18em;
 }
 .quick-terms button:hover { color: var(--green); text-decoration: underline; }
-.quick-terms button:last-child { flex-shrink: 0; }
+.quick-terms button:last-child { flex-shrink: 0; max-width: 50%; }
