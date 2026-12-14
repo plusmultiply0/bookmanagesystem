@@ -306,19 +306,34 @@ python -m unittest discover -s tests -v
 
 [查看手机端首页截图](screenshot/landing-mobile.png)。访客可直接在首页按书名或描述搜索，也可点击「馆藏浏览」查看全部图书。点击热门借阅或新书速递中的封面，可以查看简介和可借数量。
 
-点击上方按钮可以切换为文字版
+### 访客馆藏浏览
 
-![](screenshot/21.png)
+在首页选择「馆藏浏览」进入 `/preview/books`。关键词搜索支持按书名、作者、ISBN、类别或出版社查找。也可以用 AI 语义搜索、AI 混合检索或 AI 智能问答。首页提交的搜索词和模式会带入馆藏页。最近主动提交的搜索词按模式和字段保存在当前标签页，可点击「清空历史」移除。
 
-![](screenshot/2.png)
+![访客馆藏书架](screenshot/21.png)
 
-可以查看热门排行图书
+分类和可借状态用于筛选当前结果。语义搜索和混合检索默认按相关性展示，选择其他排序方式后只调整当前结果的顺序。「最新入馆」沿用新书接口的图书编号倒序。书架与列表的选择会保存在当前浏览器。
 
-![](screenshot/22.png)
+[手机端馆藏](screenshot/catalog-mobile.png) · [列表视图](screenshot/2.png) · [智能问答](screenshot/catalog-qa.png)
 
-进行相关操作时，提示登录才能完成
+点击书名、封面或「详情」查看简介与库存。关闭详情即可继续浏览。借阅和收藏需要登录，已借完的书仍可查看详情。
 
-![](screenshot/3.png)
+<details>
+<summary>查看图书详情和登录引导</summary>
+
+![图书详情](screenshot/catalog-detail.png)
+
+![访客借阅提示](screenshot/3.png)
+
+</details>
+
+### 访客热门排行
+
+在 `/preview/hotRanking` 切换热门借阅榜、热门收藏榜和新书速递。借阅榜按累计借阅记录、收藏榜按现有收藏记录展示，最多各 10 本。热度条以当前榜单最大值为基准。新书速递展示最近入馆的 3 本图书。可复制当前地址分享所选榜单。
+
+![热门借阅榜](screenshot/22.png)
+
+[手机端排行](screenshot/ranking-mobile.png) · [热门收藏榜](screenshot/ranking-collect.png) · [新书速递](screenshot/ranking-new.png)
 
 ### 登录与注册
 
