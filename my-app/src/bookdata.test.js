@@ -56,6 +56,7 @@ test('登录后的馆藏按回车提交语义查询，书架显示书名与最�
     renderReader();
     expect(screen.getByRole('combobox', { name: '搜索字段' })).toBeInTheDocument();
     const input = await enterQuery();
+    expect(input).toHaveValue(query);
     expect(screen.queryByLabelText('搜索字段')).not.toBeInTheDocument();
     fireEvent.submit(screen.getByRole('search'));
     expect(axios.get).toHaveBeenCalledWith(semanticUrl, {

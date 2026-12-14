@@ -145,3 +145,22 @@ test('只在当前书目内筛选个人收藏和在借记录，已归还记录�
     expect(firstCard()).toHaveTextContent('云山');
     expect(getButton(firstCard(), '再借')).toBeEnabled();
 });
+
+test('详情借阅时按 Esc 只关闭确认框，结果未知时不重复发起请求', async () => {
+    await visit();
+    fireEvent.click(getButton(firstCard(), '查看《云山》详情'));
+    const detail = await screen.findByRole('dialog');
+    const borrow = getButton(detail, '借阅');
+    fireEvent.click(borrow);
+    fireEvent.keyDown(borrow, { key: 'Escape', keyCode: 27 });
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+    expect(detail).toBeVisible();
+    expect(axios.post).not.toHaveBeenCalled();
+    axios.post.mockRejectedValueOnce(new Error('timeout'));
+    fireEvent.click(borrow);
+    fireEvent.click(await screen.findByRole('button', { name: '确认借阅' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('避免重复借阅');
+    expect(screen.queryByRole('button', { name: '确认借阅' })).toBeNull();
+    expect(screen.getByRole('link', { name: /查看我的借阅/ })).toHaveAttribute('href', '/home/borrowList');
+    expect(axios.post).toHaveBeenCalledTimes(1);
+});
