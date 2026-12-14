@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Descriptions, Button, Modal, Form, Input, Typography, List, Skeleton, message } from 'antd';
 
 import axios from 'axios'
+import CollectionFrame from './components/CollectionFrame';
+import ReaderHeader from './member/ReaderHeader';
 
 const selfdata = [
     {
@@ -403,4 +405,10 @@ const IdeaRelease = ()=>{
 }
 
 
-export { Self }
+export default function PersonalCenter() {
+    return (
+        <CollectionFrame header={<ReaderHeader />}>
+            <div className="library-width"><Self /></div>
+        </CollectionFrame>
+    );
+}
