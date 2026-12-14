@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import landscape from '../images/book-landscape.webp';
 import LibrarySearch from './LibrarySearch';
+import LibraryShelves from './LibraryShelves';
 import './LandingPage.css';
 
 function LibraryHeader() {
@@ -40,6 +41,7 @@ export default function LandingPage() {
                         <img className="library-art" src={landscape} alt="" width="1536" height="1024" />
                     </div>
                 </section>
+                <LibraryShelves />
             </main>
             <footer>图书管理系统 © 2023 ZJC</footer>
         </div>

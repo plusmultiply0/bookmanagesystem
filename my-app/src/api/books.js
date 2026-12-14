@@ -10,6 +10,14 @@ export function getBooks(signal) {
     return api.get('/bookdata', { signal });
 }
 
+export function getPopularBooks(signal) {
+    return api.get('/hotborrowdata', { signal });
+}
+
+export function getNewBooks(signal) {
+    return api.get('/newbookrecommenddata', { signal });
+}
+
 export function searchBooks(q, field, signal) {
     return api.get('/api/books/search', { params: { q, field }, signal });
 }
