@@ -23,3 +23,10 @@
 .taste-books .item-meta { justify-content: start; gap: 12px; flex-wrap: wrap; }
 .taste-books .item-actions { max-width: 230px; }
 .taste-books .item-actions .save-book { box-shadow: none; }
+.taste-books p.taste-reason {
+    margin: 8px 0 0;
+    color: #8b5c22;
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

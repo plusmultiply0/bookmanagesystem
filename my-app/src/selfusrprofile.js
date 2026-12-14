@@ -38,7 +38,7 @@ export default function UserProfile() {
                     {items?.length > 0 && <CategoryCharts categories={items} />}
                     {items?.length === 0 && <p>借阅或收藏图书后，即可生成阅读画像。</p>}
                 </section>
-                {tags?.length > 0 && <RecommendationShelf tags={tags} />}
+                {tags?.length > 0 && <RecommendationShelf tags={tags} categories={items} />}
             </div>
         </>
     );

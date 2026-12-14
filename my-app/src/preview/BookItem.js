@@ -31,7 +31,7 @@ function Highlight({ value, term }) {
     return <>{value.slice(0, index)}<mark>{value.slice(index, end)}</mark>{value.slice(end)}</>;
 }
 
-export default function BookItem({ book, term, actions, compact }) {
+export default function BookItem({ book, term, actions, compact, children }) {
     return (
         <article className="catalog-item">
             <div className="jacket-stage"><BookCover book={book} /></div>
@@ -46,6 +46,7 @@ export default function BookItem({ book, term, actions, compact }) {
                     {book.type && <span className="book-tag"><Highlight value={book.type} term={term} /></span>}
                     <Availability number={book.number} />
                 </div>
+                {children}
             </div>
             <div className="item-actions">{actions}</div>
         </article>
