@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import { useOutletContext } from 'react-router-dom';
 import { getCategories } from './api/profile';
@@ -9,7 +9,9 @@ import CategoryCharts from './recommend/CategoryCharts';
 import './recommend/Recommendations.css';
 
 export default function UserProfile() {
-    const { username } = useOutletContext();
+    const { username, revisions } = useOutletContext();
+    const [baseline, setBaseline] = useState(revisions);
+    const changed = revisions.borrow !== baseline.borrow || revisions.collect !== baseline.collect;
     const { items, failed, retry } = useReaderList(getCategories, username);
     const tags = useMemo(() => items?.slice(0, 3).map(item => item.type), [items]);
 
@@ -30,11 +32,17 @@ export default function UserProfile() {
                                 {tags.map(tag => <li className="taste-tone" key={tag}>{tag}</li>)}
                             </ul>
                         )}
-                        {items && <button className="preview-action" onClick={retry}>
+                        {items && <button className="preview-action" onClick={() => {
+                            setBaseline(revisions);
+                            retry();
+                        }}>
                             <ReloadOutlined aria-hidden="true" />重新生成
                         </button>}
                     </header>
                     {!items && <SectionState title="阅读画像" failed={failed} retry={retry} />}
+                    {items && changed && <p className="taste-update" role="status">
+                        借阅或收藏有更新，重新生成即可查看最新偏好。
+                    </p>}
                     {items?.length > 0 && <CategoryCharts categories={items} />}
                     {items?.length === 0 && <p>借阅或收藏图书后，即可生成阅读画像。</p>}
                 </section>

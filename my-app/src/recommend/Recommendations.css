@@ -24,6 +24,7 @@
 .taste-banner .library-copy > p { text-align: left; margin-top: 9px; font-size: 16px; }
 
 .taste-content { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.taste-update { font-size: 14px; margin: 0 0 12px; color: var(--gold); }
 .taste-panel {
     background: #fffefa;
     border: 1px solid var(--line);
