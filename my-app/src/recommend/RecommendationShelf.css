@@ -1,3 +1,10 @@
+.taste-shelf > p, .taste-shelf .study-empty {
+    color: var(--muted);
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+.taste-shelf [role="alert"] { color: #994634; }
+.taste-shelf .study-link { color: var(--green); margin-left: 10px; text-decoration: underline; }
 .taste-books {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
