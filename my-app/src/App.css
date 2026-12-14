@@ -38,20 +38,6 @@
   padding-top: 20px;
 }
 
-/* 调节主页的3个按钮 */
-#homelogin,#homeregister{
-  padding-left: 100px;
-  padding-right: 100px;
-}
-#homeregister,#homepreview{
-  margin-top: 150px;
-}
-
-#homepreview{
-  padding-left: 87px;
-  padding-right: 87px;
-}
-
 .mainpage{
   height: 100%;
 }

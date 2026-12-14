@@ -1,31 +1,8 @@
-import { Form, Button, Layout, Menu, theme, Dropdown, Typography, Space, Modal } from 'antd';
+import { Button, Layout, Menu, theme, Dropdown, Typography, Space, Modal } from 'antd';
 import { Link, useNavigate, Outlet } from 'react-router-dom';
 import { BookOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import React from 'react';
 import { BookList, Detail } from './bookdata';
-
-// 登录之前的页面显示
-const BeforeLogin = () => {
-    return (
-        <Form>
-            <Form.Item>
-                <Link to="/login">
-                    <Button type="primary" id="homelogin" size="large">登录</Button>
-                </Link>
-            </Form.Item>
-            <Form.Item>
-                <Link to="/register">
-                    <Button type="primary" id="homeregister" size="large">注册</Button>
-                </Link>
-            </Form.Item>
-            <Form.Item>
-                <Link to="/preview/books">
-                    <Button type="primary" id="homepreview" size="large">随便逛逛</Button>
-                </Link>
-            </Form.Item>
-        </Form>
-    )
-}
 
 const { Header, Content, Sider, Footer } = Layout;
 const { Title } = Typography;
@@ -188,4 +165,4 @@ const FakeBorrowCollect = (props) => {
 
 
 
-export { BeforeLogin, BookPreview, FrameForAll, FakeBorrowCollect };
+export { BookPreview, FrameForAll, FakeBorrowCollect };

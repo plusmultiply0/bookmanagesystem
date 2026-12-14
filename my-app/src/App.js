@@ -3,7 +3,8 @@ import './App.css';
 import LoginForm from './loginForm';
 import RegisterForm from './registerForm';
 import Home from './home';
-import { BeforeLogin, BookPreview, FrameForAll } from './beforeLogin';
+import LandingPage from './components/LandingPage';
+import { BookPreview, FrameForAll } from './beforeLogin';
 import { PreviewHotRanking } from './beforeLoginHot'
 import { BorrowList, BorrowHistory } from './borrow';
 import { BookList } from './bookdata';
@@ -18,18 +19,18 @@ import { HotRanking } from './hotRanking'
 
 import {
   BrowserRouter as Router,
-  Routes, Route
+  Routes, Route, Outlet
 } from "react-router-dom"
 
 
 const App = ()=>{
   return(
     <Router>
-      <div className="form">
-        <Routes>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route element={<div className="form"><Outlet /></div>}>
           <Route path='/login' element={<LoginForm/>}/>
           <Route path='/register' element={<RegisterForm/>}/>
-          <Route path="/" element={<BeforeLogin />} />
           <Route path="/preview" element={<FrameForAll />}>
             <Route path="/preview/books" element={<BookPreview />} />
             <Route path="/preview/hotRanking" element={<PreviewHotRanking />} />
@@ -49,8 +50,8 @@ const App = ()=>{
             <Route path='/home/readerManage' element={<ReaderManage />} />
           </Route>
           <Route path='*' element={<PageNotFound/>}/>
-        </Routes>
-      </div>
+        </Route>
+      </Routes>
     </Router>
   )
 }
