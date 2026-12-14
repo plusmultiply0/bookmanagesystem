@@ -5,8 +5,8 @@ import axios from 'axios';
 import Catalog from './preview/Catalog';
 
 export function BookList() {
-    const { renderActions, username } = useOutletContext();
-    return <Catalog renderActions={renderActions} username={username} />;
+    const { renderActions, username, personal } = useOutletContext();
+    return <Catalog renderActions={renderActions} username={username} personal={personal} />;
 }
 
 // 信息审核和个性推荐页面仍使用原有操作组件。

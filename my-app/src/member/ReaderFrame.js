@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { message } from 'antd';
 import { Outlet } from 'react-router-dom';
 import CollectionFrame from '../components/CollectionFrame';
@@ -35,13 +35,17 @@ function ReaderContent({ username }) {
         ];
     }
 
+    const personal = useMemo(() => ({
+        saved: collections.ready ? collections.saved : null,
+        borrowed: loans.ready ? loans.active : null,
+    }), [collections.ready, collections.saved, loans.ready, loans.active]);
     const revisions = { borrow: loans.revision, collect: collections.revision };
     return (
         <StockContext.Provider value={stock}>
             {holder}
             {collections.failed && <StatusError label="收藏状态" retry={collections.retry} />}
             {loans.failed && <StatusError label="借阅记录" retry={loans.retry} />}
-            <Outlet context={{ renderActions, revisions, username }} />
+            <Outlet context={{ renderActions, revisions, username, personal }} />
             <LoanDialog loans={loans} />
         </StockContext.Provider>
     );

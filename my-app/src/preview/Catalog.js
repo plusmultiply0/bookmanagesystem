@@ -7,15 +7,16 @@ import BookQA from '../components/BookQA';
 import { BookCover } from './BookItem';
 import './GuestQA.css';
 
-export default function Catalog({ renderActions, username }) {
+export default function Catalog({ renderActions, username, personal }) {
     const [params] = useSearchParams();
     const keyword = (params.get('q') || '').trim();
     const requested = params.get('mode');
     const mode = ['semantic', 'hybrid'].includes(requested) ? requested : 'keyword';
-    return <SearchPage username={username} renderActions={renderActions} key={params.toString()} initialSearch={{ keyword, mode }} />;
+    return <SearchPage key={params.toString()} initialSearch={{ keyword, mode }}
+        username={username} personal={personal} renderActions={renderActions} />;
 }
 
-function SearchPage({ initialSearch, renderActions, username }) {
+function SearchPage({ initialSearch, renderActions, username, personal }) {
     const search = useBookSearch(initialSearch);
     return (
         <>
@@ -26,7 +27,7 @@ function SearchPage({ initialSearch, renderActions, username }) {
                 {search.mode === 'qa'
                     ? <BookQA cover={BookCover} renderActions={renderActions} />
                     : <CatalogResults key={JSON.stringify([search.mode, search.field, search.keyword])}
-                        search={search} renderActions={renderActions} />}
+                        search={search} personal={personal} renderActions={renderActions} />}
             </div>
         </>
     );

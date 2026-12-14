@@ -9,17 +9,22 @@ function publication(book) {
     return year * 10000 + month * 100 + day;
 }
 
-export function filterBooks(books, { category, stock, sort }) {
-    const result = books.filter(book =>
-        (!category || book.type === category) &&
-        (!stock || (stock === 'available' ? book.number > 0 : book.number === 0)));
+export function filterBooks(books, { category, stock, sort }, personal) {
+    const result = books.filter(book => {
+        if (category && book.type !== category) return false;
+        if (stock === 'available') return book.number > 0;
+        if (stock === 'empty') return book.number === 0;
+        if (stock === 'saved') return personal?.saved?.has(book.isbn);
+        if (stock === 'borrowed') return personal?.borrowed?.has(book.name);
+        return true;
+    });
     if (sort === 'arrival') result.sort((a, b) => b.key - a.key);
     if (sort === 'date') result.sort((a, b) => publication(b) - publication(a));
     if (sort === 'stock') result.sort((a, b) => b.number - a.number);
     return result;
 }
 
-export default function Filters({ books, count, filters, onChange, ranked, children }) {
+export default function Filters({ books, count, filters, onChange, ranked, personal, children }) {
     const [expanded, setExpanded] = useState(false);
     const categories = useMemo(() => [...new Set(books.map(book => book.type).filter(Boolean))], [books]);
     const visible = expanded ? categories : categories.slice(0, 8);
@@ -43,6 +48,10 @@ export default function Filters({ books, count, filters, onChange, ranked, child
                     <option value="">全部状态</option>
                     <option value="available">仅看可借</option>
                     <option value="empty">已借完</option>
+                    {personal && <>
+                        <option value="saved" disabled={!personal.saved}>我的收藏</option>
+                        <option value="borrowed" disabled={!personal.borrowed}>当前在借</option>
+                    </>}
                 </select>
                 <select aria-label="排序方式" value={filters.sort}
                     onChange={e => onChange({ ...filters, sort: e.target.value })}>

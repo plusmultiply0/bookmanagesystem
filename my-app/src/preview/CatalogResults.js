@@ -6,7 +6,7 @@ import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import BookItem from './BookItem';
 import useBookStock from '../hooks/useBookStock';
 
-export default function CatalogResults({ search, renderActions }) {
+export default function CatalogResults({ search, renderActions, personal }) {
     const books = useBookStock(search.books);
     const { current: requestedPage, pageSize, loading, error, keyword, awaitingSubmit, handlePageChange, retry } = search;
     const list = useRef(null);
@@ -16,7 +16,7 @@ export default function CatalogResults({ search, renderActions }) {
         localStorage.setItem('catalog.view', grid ? 'grid' : 'list');
     }
     const [filters, setFilters] = useState(defaults);
-    const results = useMemo(() => filterBooks(books, filters), [books, filters]);
+    const results = useMemo(() => filterBooks(books, filters, personal), [books, filters, personal]);
     function changeFilters(value) {
         setFilters(value);
         handlePageChange(1);
@@ -54,7 +54,7 @@ export default function CatalogResults({ search, renderActions }) {
     }
     return (
         <div ref={list}>
-            <Filters filters={filters} onChange={changeFilters} count={awaitingSubmit ? 0 : results.length}
+            <Filters filters={filters} personal={personal} onChange={changeFilters} count={awaitingSubmit ? 0 : results.length}
                 books={awaitingSubmit ? [] : books} ranked={search.mode !== 'keyword' && Boolean(keyword.trim())}>
                 <div className="catalog-views" role="group" aria-label="展示方式">
                     <button aria-pressed={cards} onClick={() => changeView(true)}>
