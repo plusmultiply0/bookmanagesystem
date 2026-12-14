@@ -4,7 +4,7 @@ from pathlib import Path
 
 from a2wsgi import WSGIMiddleware
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 # libraryms 在导入时读取 DATABASE_URL 并初始化数据库连接。
@@ -44,6 +44,16 @@ async def health() -> dict[str, str]:
         "framework": "FastAPI",
         "message": "图书管理系统运行正常",
     }
+
+
+@app.get("/api/health/redis", summary="检查 Redis 可用性和本地降级状态",
+         responses={503: {"description": "Redis 不可用或配置错误"}})
+def redis_health(response: Response):
+    result = get_redis().health()
+    response.headers["Cache-Control"] = "no-store"
+    if result["status"] in ("degraded", "invalid_config"):
+        response.status_code = 503
+    return result
 
 
 app.include_router(books_router)

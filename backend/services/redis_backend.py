@@ -58,8 +58,25 @@ class RedisBackend:
         digest = sha256(repr(parts).encode()).hexdigest()
         return f"{base}:{digest}"
 
+    @property
+    def cooling_down(self):
+        return monotonic() < self._retry_at
+
+    def health(self):
+        if self.invalid:
+            return {"status": "invalid_config", "mode": "local"}
+        if not self.enabled:
+            return {"status": "disabled", "mode": "local"}
+        started = monotonic()
+        try:
+            if self.call("ping"):
+                return {"status": "ok", "mode": "redis", "latency_ms": round((monotonic() - started) * 1000, 2)}
+        except RedisUnavailable:
+            pass
+        return {"status": "degraded", "mode": "local"}
+
     def call(self, command, *args, **kwargs):
-        if not self.enabled or monotonic() < self._retry_at:
+        if not self.enabled or self.cooling_down:
             raise RedisUnavailable()
         try:
             return getattr(self.client, command)(*args, **kwargs)

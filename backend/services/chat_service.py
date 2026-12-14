@@ -30,8 +30,14 @@ class ChatService:
         return isinstance(owner, Account) and self.config.chat_persistence_enabled
 
     def _temporary(self, owner, key):
-        if self.guests and isinstance(owner, str) and (not key or key.startswith("r.")):
-            return self.guests
+        if isinstance(owner, str):
+            if key and key.startswith("r."):
+                # 已共享的会话不可在故障时写出另一条本地历史。
+                if not self.guests:
+                    raise ConversationError(503, "访客会话暂时不可用，请稍后重试")
+                return self.guests
+            if not key and self.guests and not self.backend.cooling_down:
+                return self.guests
         return self.memory
 
     def managed(self, owner):
