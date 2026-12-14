@@ -1,0 +1,33 @@
+import PreviewHero from './PreviewHero';
+import { useSearchParams } from 'react-router-dom';
+import useBookSearch from '../hooks/useBookSearch';
+import CatalogSearch from './CatalogSearch';
+import CatalogResults from './CatalogResults';
+import BookQA from '../components/BookQA';
+import { BookCover } from './BookItem';
+import './GuestQA.css';
+
+export default function Catalog({ renderActions }) {
+    const [params] = useSearchParams();
+    const keyword = (params.get('q') || '').trim();
+    const requested = params.get('mode');
+    const mode = ['semantic', 'hybrid'].includes(requested) ? requested : 'keyword';
+    return <SearchPage renderActions={renderActions} key={params.toString()} initialSearch={{ keyword, mode }} />;
+}
+
+function SearchPage({ initialSearch, renderActions }) {
+    const search = useBookSearch(initialSearch);
+    return (
+        <>
+            <PreviewHero>
+                <CatalogSearch search={search} />
+            </PreviewHero>
+            <div className="library-width preview-content">
+                {search.mode === 'qa'
+                    ? <BookQA cover={BookCover} renderActions={renderActions} />
+                    : <CatalogResults key={JSON.stringify([search.mode, search.field, search.keyword])}
+                        search={search} renderActions={renderActions} />}
+            </div>
+        </>
+    );
+}

@@ -1,6 +1,5 @@
 import { CrownFilled } from '@ant-design/icons';
 import { BookCover, Availability } from './BookItem';
-import { previewActions } from './GuestActions';
 
 function Laurel({ position }) {
     return (
@@ -29,7 +28,7 @@ function Heat({ value, maximum }) {
     );
 }
 
-function RankHighlights({ books, metric, maximum }) {
+function RankHighlights({ books, renderActions, metric, maximum }) {
     return (
         <div className={'podium places-' + books.length}>
             {books.map((book, index) => (
@@ -46,18 +45,18 @@ function RankHighlights({ books, metric, maximum }) {
                         </div>
                         <Heat value={book.value} maximum={maximum} />
                     </div>
-                    <div className="item-actions">{previewActions(book)}</div>
+                    <div className="item-actions">{renderActions(book)}</div>
                 </article>
             ))}
         </div>
     );
 }
 
-export default function RankedBooks({ books, metric }) {
+export default function RankedBooks({ books, renderActions, metric }) {
     const maximum = Math.max(1, ...books.map(book => book.value));
     return (
         <>
-            <RankHighlights books={books.slice(0, 3)} metric={metric} maximum={maximum} />
+            <RankHighlights books={books.slice(0, 3)} renderActions={renderActions} metric={metric} maximum={maximum} />
             <ol className="rank-rows" start={4}>
                 {books.slice(3).map((book, index) => (
                     <li className="rank-row" key={book.key}>
@@ -72,7 +71,7 @@ export default function RankedBooks({ books, metric }) {
                             <Heat value={book.value} maximum={maximum} />
                         </div>
                         <Availability number={book.number} />
-                        <div className="item-actions">{previewActions(book)}</div>
+                        <div className="item-actions">{renderActions(book)}</div>
                     </li>
                 ))}
             </ol>

@@ -23,10 +23,10 @@ function LibraryHeader() {
     );
 }
 
-export default function LibraryFrame({ children, className = '' }) {
+export default function LibraryFrame({ children, className = '', header = <LibraryHeader /> }) {
     return (
         <div className={`library-landing ${className}`}>
-            <LibraryHeader />
+            {header}
             <main>{children}</main>
             <footer>图书管理系统 © 2023 ZJC</footer>
         </div>
