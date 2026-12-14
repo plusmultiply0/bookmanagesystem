@@ -16,8 +16,11 @@ export function updateProfile(username, { tel, intro }) {
     return api.post('/selfchange', { username, tel: tel.trim(), intro: intro.trim() });
 }
 
-export function updatePassword(username, password, admin) {
-    return api.post('/pwdchange', { username, password, isadmin: admin ? 'true' : null });
+export async function updatePassword(currentPassword, password) {
+    const token = localStorage.getItem('loggedToken');
+    const { data } = await api.post('/pwdchange', { currentPassword, password });
+    if (!data?.access_token || localStorage.getItem('loggedToken') !== token) throw new Error();
+    localStorage.setItem('loggedToken', data.access_token);
 }
 
 export function clearMottos(username) {

@@ -92,11 +92,12 @@ test('编辑校验电话号码，取消后重置，保存失败保留输入，�
     expect(axios.post).toHaveBeenLastCalledWith('/selfchange', { username: info.username, tel: info.tel, intro: '' });
 });
 
-test.each([false, true])('修改密码按角色提交，不一致或失败时不显示成功，管理员=%s', async admin => {
+test.each([false, true])('修改密码只提交原密码与新密码，不一致或失败时不显示成功，管理员=%s', async admin => {
     if (admin) localStorage.setItem('admin', 'true');
     visit();
     fireEvent.click(button('账号安全'));
     const password = await screen.findByLabelText('新密码');
+    field(screen.getByLabelText('原密码'), 'OldPass9!');
     field(password, 'TestOnly!4321');
     field(screen.getByLabelText('确认密码'), 'different');
     fireEvent.click(await screen.findByRole('button', { name: '确认修改' }));
@@ -108,10 +109,11 @@ test.each([false, true])('修改密码按角色提交，不一致或失败时不
     fireEvent.click(await screen.findByRole('button', { name: '确认修改' }));
     await screen.findByText(/未能确认修改结果/);
     expect(screen.queryByText('密码已修改')).toBeNull();
+    axios.post.mockResolvedValueOnce({ data: { access_token: 'rotated' } });
     fireEvent.click(await screen.findByRole('button', { name: '确认修改' }));
     await screen.findByText('密码已修改');
     expect(axios.post).toHaveBeenLastCalledWith('/pwdchange', {
-        username: info.username, password: 'TestOnly!4321', isadmin: admin ? 'true' : null,
+        currentPassword: 'OldPass9!', password: 'TestOnly!4321',
     });
 });
 

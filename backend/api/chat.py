@@ -55,6 +55,10 @@ def _identity(request: Request, create=False):
                 raise ValueError
             with flask_app.app_context():
                 claims = decode_token(token)
+                if "account_version" in claims:
+                    from libraryms.account_access import session_account
+                    if not session_account(claims):
+                        raise ValueError
             role, uid = claims["account_role"], claims["account_id"]
             if (claims["type"] != "access" or not claims["sub"] or not claims["jti"]
                     or not claims.get("exp") or role not in ("reader", "admin")

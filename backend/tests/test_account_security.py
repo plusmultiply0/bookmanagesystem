@@ -68,3 +68,21 @@ class AccountTests(TestCase):
                      "/toeditusr", "/todelusr"):
             self.assertEqual(self.client.post(path, headers=headers, json={"username":"其他"}).status_code, 403)
         self.assertEqual(self.client.get("/selfdata", headers=headers).get_json()["username"], "书友")
+
+    def test_change_verifies_current_password_and_rotates_session(self):
+        headers = self.register()
+        change = {"password": "NextSecret8!", "isadmin": "true"}
+        self.assertEqual(self.client.post("/pwdchange", json=change, headers=headers).status_code, 400)
+        with patch("libraryms.views.login_guard") as guard:
+            change["currentPassword"] = "wrong"
+            self.assertEqual(self.client.post("/pwdchange", json=change, headers=headers).status_code, 403)
+            guard.return_value.failed.assert_called_once()
+            change["currentPassword"] = "Secret7!"
+            result = self.client.post("/pwdchange", json=change, headers=headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(self.client.get("/selfdata", headers=headers).status_code, 401)
+        new_headers = {"Authorization": "Bearer " + result.get_json()["access_token"]}
+        self.assertEqual(self.client.get("/selfdata", headers=new_headers).status_code, 200)
+        self.assertEqual(verified_login(self.client, username="书友", password="Secret7!").status_code, 401)
+        self.assertEqual(verified_login(self.client, username="书友", password="NextSecret8!").status_code, 200)
+        self.assertIsNone(self.reader.query.one().password)

@@ -46,7 +46,7 @@ function Profile({ username, admin }) {
                     <SafetyOutlined aria-hidden="true" />账号安全
                 </button>
             </Identity>
-            <ChangePassword username={username} admin={admin} open={dialog === 'password'}
+            <ChangePassword open={dialog === 'password'}
                 onClose={() => setDialog(null)} onSaved={() => notice.success('密码已修改')} />
             {info && <EditProfile info={info} open={dialog === 'edit'} onClose={() => setDialog(null)}
                 onSaved={data => { setInfo(data); notice.success('资料已更新'); }} />}

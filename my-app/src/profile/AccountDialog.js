@@ -19,8 +19,8 @@ export default function AccountDialog({ name, title, open, onClose, onSave, init
         try {
             await onSave(values);
             onClose();
-        } catch {
-            setFailed(true);
+        } catch (error) {
+            setFailed(typeof failure === 'function' ? failure(error) : failure);
         } finally {
             submitting.current = false;
             setBusy(false);
@@ -36,7 +36,7 @@ export default function AccountDialog({ name, title, open, onClose, onSave, init
             <Form id={name} name={name} layout="vertical" requiredMark={false} preserve={false}
                 disabled={busy} onFinish={submit} initialValues={initialValues}>
                 {children}
-                {failed && <Alert type="error" showIcon message={failure} />}
+                {failed && <Alert type="error" showIcon message={failed} />}
             </Form>
         </Modal>
     );

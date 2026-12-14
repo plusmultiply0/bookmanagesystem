@@ -14,12 +14,16 @@ function PasswordStrength({ password = '' }) {
     );
 }
 
-export default function NewPasswordFields({ label = '密码' }) {
+export default function NewPasswordFields({ label = '密码', checkCurrent = false }) {
     const password = Form.useWatch('password');
     return (
         <>
             <div className="new-password-fields">
-                <Form.Item name="password" label={label} rules={[
+                <Form.Item name="password" label={label} dependencies={checkCurrent ? ['currentPassword'] : []} rules={[
+                    ({ getFieldValue }) => ({
+                        validator: (_, value) => checkCurrent && value && value === getFieldValue('currentPassword')
+                            ? Promise.reject(new Error('新密码不能与原密码相同')) : Promise.resolve(),
+                    }),
                     { required: true, whitespace: true, message: '请设置密码' },
                     { max: 30, message: '密码不能超过 30 个字符' },
                 ]}>
