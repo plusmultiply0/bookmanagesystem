@@ -1,5 +1,5 @@
 import Filters, { defaults, filterBooks } from './Filters';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pagination } from 'antd';
 import ResultState from './ResultState';
 import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
@@ -7,6 +7,7 @@ import BookItem from './BookItem';
 
 export default function CatalogResults({ search, renderActions }) {
     const { books, current, pageSize, loading, error, keyword, awaitingSubmit, handlePageChange, retry } = search;
+    const list = useRef(null);
     const [cards, setCards] = useState(() => localStorage.getItem('catalog.view') !== 'list');
     function changeView(grid) {
         setCards(grid);
@@ -20,6 +21,11 @@ export default function CatalogResults({ search, renderActions }) {
     }
     const start = (current - 1) * pageSize;
     const page = results.slice(start, start + pageSize);
+    function changePage(next, size) {
+        handlePageChange(next, size);
+        list.current?.scrollIntoView?.({ block: 'start' });
+    }
+
     function content() {
         if (loading) {
             const ai = search.mode !== 'keyword' && keyword.trim();
@@ -39,14 +45,14 @@ export default function CatalogResults({ search, renderActions }) {
                         actions={renderActions(book)} />)}
                 </div>
                 <Pagination className="catalog-pagination" current={current} pageSize={pageSize}
-                    total={results.length} onChange={handlePageChange} hideOnSinglePage={pageSize === 10} />
+                    total={results.length} onChange={changePage} hideOnSinglePage={pageSize === 10} />
             </>
         );
     }
     return (
-        <>
-            <Filters filters={filters} onChange={changeFilters} count={results.length}
-                books={books} ranked={search.mode !== 'keyword' && Boolean(keyword.trim())}>
+        <div ref={list}>
+            <Filters filters={filters} onChange={changeFilters} count={awaitingSubmit ? 0 : results.length}
+                books={awaitingSubmit ? [] : books} ranked={search.mode !== 'keyword' && Boolean(keyword.trim())}>
                 <div className="catalog-views" role="group" aria-label="展示方式">
                     <button aria-pressed={cards} onClick={() => changeView(true)}>
                         <AppstoreOutlined aria-hidden="true" />书架
@@ -57,6 +63,6 @@ export default function CatalogResults({ search, renderActions }) {
                 </div>
             </Filters>
             {content()}
-        </>
+        </div>
     );
 }

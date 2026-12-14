@@ -160,10 +160,17 @@
     .catalog-search .library-modes .mode-long { display: none; }
     .catalog-search .library-modes .mode-short { display: flex; white-space: nowrap; padding-inline: 0; }
     .catalog-search .library-modes span { justify-content: center; padding: 6px; border: 0; border-radius: 7px; }
-    .catalog-search .library-modes input:checked + span { background: #e1eadd; }
+    .catalog-search .library-modes input:checked ~ .mode-short {
+        color: var(--green);
+        background: #e1eadd;
+        font-weight: bold;
+    }
+    .catalog-search .library-modes input:focus-visible ~ .mode-short {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+    }
     .catalog-search .library-modes svg { display: none; }
-    .catalog-toolbar { justify-content: space-between; }
-    .catalog-toolbar { gap: 5px; }
+    .catalog-toolbar { justify-content: space-between; gap: 5px; }
     .rank-row { padding-inline: 9px; font-size: 12px; }
     .ranking-tabs a .anticon { display: none; }
     .catalog-rows .item-actions { grid-column: 1 / -1; width: 100%; }
