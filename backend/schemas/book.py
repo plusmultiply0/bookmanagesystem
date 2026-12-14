@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
 class SearchField(str, Enum):
@@ -14,7 +14,7 @@ class SearchField(str, Enum):
 class BookResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    key: int = Field(validation_alias="bid")
+    key: int = Field(validation_alias=AliasChoices("bid", "key"))
     name: str | None
     author: str | None
     publish: str | None

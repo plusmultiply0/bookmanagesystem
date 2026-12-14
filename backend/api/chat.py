@@ -28,6 +28,7 @@ from services.ask_limiter import AskBusy
 from services.conversation_service import Account, ConversationError
 from services.chat_service import ChatService
 from services.rag_config import ChatConfig
+from services.redis_backend import get_redis
 from services.stream_service import stream_turn
 
 router = APIRouter(prefix="/api/books", tags=["多轮问答"])
@@ -42,7 +43,7 @@ def get_store():
         raise HTTPException(503, "会话配置无效，请联系管理员") from None
     if not settings.chat_enabled:
         raise HTTPException(503, "chat_disabled")
-    return ChatService(settings)
+    return ChatService(settings, backend=get_redis())
 
 
 def _identity(request: Request, create=False):

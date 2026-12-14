@@ -7,12 +7,15 @@ from uuid import uuid4
 from schemas.conversation import ChatRequest, History
 from services.conversation_service import Account, ConversationError, ConversationStore
 from services.rag_config import ChatConfig
+from services.redis_guests import RedisGuests
 
 
 class ChatService:
-    def __init__(self, config: ChatConfig, repository=None):
+    def __init__(self, config: ChatConfig, repository=None, backend=None):
         self.config = config
         self.memory = ConversationStore(config)
+        self.backend = backend if backend and backend.enabled else None
+        self.guests = RedisGuests(self.backend, config) if self.backend else None
         if repository is None:
             from services.chat_repository import ChatRepository
             repository = ChatRepository(config)
@@ -23,6 +26,11 @@ class ChatService:
     def persistent(self, owner):
         return isinstance(owner, Account) and self.config.chat_persistence_enabled
 
+    def _temporary(self, owner, key):
+        if self.guests and isinstance(owner, str) and (not key or key.startswith("r.")):
+            return self.guests
+        return self.memory
+
     def managed(self, owner):
         if not isinstance(owner, Account):
             raise ConversationError(401, "请登录后管理历史会话")
@@ -32,12 +40,12 @@ class ChatService:
 
     def history(self, owner, key, limit=None, before=None):
         if not self.persistent(owner):
-            return self.memory.history(owner, key)
+            return self._temporary(owner, key).history(owner, key)
         return self.repository.history(owner, key, limit or self.config.chat_history_page_size, before)
 
     def delete(self, owner, key):
         if not self.persistent(owner):
-            return self.memory.delete(owner, key)
+            return self._temporary(owner, key).delete(owner, key)
         return self.repository.delete(owner, key)
 
     def clear(self, owner):
@@ -50,7 +58,7 @@ class ChatService:
     @contextmanager
     def reserve(self, owner, request: ChatRequest):
         if not self.persistent(owner):
-            with self.memory.reserve(owner, request) as reservation:
+            with self._temporary(owner, request.conversation_id).reserve(owner, request) as reservation:
                 yield reservation
             return
 
