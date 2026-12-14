@@ -18,3 +18,5 @@
 }
 .study-readonly dt { color: var(--muted); font-size: 13px; }
 .study-readonly dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.study-password-hint { font-size: 14px; color: var(--muted); margin: 0 0 18px; }
+.study-dialog .new-password-fields .password-strength { top: 3px; }

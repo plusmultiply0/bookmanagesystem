@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Modal, Form, Input, Typography, List, Skeleton, message } from 'antd';
+import { Button, Form, Input, Typography, List, Skeleton, message } from 'antd';
 
 import axios from 'axios'
 import CollectionFrame from './components/CollectionFrame';
@@ -7,6 +7,7 @@ import ReaderHeader from './member/ReaderHeader';
 
 import { EditOutlined, SafetyOutlined } from '@ant-design/icons';
 import ReadingStats from './profile/ReadingStats';
+import ChangePassword from './profile/ChangePassword';
 import EditProfile from './profile/EditProfile';
 import ProfileDetails from './profile/ProfileDetails';
 import './profile/Profile.css';
@@ -24,6 +25,7 @@ const Self = ()=>{
 
     // 获取用户信息
     const self = window.localStorage.getItem('loggedUser')
+    const admin = localStorage.getItem('admin') === 'true';
     const res = {"username":self}
     useEffect(() => {
         // console.log('self info')
@@ -41,12 +43,16 @@ const Self = ()=>{
     return(
         <>
             {holder}
-            <Identity username={self} intro={info.intro} admin={localStorage.getItem('admin') === 'true'}>
+            <Identity username={self} intro={info.intro} admin={admin}>
                 <button className="preview-action primary" disabled={!info.username} onClick={() => setDialog('edit')}>
                     <EditOutlined aria-hidden="true" />编辑资料
                 </button>
-                <EditPwd />
+                <button className="preview-action" onClick={() => setDialog('password')}>
+                    <SafetyOutlined aria-hidden="true" />账号安全
+                </button>
             </Identity>
+            <ChangePassword username={self} admin={admin} open={dialog === 'password'}
+                onClose={() => setDialog(null)} onSaved={() => notice.success('密码已修改')} />
             <EditProfile info={info} open={dialog === 'edit'} onClose={() => setDialog(null)}
                 onSaved={data => { setInfo(data); notice.success('资料已更新'); }} />
             <div className="library-width study-content">
@@ -63,120 +69,6 @@ const Self = ()=>{
         </>
     );
 }
-// 修改密码
-const EditPwd = ()=>{
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const showModal = () => {
-        setIsModalOpen(true);
-    };
-
-    const pwdUrl = 'http://127.0.0.1:5000/pwdchange'
-    // 登录post函数
-    const uniPost = async res => {
-        const response = await axios.post(pwdUrl, res)
-        // console.log('response.data:',response.data)
-        return response.data
-    }
-
-    const handleOk = async() => {
-        // console.log({ firstPwd, secondPwd })
-        if (firstPwd == secondPwd){
-            // console.log('same,ok!')
-            messageApi.open({
-                type: 'success',
-                content: '修改密码成功！',
-            });
-
-            const self = window.localStorage.getItem('loggedUser')
-            const newValues = {
-                "username": self,
-                "password":secondPwd,
-                "isadmin": window.localStorage.getItem('admin')
-            }
-            // console.log(newValues)
-            const res1 = await uniPost(newValues)
-            // console.log('res1:', res1)
-        }
-        setIsModalOpen(false);
-    };
-
-    const handleCancel = () => {
-        setIsModalOpen(false);
-    };
-
-    const onFinish = (values) => {
-        console.log('Received values of form: ', values);
-    };
-    const [form] = Form.useForm();
-
-    const [firstPwd, setFirstPwd] = useState('')
-    const [secondPwd, setSecondPwd] = useState('')
-
-    const handleFirst = (event)=>{
-        setFirstPwd(event.target.value)
-    }
-    const handleSecond = (event) => {
-        setSecondPwd(event.target.value)
-    }
-
-    return(
-        <>
-            {contextHolder}
-            <button className="preview-action" onClick={showModal}><SafetyOutlined />账号安全</button>
-            <Modal open={isModalOpen} onOk={handleOk} onCancel={handleCancel} okText="确认" cancelText="取消">
-                <Form
-                    form={form}
-                    name="pwd"
-                    onFinish={onFinish}
-                    scrollToFirstError
-                >
-                    <Form.Item>
-                        修改密码
-                    </Form.Item>
-                    <Form.Item
-                        name="password"
-                        label="新密码"
-                        rules={[
-                            {
-                                required: true,
-                                message: '请输入你的密码！',
-                            },
-                        ]}
-                        hasFeedback
-                    >
-                        <Input.Password value={firstPwd} onChange={handleFirst }/>
-                    </Form.Item>
-
-                    <Form.Item
-                        name="confirm"
-                        label="确认密码"
-                        dependencies={['password']}
-                        hasFeedback
-                        rules={[
-                            {
-                                required: true,
-                                message: '请确认你的密码！',
-                            },
-                            ({ getFieldValue }) => ({
-                                validator(_, value) {
-                                    if (!value || getFieldValue('password') === value) {
-                                        return Promise.resolve();
-                                    }
-                                    return Promise.reject(new Error('两次输入的密码不一致！'));
-                                },
-                            }),
-                        ]}
-                    >
-                        <Input.Password value={secondPwd} onChange={handleSecond }/>
-                    </Form.Item>
-                </Form>
-            </Modal>
-        </>
-    );
-}
-
 // 想法发布
 const IdeaRelease = ()=>{
     const [ideaText,setIdeaText] = useState('')

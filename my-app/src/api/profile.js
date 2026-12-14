@@ -18,3 +18,7 @@ export function getProfile(username, signal) {
 export function updateProfile(username, { tel, intro }) {
     return api.post('/selfchange', { username, tel: tel.trim(), intro: intro.trim() });
 }
+
+export function updatePassword(username, password, admin) {
+    return api.post('/pwdchange', { username, password, isadmin: admin ? 'true' : null });
+}
