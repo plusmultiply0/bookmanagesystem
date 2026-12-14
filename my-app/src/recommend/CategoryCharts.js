@@ -30,7 +30,8 @@ function Distribution({ categories }) {
             </ol>
             {categories.length > 5 && (
                 <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                    {expanded ? <>收起类别 <UpOutlined /></> : <>查看全部 {categories.length} 类 <DownOutlined /></>}
+                    {expanded ? <>收起类别 <UpOutlined aria-hidden="true" /></> :
+                        <>查看全部 {categories.length} 类 <DownOutlined aria-hidden="true" /></>}
                 </button>
             )}
         </section>
