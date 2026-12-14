@@ -10,6 +10,12 @@ from schemas.conversation import ChatRequest, History, Turn
 from services.rag_config import ChatConfig
 
 
+@dataclass(frozen=True)
+class Account:
+    role: str
+    user_id: int
+
+
 class ConversationError(Exception):
     def __init__(self, status: int, detail: str):
         self.status = status
@@ -18,7 +24,7 @@ class ConversationError(Exception):
 
 @dataclass
 class _Session:
-    owner: str
+    owner: Account | str
     touched: float
     turns: list[Turn] = field(default_factory=list)
     busy: bool = False
@@ -36,13 +42,13 @@ class ConversationStore:
             if not session.busy and now - session.touched >= self.config.chat_session_ttl:
                 del self._sessions[key]
 
-    def _lookup(self, owner: str, key: str) -> _Session:
+    def _lookup(self, owner: Account | str, key: str) -> _Session:
         session = self._sessions.get(key)
         if not session or session.owner != owner:
             raise ConversationError(404, "会话已过期或不存在，请新建对话")
         return session
 
-    def history(self, owner: str, key: str) -> History:
+    def history(self, owner: Account | str, key: str) -> History:
         with self._lock:
             now = self._clock()
             self._purge(now)
@@ -50,7 +56,7 @@ class ConversationStore:
             session.touched = now
             return History(conversation_id=key, turns=session.turns)
 
-    def delete(self, owner: str, key: str) -> None:
+    def delete(self, owner: Account | str, key: str) -> None:
         with self._lock:
             self._purge(self._clock())
             self._lookup(owner, key)
@@ -58,7 +64,7 @@ class ConversationStore:
             del self._sessions[key]
 
     @contextmanager
-    def reserve(self, owner: str, request: ChatRequest):
+    def reserve(self, owner: Account | str, request: ChatRequest):
         with self._lock:
             now = self._clock()
             self._purge(now)

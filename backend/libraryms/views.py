@@ -83,7 +83,10 @@ def login():
                 return jsonify({"msg": "密码错误"}), 401
 
     # 用户名和密码正确，返回token
-    access_token = create_access_token(identity=username)
+    access_token = create_access_token(identity=res1.username, additional_claims={
+        "account_role": "admin" if isadmin else "reader",
+        "account_id": res1.aid if isadmin else res1.nid,
+    })
     return jsonify(access_token=access_token)
 
 @app.route("/register", methods=["POST"])

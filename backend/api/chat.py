@@ -23,7 +23,7 @@ from api import books
 from libraryms import app as flask_app
 from schemas.conversation import ChatRequest
 from services.ask_limiter import AskBusy
-from services.conversation_service import ConversationError, ConversationStore
+from services.conversation_service import Account, ConversationError, ConversationStore
 from services.rag_config import ChatConfig
 from services.stream_service import stream_turn
 
@@ -51,12 +51,14 @@ def _identity(request: Request, create=False):
                 raise ValueError
             with flask_app.app_context():
                 claims = decode_token(token)
+            role, uid = claims["account_role"], claims["account_id"]
             if (claims["type"] != "access" or not claims["sub"] or not claims["jti"]
-                    or not claims.get("exp")):
+                    or not claims.get("exp") or role not in ("reader", "admin")
+                    or type(uid) is not int or uid <= 0):
                 raise ValueError
         except (JWTExtendedException, PyJWTError, KeyError, ValueError, TypeError):
             raise HTTPException(401, "登录已失效，请重新登录") from None
-        return f"user:{claims['sub']}:{claims['jti']}", None
+        return Account(role, uid), None
 
     token = request.headers.get("x-guest-token")
     issued = None

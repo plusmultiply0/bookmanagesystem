@@ -88,22 +88,29 @@ class ChatApiTests(TestCase):
             self.assertEqual(response.status_code, 429)
             self.assertIn("retry-after", response.headers)
 
-    def test_login_is_bound_to_access_token_not_just_account_name(self):
+    def test_login_is_bound_to_signed_role_and_account_id(self):
         from flask_jwt_extended import create_access_token, create_refresh_token
         from libraryms import app
 
         with app.app_context():
-            token = create_access_token(identity="reader")
-            other = create_access_token(identity="reader")
-            refresh = create_refresh_token(identity="reader")
-            expired = create_access_token(identity="reader", expires_delta=timedelta(seconds=-1))
+            def issue(role="reader", uid=1, **kw):
+                return create_access_token(identity="reader", additional_claims={
+                    "account_id": uid, "account_role": role}, **kw)
+
+            token, relogin, other = issue(), issue(), issue(uid=2)
+            admin, legacy = issue("admin"), create_access_token(identity="reader")
+            refresh = create_refresh_token(identity="reader", additional_claims={
+                "account_id": 1, "account_role": "reader"})
+            expired = issue(expires_delta=timedelta(seconds=-1))
         headers = {"Authorization": "Bearer " + token}
         response = self.client.post(PATH, headers=headers, json={"question": "科幻"})
         start = parse(response)[0]
         self.assertNotIn("guest_token", start)
         path = HISTORY + start["conversation_id"]
         self.assertEqual(self.client.get(path, headers=headers).status_code, 200)
-        for bad, code in [(other, 404), (refresh, 401), (expired, 401), ("invalid", 401)]:
+        self.assertEqual(self.client.get(path, headers={"Authorization": "Bearer " + relogin}).status_code, 200)
+        for bad, code in [(other, 404), (admin, 404), (legacy, 401), (refresh, 401),
+                          (expired, 401), ("invalid", 401)]:
             headers = {"Authorization": "Bearer " + bad, "X-Guest-Token": "x" * 43}
             self.assertEqual(self.client.get(path, headers=headers).status_code, code)
             self.assertEqual(self.client.delete(path, headers=headers).status_code, code)
