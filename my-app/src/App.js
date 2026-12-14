@@ -3,19 +3,20 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import LandingPage from './components/LandingPage';
 import './App.css';
 
+const AuthPage = lazy(() => import('./components/AuthPage'));
 const LibraryRoutes = lazy(() => import('./LibraryRoutes'));
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="*" element={
-          <Suspense fallback={<div className="form" role="status">正在加载页面…</div>}>
-            <LibraryRoutes />
-          </Suspense>
-        } />
-      </Routes>
+      <Suspense fallback={<div className="page-loading" role="status">正在加载页面…</div>}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage register />} />
+          <Route path="*" element={<LibraryRoutes />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

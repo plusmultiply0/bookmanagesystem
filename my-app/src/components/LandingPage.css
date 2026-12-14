@@ -1,9 +1,13 @@
+.library-auth,
 .library-landing {
     --ink: #163e34;
     --green: #185441;
     --muted: #5a6b63;
     --paper: #f9f7ef;
     --serif: "Songti SC", "Noto Serif CJK SC", "STSong", "SimSun", serif;
+}
+
+.library-landing {
     display: flex;
     flex-direction: column;
     min-height: 100vh;

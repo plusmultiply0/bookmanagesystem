@@ -19,23 +19,12 @@
   opacity: .7;
 }
 
-.loginform{
-  width: 320px;
-  height: auto;
-  padding: 36px;
-  margin-top: -200px;
-  background-color: white;
-}
-
-.registerbutton{
-  margin-left: 100px;
-}
-
-.registerform{
-  margin-top: -200px;
-  background-color: white;
-  padding-right: 20px;
-  padding-top: 20px;
+.page-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  color: #163e34;
+  background: #f9f7ef;
 }
 
 .mainpage{
@@ -60,13 +49,6 @@
 .header{
   display: flex;
   justify-content: space-between;
-}
-
-.loginalert,.registeralert{
-  position: absolute;
-  top: 10%;
-  left: 50%; 
-  transform: translate(-50%,-50%);
 }
 
 .smilehover:hover{

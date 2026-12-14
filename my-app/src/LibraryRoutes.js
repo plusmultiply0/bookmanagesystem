@@ -1,6 +1,4 @@
 import { Routes, Route } from 'react-router-dom';
-import LoginForm from './loginForm';
-import RegisterForm from './registerForm';
 import Home from './home';
 import { BookPreview, FrameForAll } from './beforeLogin';
 import { PreviewHotRanking } from './beforeLoginHot'
@@ -19,8 +17,6 @@ export default function LibraryRoutes() {
   return (
     <div className="form">
       <Routes>
-        <Route path='/login' element={<LoginForm/>}/>
-        <Route path='/register' element={<RegisterForm/>}/>
         <Route path="/preview" element={<FrameForAll />}>
           <Route path="/preview/books" element={<BookPreview />} />
           <Route path="/preview/hotRanking" element={<PreviewHotRanking />} />
