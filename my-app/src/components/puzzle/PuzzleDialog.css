@@ -1,0 +1,82 @@
+.puzzle-dialog .ant-modal-content {
+    --pine: #185441;
+    --ink: #163e34;
+    --muted: #5a6b63;
+    --gold: #b47729;
+    --gutter: 24px;
+    background: #fffefa;
+    border-radius: 20px;
+    padding: 20px var(--gutter);
+    box-shadow: 0 24px 72px #0a241d40;
+}
+
+.puzzle-dialog .ant-modal-header {
+    margin-bottom: 16px;
+    background: transparent;
+}
+
+.puzzle-dialog .ant-modal-title {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font: bold 23px/32px "Songti SC", "STSong", "SimSun", serif;
+    letter-spacing: .06em;
+    color: var(--ink);
+}
+
+.puzzle-dialog .ant-modal-title .anticon {
+    color: var(--pine);
+    font-size: 22px;
+}
+
+.puzzle-dialog button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    border: 0;
+    border-radius: 6px;
+    min-height: 40px;
+}
+
+.puzzle-dialog button:hover:enabled {
+    background: #edf3eb;
+    color: var(--pine);
+}
+
+.puzzle-dialog button:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.puzzle-dialog :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.puzzle-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    position: absolute;
+    top: 16px;
+    right: calc(var(--gutter) - 10px);
+}
+
+.puzzle-actions button:last-child {
+    width: 40px;
+    font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .puzzle-dialog .ant-modal,
+    .puzzle-dialog .ant-modal * {
+        animation-duration: 0s !important;
+        transition-duration: 0s !important;
+    }
+}
