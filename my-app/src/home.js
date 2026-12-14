@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { saveChat } from './api/chat';
+import logout from './utils/logout';
 
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 
@@ -34,14 +34,14 @@ function getItem(label, key, icon, children, type) {
     };
 }
 const allitems = [
-    getItem('图书管理', 'sub1', <BookOutlined />, [getItem(<Link to="/home/bookList">图书列表</Link>, 'g1'), getItem(<Link to="/home/hotRanking">热门排行</Link>, 'g2'), getItem(<Link to="/home/messageBoard">留言板</Link>, 'g3')]),
+    getItem('图书管理', 'sub1', <BookOutlined />, [getItem(<Link to="/home/bookList">馆藏浏览</Link>, 'g1'), getItem(<Link to="/home/hotRanking">热门排行</Link>, 'g2'), getItem(<Link to="/home/messageBoard">留言板</Link>, 'g3')]),
     getItem('借阅管理', 'sub2', <LaptopOutlined />, [getItem(<Link to="/home/borrowList">借阅列表</Link>, 'g4'), getItem(<Link to="/home/borrowHistory">借阅历史</Link>, 'g5'), getItem(<Link to="/home/defaultRecord">图书违约</Link>, 'g6')]),
     getItem('收藏管理', 'sub3', <AppstoreOutlined />, [getItem(<Link to="/home/collectList">收藏列表</Link>,'g7')]),
     getItem('个人中心', 'sub4', <UserOutlined />, [getItem(<Link to="/home/self">基本信息</Link>, 'g8'), getItem(<Link to="/home/userProfile">个性推荐</Link>, 'g9'), getItem(<Link to="/home/infoCheck">信息审核</Link>, 'g10'), getItem(<Link to="/home/readerManage">读者管理</Link>, 'g11')])
 ]
 
 const normalitems = [
-    getItem('图书管理', 'sub1', <BookOutlined />, [getItem(<Link to="/home/bookList">图书列表</Link>, 'g1'), getItem(<Link to="/home/hotRanking">热门排行</Link>, 'g2') ,getItem(<Link to="/home/messageBoard">留言板</Link>, 'g3')]),
+    getItem('图书管理', 'sub1', <BookOutlined />, [getItem(<Link to="/home/bookList">馆藏浏览</Link>, 'g1'), getItem(<Link to="/home/hotRanking">热门排行</Link>, 'g2') ,getItem(<Link to="/home/messageBoard">留言板</Link>, 'g3')]),
     getItem('借阅管理', 'sub2', <LaptopOutlined />, [getItem(<Link to="/home/borrowList">借阅列表</Link>, 'g4'), getItem(<Link to="/home/borrowHistory">借阅历史</Link>, 'g5'), getItem(<Link to="/home/defaultRecord">图书违约</Link>, 'g6')]),
     getItem('收藏管理', 'sub3', <AppstoreOutlined />, [getItem(<Link to="/home/collectList">收藏列表</Link>, 'g7')]),
     getItem('个人中心', 'sub4', <UserOutlined />, [getItem(<Link to="/home/self">基本信息</Link>, 'g8'), getItem(<Link to="/home/userProfile">个性推荐</Link>, 'g9')])
@@ -50,7 +50,7 @@ const normalitems = [
 // 面包屑
 const breadcrumbNameMap = {
     '/home':'主页',
-    '/home/bookList': '图书管理 / 图书列表',
+    '/home/bookList': '图书管理 / 馆藏浏览',
     '/home/hotRanking': '图书管理 / 热门排行',
     '/home/messageBoard': '图书管理 / 留言板',
     '/home/borrowList': '借阅管理 / 借阅列表',
@@ -64,8 +64,7 @@ const breadcrumbNameMap = {
 };
 
 const MainPage = () => {
-    const admin = window.localStorage.getItem('admin')
-    const [isAdmin, setAdmin] = useState(admin)
+    const isAdmin = localStorage.getItem('admin') === 'true';
 
     // 面包屑
     const location = useLocation();
@@ -163,14 +162,8 @@ const LoginStatus = ()=>{
     const [isLogin,setLogin]=useState(true)
 
     const handleClick = ()=>{
-        // console.log('delete ok!')
-        saveChat(null)
-        window.localStorage.removeItem('loggedUser')
-        window.localStorage.removeItem('loggedToken')
-        if (window.localStorage.getItem('admin')){
-            window.localStorage.removeItem('admin')
-        }
-        setLogin(false)
+        logout();
+        setLogin(false);
     }
 
     const items = [

@@ -1,14 +1,20 @@
 import { Link, NavLink } from 'react-router-dom';
 import './LandingPage.css';
 
+export function LibraryBrand({ to = '/' }) {
+    return (
+        <Link className="library-brand" to={to}>
+            <img src={`${process.env.PUBLIC_URL}/library.svg`} alt="" width="44" height="40" />
+            图书管理系统
+        </Link>
+    );
+}
+
 function LibraryHeader() {
     return (
         <header className="library-header">
             <div className="library-width library-topbar">
-                <Link className="library-brand" to="/">
-                    <img src={`${process.env.PUBLIC_URL}/library.svg`} alt="" width="44" height="40" />
-                    图书管理系统
-                </Link>
+                <LibraryBrand />
                 <nav aria-label="主导航">
                     <NavLink to="/" end>首页</NavLink>
                     <NavLink to="/preview/books" end>馆藏浏览</NavLink>
