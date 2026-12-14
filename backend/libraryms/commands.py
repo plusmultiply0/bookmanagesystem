@@ -15,6 +15,16 @@ def init_chat_db():
     click.echo("Chat tables ready.")
 
 
+@app.cli.command("prune-chat-history")
+def prune_chat_history():
+    """清理超过配置保留期限的会话及消息。"""
+    from services.chat_repository import ChatRepository
+    from services.rag_config import ChatConfig
+
+    count = ChatRepository(ChatConfig.from_env()).prune()
+    click.echo(f"Expired conversations removed: {count}")
+
+
 # 初始化数据库，建表
 @app.cli.command()
 @click.option('--drop', is_flag=True, help='Create after drop.')

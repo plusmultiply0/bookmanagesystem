@@ -1,0 +1,83 @@
+"""会话路由与生成占用。单进程内拒绝并发追问，数据库版本防止迟到覆盖。"""
+
+from contextlib import contextmanager
+from threading import Lock
+from uuid import uuid4
+
+from schemas.conversation import ChatRequest, History
+from services.conversation_service import Account, ConversationError, ConversationStore
+from services.rag_config import ChatConfig
+
+
+class ChatService:
+    def __init__(self, config: ChatConfig, repository=None):
+        self.config = config
+        self.memory = ConversationStore(config)
+        if repository is None:
+            from services.chat_repository import ChatRepository
+            repository = ChatRepository(config)
+        self.repository = repository
+        self._busy = set()
+        self._lock = Lock()
+
+    def persistent(self, owner):
+        return isinstance(owner, Account) and self.config.chat_persistence_enabled
+
+    def managed(self, owner):
+        if not isinstance(owner, Account):
+            raise ConversationError(401, "请登录后管理历史会话")
+        if not self.config.chat_persistence_enabled:
+            raise ConversationError(503, "history_disabled")
+        return self.repository
+
+    def history(self, owner, key, limit=None, before=None):
+        if not self.persistent(owner):
+            return self.memory.history(owner, key)
+        return self.repository.history(owner, key, limit or self.config.chat_history_page_size, before)
+
+    def delete(self, owner, key):
+        if not self.persistent(owner):
+            return self.memory.delete(owner, key)
+        return self.repository.delete(owner, key)
+
+    def clear(self, owner):
+        repo = self.managed(owner)
+        with self._lock:
+            if any(user == owner for user, _ in self._busy):
+                raise ConversationError(409, "请等待生成结束后再清空历史")
+        return repo.clear(owner)
+
+    @contextmanager
+    def reserve(self, owner, request: ChatRequest):
+        if not self.persistent(owner):
+            with self.memory.reserve(owner, request) as reservation:
+                yield reservation
+            return
+
+        key = request.conversation_id or uuid4().hex
+        ticket = (owner, key)
+        with self._lock:
+            if ticket in self._busy:
+                raise ConversationError(409, "当前对话正在生成，请稍后重试")
+            self._busy.add(ticket)
+        try:
+            if request.conversation_id:
+                limit = self.config.chat_max_rounds + int(bool(request.regenerate_id))
+                page = self.repository.history(owner, key, limit)
+                version, turns = page.version, page.turns
+            else:
+                # 第一轮成功后再创建会话，失败和取消不会留下空记录。
+                version, turns = None, []
+            if request.regenerate_id:
+                if (not turns or turns[-1].request_id != request.regenerate_id
+                        or turns[-1].question != request.question):
+                    raise ConversationError(409, "仅支持重新生成最后一轮，请刷新对话")
+                turns = turns[:-1]
+
+            def save(turn):
+                return self.repository.save(owner, key, version, turn, request.regenerate_id)
+
+            yield History(conversation_id=key, turns=turns), save
+        finally:
+            with self._lock:
+                self._busy.discard(ticket)
