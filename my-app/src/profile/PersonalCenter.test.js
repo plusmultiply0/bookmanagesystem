@@ -31,7 +31,7 @@ beforeEach(() => {
 function visit(overrides = {}) {
     const sources = {
         '/selfdata': info,
-        '/selfidea': [{ text: '不积跬步，无以至千里。' }],
+        '/selfidea': [{ id: 1, text: '不积跬步，无以至千里。' }],
         '/userprofilealldata': [{ type: '历史', value: 1 }, { type: '文学', value: 2 }],
         '/collectdata': [{ isbn: '42' }],
         '/borrowdata': ({ history }) => history ? [{}, {}] : [{ borrownum: 3 }],
@@ -128,6 +128,7 @@ test('座右铭拒绝空白，失败时保留草稿，清空需二次确认且�
     fireEvent.click(button('保存座右铭'));
     await screen.findByText(/添加失败/);
     expect(input).toHaveValue('  学而时习之  ');
+    axios.post.mockResolvedValueOnce({ data: { msg: 'ok！', id: 2 } });
     fireEvent.click(button('保存座右铭'));
     await screen.findByText('学而时习之', { selector: 'li' });
     fireEvent.click(button('全部删除'));

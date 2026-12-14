@@ -216,41 +216,42 @@ def pwdchange():
 @app.route('/selfidea', methods=["GET"])
 @cross_origin()
 def selfidea():
-    sth = request.args
-    # print(sth)
-    username = g.account.username
-    res1 = usridea.query.filter(usridea.username == username).all()
-    # print(res1)
-    response = []
-    for x in res1:
-        item = {'username':x.username,"text":x.text}
-        response.append(item)
-    # print(response)
-    return response
+    rows = usridea.query.filter_by(username=g.account.username).order_by(usridea.id).all()
+    return [{"id": row.id, "text": row.text, "username": row.username} for row in rows]
+
 
 @app.route('/addidea', methods=["POST"])
 @cross_origin()
 def addidea():
-    sth = request.json
-    # print('msg:', sth)
-    username = g.account.username
-    text = sth['text']
-    nitem = usridea(username=username, text=text)
-    db.session.add(nitem)
+    text = request.get_json().get("text")
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 100:
+        return jsonify(msg="座右铭需填写 1 到 100 个字符"), 400
+    item = usridea(username=g.account.username, text=text.strip())
+    db.session.add(item)
     db.session.commit()
-    return jsonify({"msg": "ok！"})
+    return jsonify(msg="ok！", id=item.id)
+
+
+@app.route('/delidea', methods=["POST"])
+@cross_origin()
+def delidea():
+    idea_id = request.get_json().get("id")
+    if type(idea_id) is not int or idea_id <= 0:
+        return jsonify(msg="请指定座右铭"), 400
+    deleted = usridea.query.filter_by(id=idea_id, username=g.account.username).delete()
+    if not deleted:
+        return jsonify(msg="没有找到这条座右铭"), 404
+    db.session.commit()
+    return jsonify(msg="ok！")
+
 
 @app.route('/delideas', methods=["POST"])
 @cross_origin()
 def delideas():
-    sth = request.json
-    # print('msg:', sth)
-    username = g.account.username
-    res1 = usridea.query.filter(usridea.username == username).all()
-    for x in res1:
-        db.session.delete(x)
+    usridea.query.filter_by(username=g.account.username).delete()
     db.session.commit()
-    return jsonify({"msg": "ok！"})
+    return jsonify(msg="ok！")
+
 
 # 用户画像
 @app.route('/userprofile', methods=["GET"])

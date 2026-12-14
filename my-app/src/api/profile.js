@@ -23,6 +23,10 @@ export async function updatePassword(currentPassword, password) {
     localStorage.setItem('loggedToken', data.access_token);
 }
 
+export function deleteMotto(id) {
+    return api.post('/delidea', { id });
+}
+
 export function clearMottos(username) {
     return api.post('/delideas', { username });
 }

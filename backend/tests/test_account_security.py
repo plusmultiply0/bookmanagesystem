@@ -86,3 +86,16 @@ class AccountTests(TestCase):
         self.assertEqual(verified_login(self.client, username="书友", password="Secret7!").status_code, 401)
         self.assertEqual(verified_login(self.client, username="书友", password="NextSecret8!").status_code, 200)
         self.assertIsNone(self.reader.query.one().password)
+
+    def test_motto_is_owned_and_duplicate_text_is_independent(self):
+        headers = self.register()
+        other = self.register("乙")
+        def post(path, payload, owner=headers):
+            return self.client.post(path, json=payload, headers=owner)
+        self.assertEqual(post("/addidea", {"text":" "}).status_code, 400)
+        first, second = [post("/addidea", {"text":"静读"}).get_json()["id"] for _ in range(2)]
+        self.assertEqual(post("/delidea", {"id":first}, other).status_code, 404)
+        self.assertEqual(post("/delidea", {}).status_code, 400)
+        self.assertEqual(post("/delidea", {"id":first}).status_code, 200)
+        rows = self.client.get("/selfidea", headers=headers).get_json()
+        self.assertEqual([row["id"] for row in rows], [second])

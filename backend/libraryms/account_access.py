@@ -8,7 +8,7 @@ from libraryms import app, db
 from libraryms.account_security import AccountSecurity
 from libraryms.models import adminusr, normalusr
 
-PROFILE = {"self", "selfchange", "pwdchange", "selfidea", "addidea", "delideas",
+PROFILE = {"self", "selfchange", "pwdchange", "selfidea", "addidea", "delidea", "delideas",
            "userprofile", "userprofilealldata", "userrecommend"}
 READER = {"collectdata", "tocollect", "borrowdata", "toborrow", "beforetoreturn",
           "defaultdata", "defaultpay"}

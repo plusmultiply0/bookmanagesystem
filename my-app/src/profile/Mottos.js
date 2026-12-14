@@ -23,7 +23,7 @@ export default function Mottos({ username, notice }) {
         try {
             const { data } = await addMotto(username, text);
             if (!/^ok[!！]?$/i.test(data?.msg)) throw new Error();
-            setItems(current => [...current, { username, text }]);
+            setItems(current => [...current, { id: data.id, username, text }]);
             setDraft('');
             setWriting(false);
             notice.success('已添加座右铭');
@@ -57,8 +57,13 @@ export default function Mottos({ username, notice }) {
                 </div>
             </form>}
             {items && !items.length && !writing && <p className="study-empty">写下喜欢的句子，作为自己的阅读寄语。</p>}
-            {items && <ul>{[...items].reverse().map(({ text }, index) =>
-                <li key={items.length - index}>{text}</li>)}</ul>}
+            {items && <ul>{[...items].reverse().map(({ id, text }) =>
+                <li key={id}>{text}
+                    {!writing && id && <ClearMottos idea={{ id, text }} onCleared={() => {
+                        setItems(list => list.filter(item => item.id !== id));
+                        notice.success('已删除这条座右铭');
+                    }} />}
+                </li>)}</ul>}
             {!writing && <ClearMottos count={items?.length} username={username} onCleared={() => {
                 setItems([]);
                 notice.success('座右铭已清空');

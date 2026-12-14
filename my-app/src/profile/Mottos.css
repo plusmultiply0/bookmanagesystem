@@ -34,3 +34,17 @@
 .study-mottos .study-link { min-height: 30px; }
 .study-mottos .study-link:disabled { opacity: .6; }
 .study-mottos button.clear-mottos { margin: 12px 0 -7px auto; font-size: 13px; color: #895549; }
+
+.study-mottos li { padding-right: 48px; }
+.study-mottos .delete-motto {
+    position: absolute;
+    bottom: 2px;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+    color: #895549;
+    border-radius: 50%;
+}
+.study-mottos .delete-motto:hover { background: #f6e4da; color: #9b3727; }
+.motto-confirm { white-space: pre-wrap; overflow-wrap: anywhere; }
