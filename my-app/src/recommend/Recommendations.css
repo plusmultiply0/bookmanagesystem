@@ -65,3 +65,14 @@
 }
 .taste-panel .study-empty { color: var(--muted); }
 .taste-panel .study-link { color: var(--green); margin-left: 10px; text-decoration: underline; }
+
+.taste-guide {
+    text-align: center;
+    padding: 36px 0;
+    border-top: 1px solid var(--line);
+    background: radial-gradient(ellipse at 50% 42%, #f6f5e8, transparent 70%);
+}
+.taste-guide > .anticon { color: var(--gold); font-size: 38px; }
+.taste-guide h3 { margin: 14px 0 8px; font: bold 22px/1.4 var(--serif); }
+.taste-guide p { font-size: 15px; color: var(--muted); margin: 0 0 24px; }
+.taste-guide > div { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }

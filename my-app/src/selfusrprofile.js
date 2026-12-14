@@ -1,12 +1,30 @@
 import { useMemo, useState } from 'react';
-import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
-import { useOutletContext } from 'react-router-dom';
+import { BookOutlined, FireOutlined, ReadOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
+import { Link, useOutletContext } from 'react-router-dom';
 import { getCategories } from './api/profile';
 import RecommendationShelf from './recommend/RecommendationShelf';
 import useReaderList from './member/useReaderList';
 import SectionState from './profile/SectionState';
 import CategoryCharts from './recommend/CategoryCharts';
 import './recommend/Recommendations.css';
+
+function FirstRead() {
+    return (
+        <div className="taste-guide">
+            <ReadOutlined aria-hidden="true" />
+            <h3>从一本喜欢的书开始</h3>
+            <p>借阅或收藏图书后，回到这里查看阅读偏好和推荐书单。</p>
+            <div>
+                <Link className="preview-action primary" to="/home/bookList">
+                    <BookOutlined aria-hidden="true" />浏览馆藏
+                </Link>
+                <Link className="preview-action" to="/home/hotRanking">
+                    <FireOutlined aria-hidden="true" />热门排行
+                </Link>
+            </div>
+        </div>
+    );
+}
 
 export default function UserProfile() {
     const { username, revisions } = useOutletContext();
@@ -44,7 +62,7 @@ export default function UserProfile() {
                         借阅或收藏有更新，重新生成即可查看最新偏好。
                     </p>}
                     {items?.length > 0 && <CategoryCharts categories={items} />}
-                    {items?.length === 0 && <p>借阅或收藏图书后，即可生成阅读画像。</p>}
+                    {items?.length === 0 && <FirstRead />}
                 </section>
                 {tags?.length > 0 && <RecommendationShelf tags={tags} categories={items} />}
             </div>
