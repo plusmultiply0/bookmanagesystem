@@ -27,6 +27,10 @@ export default function CollectList() {
     const found = searchShelf(books || [], field, keyword);
     const matches = sortShelf(filterShelf(found, status, category, personal.borrowed), order);
 
+    async function removeSelected(ids) {
+        if (await collections.remove(ids)) setManaging(false);
+    }
+
     function clear() {
         setQuery('');
         setCategory('');
@@ -43,15 +47,16 @@ export default function CollectList() {
                         <ShelfToolbar managing={managing} setManaging={setManaging}
                             field={field} setField={setField} query={query} setQuery={setQuery}
                             grid={grid} setGrid={setGrid} books={matches} filtered={filtered} clear={clear} />
-                        <ShelfFilters order={order} setOrder={setOrder} status={status} setStatus={setStatus} category={category} setCategory={setCategory}
+                        <ShelfFilters order={order} setOrder={setOrder} status={status} setStatus={setStatus}
+                            category={category} setCategory={setCategory}
                             categories={[...categories].sort((a, b) => a.localeCompare(b, 'zh-CN'))}
                             loanReady={Boolean(personal.borrowed)} />
                     </>
                 )}
                 {matches.length ? (
-                    <ShelfResults managing={managing} onRemove={async ids => {
-                        if (await collections.remove(ids)) setManaging(false);
-                    }} key={JSON.stringify([field, keyword, category, status, order])} grid={grid} books={matches} term={query.trim()}
+                    <ShelfResults key={JSON.stringify([field, keyword, category, status])}
+                        managing={managing} onRemove={removeSelected}
+                        grid={grid} books={matches} term={query.trim()}
                         borrowed={personal.borrowed} actions={renderActions} />
                 ) : (
                     <ShelfState books={books} failed={collections.failed} retry={collections.retry}

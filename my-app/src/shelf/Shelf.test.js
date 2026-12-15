@@ -141,6 +141,8 @@ test('筛选范围改变时清空已选项，批量取消需确认，失败不�
     fireEvent.click(button('全部'));
     fireEvent.click(screen.getByLabelText('选择《春山》'));
     expect(screen.getByLabelText('本页全选')).toBePartiallyChecked();
+    fireEvent.change(screen.getByLabelText('收藏排序'), { target: { value: 'title' } });
+    expect(screen.getByLabelText('选择《春山》')).toBeChecked();
     fireEvent.click(button('列表'));
     expect(screen.getByLabelText('选择《春山》')).toBeChecked();
     fireEvent.click(button('取消所选收藏'));
