@@ -164,7 +164,7 @@ test('批量取消最后一批后可撤销，恢复原日期和未知日期，�
     fireEvent.click(button('取消所选收藏'));
     fireEvent.click(await screen.findByRole('button', { name: '确认取消' }));
     await screen.findByText('书架还是空的');
-    fireEvent.click(button('撤销'));
+    fireEvent.click(await screen.findByRole('button', { name: '撤销' }, { timeout: 5000 }));
     expect(await screen.findByText('收藏日期未知')).toBeVisible();
     expect(card(book.name).getByText(/2026-03-15 收藏/)).toBeVisible();
     expect(axios.post).toHaveBeenLastCalledWith('/tocollect', { username: '林知秋', undoToken: 'receipt' });
