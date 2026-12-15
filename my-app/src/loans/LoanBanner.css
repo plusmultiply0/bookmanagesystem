@@ -1,0 +1,14 @@
+.preview-hero.loan-banner { background: linear-gradient(110deg, #f8f5ea, #edf2e7); }
+.preview-hero.loan-banner::before {
+    top: 0;
+    transform: none;
+    width: min(54%, 710px);
+    height: 100%;
+    background: url("../images/reading-pavilion.webp") center 58% / cover no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 28%, black 88%, transparent);
+    opacity: .9;
+}
+.loan-banner.borrowHistory::before { background-image: url("../images/book-landscape.webp"); background-position: center 58%; }
+.loan-banner.defaultRecord::before { background-image: url("../images/academy-bridge.webp"); background-position: center 56%; }
+.loan-banner .library-copy { padding-block: 23px; }
+.loan-banner .library-copy > p { max-width: 49%; text-wrap: balance; }
