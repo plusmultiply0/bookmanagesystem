@@ -41,9 +41,12 @@ def initdb(drop):
 
 @app.cli.command()
 @click.option("--skip-extra-books", is_flag=True, help="跳过本地 books.json。")
-def build(skip_extra_books):
+@click.option("--with-readers", is_flag=True, help="同时导入第二阶段的 500 名模拟读者、行为和库存变化。")
+def build(skip_extra_books, with_readers):
     """空库写入预置数据，存在本地 books.json 时再补充馆藏。"""
-    _initialize(seed_demo=True, skip_extra_books=skip_extra_books)
+    if skip_extra_books and with_readers:
+        raise click.UsageError("--with-readers 需要完整馆藏，不能同时使用 --skip-extra-books。")
+    _initialize(seed_demo=True, skip_extra_books=skip_extra_books, with_readers=with_readers)
     click.echo("初始化完成。")
 
 
@@ -54,8 +57,16 @@ def import_books(dry_run):
     _initialize(dry_run=dry_run)
 
 
-def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False):
+def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_readers=False):
     try:
+        if with_readers:
+            from libraryms.reader_seed import apply_batch
+            from scripts.reader_simulation.__main__ import OUTPUT_ROOT, load_verified
+
+            folder = OUTPUT_ROOT / "stage2"
+            if not (folder / "manifest.json").is_file():
+                raise ValueError("请先运行 python -m scripts.reader_simulation --stage 2 生成完整批次")
+            batch = load_verified(folder, expected_stage=2)
         include_books = not skip_extra_books and (not seed_demo or book_seed.BOOKS_FILE.exists())
         books = book_seed.load_books() if include_books else []
         if seed_demo:
@@ -68,6 +79,8 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False):
                 _add_demo_rows()
                 db.session.flush()
         added = book_seed.add_missing_books(books, dry_run=dry_run) if books else 0
+        if with_readers:
+            imported = apply_batch(batch)
         if dry_run:
             db.session.rollback()
         else:
@@ -81,6 +94,13 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False):
     if include_books:
         action = "预计新增" if dry_run else "新增"
         click.echo(f"books.json 共 {len(books)} 条，{action} {added} 条，跳过重复 {len(books) - added} 条。")
+    if with_readers:
+        if imported:
+            click.echo(f"已导入 {len(batch.users)} 名模拟读者、{len(batch.events)} 条行为、"
+                       f"{len(batch.loans)} 笔借阅、{batch.summary['collections']} 条有效收藏。"
+                       f"模拟期末可借 {batch.summary['available']} 册。")
+        else:
+            click.echo("同一批次已导入，跳过模拟记录和库存扣减。")
 
 
 def _add_demo_rows():

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ uid }} · 模拟读者记录</title>
+<style>
+*{box-sizing:border-box}
+:root{--green:#154f40;--ink:#18362f;--paper:#faf9f4;--line:#e1e4da;--muted:#61716b}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-decoration:none} a:hover{text-decoration:underline}
+main,.top{width:min(1060px,91%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.top,nav,.switch,.links,.entry,.stats,.tags,.brand{display:flex;align-items:center;gap:18px}
+.top,.switch{justify-content:space-between;flex-wrap:wrap}
+.top{min-height:72px;padding:12px 0}.brand{gap:10px;font:700 21px "Songti SC",SimSun,serif}.brand img{width:37px}
+header small{font:13px "Microsoft YaHei",sans-serif;color:#776135;border-left:1px solid #d7d9ce;padding-left:12px}
+.switch{margin:24px 0 18px}.switch form,.links{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+select,button{color:inherit;font:inherit;border:1px solid #c6cfc4;background:white;padding:7px 12px;border-radius:6px}
+button{background:var(--green);color:white;cursor:pointer}.links{font-size:14px}.links a{border-bottom:2px solid transparent}
+.links [aria-current]{font-weight:700;border-color:#b98430}
+article{padding:30px 32px;background:linear-gradient(117deg,#103e34,#1f5948);color:#fffdf4;display:grid;grid-template-columns:1fr 1fr;gap:24px;border-radius:12px;align-items:center}
+article small{color:#cedecc;font-size:14px}h1{margin:5px 0 8px;font:600 34px/1.3 Georgia,serif}h1 span{font:16px "Microsoft YaHei",sans-serif;margin-left:16px;color:#ffe0a6}
+.stats{justify-content:space-evenly;text-align:center;border-left:1px solid #fff3;padding:9px 0}
+.stats strong{display:block;font:500 30px/1.4 Georgia,serif;font-variant-numeric:tabular-nums}
+.tags{padding:15px 0 24px;flex-wrap:wrap;color:var(--muted);font-size:14px;gap:12px}
+.tags b{font-weight:500;color:var(--green);background:#e7eee6;padding:2px 8px;border-radius:3px}
+.tabs{border-bottom:1px solid #ccd7cb;gap:32px}.tabs a{padding:4px 0 13px;font-size:17px} .tabs [aria-current]{font-weight:700;border-bottom:3px solid var(--green)}
+.entry{padding:14px 4px;border-bottom:1px solid var(--line)}
+.entry img{height:74px;width:52px;object-fit:contain}
+.name{flex:1;overflow-wrap:anywhere}.name a{font-size:16px;font-weight:600}
+time,.entry small,.note{color:var(--muted);font-size:14px}.entry small{display:block}
+.status{font-size:14px;color:var(--green);min-width:80px;text-align:right}.late{color:#a04729}.wait{color:#916427}
+.empty{padding:34px 0;text-align:center;color:var(--muted)}footer{padding:26px 0 42px;color:var(--muted);font-size:13px}
+@media(max-width:740px){
+.top{gap:10px}article{grid-template-columns:1fr;gap:12px;padding:20px}.stats{border:0;border-top:1px solid #fff3;padding-top:12px}
+.switch{gap:12px}.switch form{gap:6px}.switch label{display:none}select{max-width:68vw;font-size:14px}
+nav,.entry,.tabs{gap:12px}.entry{flex-wrap:wrap}.entry img{height:65px;width:45px}.name{min-width:60%}.tabs a{font-size:14px}
+time,.entry small,.status{font-size:13px}.status{margin-left:auto}.links{gap:10px} .brand{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="top">
+<a class="brand" href="/"><img src="/static/library.svg" alt="">图书管理系统<small>{{ stage_name }} · 只读演示</small></a>
+<nav><a href="/preview/hotRanking">热门排行</a><a href="/preview/books">馆藏浏览</a><a href="/demo/report">统计报告</a></nav>
+</div></header>
+<main>
+<div class="switch">
+<form method="get">
+<label for="uid">模拟读者</label>
+<select id="uid" name="user" aria-label="选择模拟读者">
+{% for code, u in users.items() %}<option value="{{ code }}" {% if code==uid %}selected{% endif %}>{{ code }} · {{ u.group }} · {{ u.activity }}</option>{% endfor %}
+</select>
+<input name="tab" type="hidden" value="{{ tab }}"><button type="submit">查看</button>
+</form>
+<div class="links">
+{% for label, code in samples.items() %}<a href="?user={{ code }}" {% if uid == code %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</div>
+</div>
+<article>
+<div>
+<small>模拟读者档案　/　{{ current.activity }}</small>
+<h1>{{ uid }}<span>{{ current.group }}</span></h1>
+<small>注册于 {{ current.registered_on }}　·　截至 {{ summary.end }}</small>
+</div>
+<div class="stats">
+{% for item, num in [('搜索',counts.search),('浏览',counts.view),('有效收藏',saved|length),('借阅',records|length)] %}
+<div><strong>{{ num }}</strong><small>{{ item }}</small></div>
+{% endfor %}
+</div>
+</article>
+<div class="tags">借阅和收藏最多的类别
+{% for category, num in tags %}<b>{{ category }}　{{ num }} 次</b>{% else %}暂无记录{% endfor %}
+</div>
+<nav class="tabs">
+{% for slug,label in [('loans','借阅记录'),('saved','当前收藏'),('events','最近动态')] %}
+<a href="?user={{ uid }}&amp;tab={{ slug }}" {% if tab==slug %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>
+{% macro book_item(code) %}
+{% set book=books[code] %}
+<img src="/images/{{ code }}.jpg" alt="" loading="lazy">
+<div class="name"><a href="/preview/books?q={{ book.name|urlencode }}">{{ book.name }}</a>
+<small>{{ book.author }}　·　{{ book.type }}</small></div>
+{% endmacro %}
+{% if tab == 'loans' %}
+{% for r in records %}
+<div class="entry">{{ book_item(r.isbn) }}
+<time>{{ r.borrowed_at[:10] }} 借出<small>{% if r.returned_at %}{{ r.returned_at[:10] }} 已还{% else %}{{ r.due }} 应还{% endif %}</small></time>
+<div class="status {{ 'late' if r.overdue else 'wait' if r.status=='pending' else '' }}">
+{% if r.status=='returned' %}{{ '逾期归还' if r.overdue else '已归还' }}{% elif r.status=='pending' %}归还待审批{% else %}{{ '逾期未还' if r.overdue else '在借' }}{% endif %}
+</div></div>
+{% else %}<div class="empty">这位读者暂无借阅记录</div>{% endfor %}
+{% elif tab == 'saved' %}
+{% for code in saved %}<div class="entry">{{ book_item(code) }}<div class="status">可借 {{ books[code].number }} 本</div></div>
+{% else %}<div class="empty">这位读者暂无收藏</div>{% endfor %}
+{% else %}
+<p class="note">最近 50 条操作，按上海时间倒序显示。</p>
+{% for e in events %}<div class="entry">
+<time>{{ e.time[:10] }} {{ e.time[11:16] }}</time>
+{% if e.isbn %}{{ book_item(e.isbn) }}{% else %}<div class="name">{{ e.query }}</div>{% endif %}
+<div class="status">{{ labels[e.action] }}{% if e.reason %}<small>{{ {'out_of_stock':'库存不足', 'limit':'达到借阅上限', 'overdue':'有逾期未还图书'}[e.reason] }}</small>{% endif %}</div>
+</div>{% else %}<div class="empty">这位读者暂无操作记录</div>{% endfor %}
+{% endif %}
+<footer>模拟数据仅用于演示　·　{{ summary.users }} 名读者　·　{{ summary.books }} 种图书</footer>
+</main></body></html>

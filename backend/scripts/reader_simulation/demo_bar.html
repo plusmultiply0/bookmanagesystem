@@ -1,0 +1,12 @@
+<style>
+#demo-bar{font:13px/1.4 "Microsoft YaHei",sans-serif;background:#123e34;color:#f9f5e6;padding:9px 5%;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+#demo-bar strong{color:#f7d995;letter-spacing:.08em}#demo-bar a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+#root .library-account,#root .save-book,#root .borrow,.book-dialog .detail-actions,.library-modes label:not(:first-child){display:none!important}
+#root .library-topbar{grid-template-columns:auto 1fr}#root .item-actions .detail-trigger{grid-column:1/-1}
+@media(max-width:740px){ #demo-bar{font-size:12px;gap:12px}#demo-bar span{display:none}}
+</style>
+<div id="demo-bar">
+<strong>{{ stage_name }} · 只读演示</strong>
+<span>{{ summary.users }} 名模拟读者　/　{{ summary.actions.borrow }} 笔借阅　/　{{ summary.collections }} 条收藏</span>
+<a href="/demo/readers">读者记录</a><a href="/demo/report">统计报告</a>
+</div>

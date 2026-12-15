@@ -1,5 +1,23 @@
 from libraryms import db
 
+
+class SimulationBatch(db.Model):
+    """模拟账号和库存只允许匹配一个已导入批次，固定主键避免并发导入。"""
+    __tablename__ = "sim_batch"
+    id = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    batch_id = db.Column(db.String(100), nullable=False)
+    events_sha256 = db.Column(db.String(64), nullable=False)
+
+
+class SimulationEvent(db.Model):
+    __tablename__ = "sim_event"
+    __table_args__ = (db.Index("sim_by_user", "user_id", "event_id"),)
+    event_id = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    user_id = db.Column(db.String(30), nullable=False)
+    action = db.Column(db.String(30), nullable=False)
+    payload = db.Column(db.Text, nullable=False)
+
+
 # 普通用户表
 class normalusr(db.Model):
     nid=db.Column(db.Integer,primary_key=True,nullable=False,autoincrement=True)
