@@ -1,0 +1,32 @@
+.board-feed { display: grid; gap: 16px; }
+.board-feed > h2 { display: flex; align-items: center; gap: 10px; }
+.board-feed > h2::before { content: ""; width: 4px; height: 21px; background: var(--green); border-radius: 2px; }
+.board-feed > h2 small { font: 15px/1.5 Georgia, serif; color: var(--muted); }
+.board-post { min-width: 0; overflow-wrap: anywhere; }
+.board-post > header, .board-author, .board-actions, .board-actions button {
+    display: flex;
+    align-items: center;
+}
+.board-post > header { gap: 12px; }
+.board-author { flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.board-author strong { line-height: 1.45; }
+.board-author span { color: var(--green); background: var(--soft); padding: 0 6px; font-size: 12px; border-radius: 4px; }
+.board-post time { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+.board-body { margin: 10px 0 -4px 52px; }
+.board-text { color: #263d35; white-space: pre-wrap; line-height: 1.85; }
+.board-body > .ant-image {
+    display: block;
+    width: fit-content;
+    max-width: min(100%, 300px);
+    margin-top: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.board-body .ant-image img { display: block; max-height: 265px; object-fit: contain; }
+.board-image-error { color: var(--muted); font-size: 14px; }
+.board-actions { margin-top: 8px; flex-wrap: wrap; gap: 4px 24px; font-size: 14px; color: var(--muted); }
+.board-actions button { min-height: 36px; gap: 6px; }
+.board-actions .anticon { font-size: 17px; }
+.board-actions .board-pin { margin-left: auto; }
+.board-actions button:hover, .board-actions [aria-expanded="true"] { color: var(--green); }
+.board-actions [aria-pressed="true"], .board-post .board-delete:hover { color: #ad432e; }
