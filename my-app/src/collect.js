@@ -265,4 +265,4 @@ const selectoptions = [
     },
 ]
 
-export {CollectList}
+export default CollectList;

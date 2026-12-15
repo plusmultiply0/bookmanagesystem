@@ -1,7 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import Home from './home';
 import { BorrowList, BorrowHistory } from './borrow';
-import { CollectList } from './collect'
 import { InfoCheck, ReaderManage } from './selfadmin'
 import { ProtectedRoute, ProtectResult, PageNotFound } from './other'
 import { DefaultRecord } from './defaultrecord'
@@ -15,7 +14,6 @@ export default function AccountRoutes() {
           <Route path='/home/borrowList' element={<BorrowList/>}/>
           <Route path='/home/borrowHistory' element={<BorrowHistory />} />
           <Route path='/home/defaultRecord' element={<DefaultRecord />} />
-          <Route path='/home/collectList' element={<CollectList />} />
           <Route path='/home/infoCheck' element={<InfoCheck />} />
           <Route path='/home/readerManage' element={<ReaderManage />} />
         </Route>
