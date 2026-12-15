@@ -1,0 +1,48 @@
+"""借阅回归只使用测试应用，绝不连接开发库。"""
+import os
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from flask import Flask
+from flask_jwt_extended import JWTManager
+
+
+class LoanTests(unittest.TestCase):
+    def setUp(self):
+        with patch.dict(os.environ, DATABASE_URL="sqlite://"):
+            from libraryms import app, db, loan_ledger, models
+            from libraryms.account_access import authorize_account
+        self.app = Flask(__name__)
+        self.app.config.update(SQLALCHEMY_DATABASE_URI="sqlite://", JWT_SECRET_KEY="isolated-test-only")
+        db.init_app(self.app)
+        JWTManager(self.app)
+        self.app.before_request(authorize_account)
+        for rule in app.url_map.iter_rules():
+            if rule.endpoint != "static":
+                self.app.add_url_rule(rule.rule, view_func=app.view_functions[rule.endpoint], methods=rule.methods)
+        ctx = self.app.app_context()
+        ctx.push()
+        db.create_all()
+        self.addCleanup(db.engine.dispose)
+        self.addCleanup(ctx.pop)
+        self.db, self.m, self.ledger = db, models, loan_ledger
+        self.client = self.app.test_client()
+        self.user = models.normalusr(username="读者甲")
+        self.book = models.bookitem(name="同名书", isbn="001", number=3)
+        self.now = datetime(2026, 1, 31, 21, tzinfo=timezone(timedelta(hours=8)))
+        db.session.add_all([self.user, self.book])
+        db.session.commit()
+
+    def issue(self, reader=None, book=None):
+        return self.ledger.issue_one(reader or self.user, book or self.book, self.now,
+                                     self.now.date() + timedelta(days=30))
+
+    def test_each_copy_has_distinct_ledger_and_projections(self):
+        a, b = self.issue(), self.issue()
+        self.db.session.commit()
+        for field in ("loan_id", "active_id", "history_id", "bill_id"):
+            self.assertNotEqual(getattr(a, field), getattr(b, field))
+        self.assertEqual(self.m.bookBorrow.query.count(), 2)
+        self.assertEqual(self.m.bookBorrowHistory.query.count(), 2)
+        self.assertEqual(self.m.bookDefaultRecord.query.count(), 2)
