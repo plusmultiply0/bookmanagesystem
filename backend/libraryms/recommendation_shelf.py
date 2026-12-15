@@ -58,7 +58,8 @@ def serve(reader, version, limit, batch, *, ai=False):
     config = _config()
     active = config.can_generate and config.recommend_llm_enabled
     mode = ("ai", config.model_dump_json(exclude={"llm_api_key"})) if ai else "local"
-    key = cache.key((uid, version), state.version, by_id, limit, batch, mode)
+    shelf_version = state.shelf_version(reader.nid)
+    key = cache.key((uid, version), shelf_version, by_id, limit, batch, mode)
     shelf = cache.read(key, set(by_id), limit, ai) if not ai or active else None
     if shelf is None:
         shelf = _rank(state, uid, available, limit, batch, config, ai, backend)
@@ -68,7 +69,7 @@ def serve(reader, version, limit, batch, *, ai=False):
                 raise SessionChanged()
             current = snapshot()
             allowed = eligible(account[0], current.books)
-            if current.version != state.version or allowed != available:
+            if current.shelf_version(account[0].nid) != shelf_version or allowed != available:
                 # 不重复请求模型。按最新数据重算，避免把已借或下架的书发给读者。
                 latest = serve(account[0], version, limit, batch)
                 return dict(latest, rerank_status="changed")

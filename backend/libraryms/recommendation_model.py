@@ -62,10 +62,16 @@ def _vectors(config, books):
 class Snapshot:
     books: dict[str, CatalogBook]
     version: str
+    catalog_version: str
     cutoff: datetime
     tracking: bool
     config: ProfileConfig
     index: EmbeddingConfig | None
+
+    def shelf_version(self, reader_id):
+        # 其他读者浏览一本书只影响下次训练，不能使正在生成的个人精选失效。
+        stamp = _activity_stamp(self.cutoff, reader_id) if self.tracking else None
+        return self.catalog_version, stamp
 
     @property
     def metadata(self):
@@ -73,24 +79,30 @@ class Snapshot:
                 for code, b in self.books.items()}
 
 
+def _activity_stamp(cutoff, reader_id=None):
+    query = db.session.query(db.func.max(ReaderEvent.id), db.func.count(ReaderEvent.id)).filter(
+        ReaderEvent.isbn.isnot(None), ReaderEvent.timestamp_ms < int(cutoff.timestamp() * 1000))
+    if reader_id is not None:
+        query = query.filter(ReaderEvent.reader_id == reader_id)
+    return tuple(query.one())
+
+
 def snapshot():
     books = catalog()
     tracking = enabled()
     # 事件精度为毫秒。把当前毫秒内已提交的借阅、收藏也纳入本次快照。
     cutoff = datetime.now(ZONE) + timedelta(milliseconds=1)
-    stamp = None
-    if tracking:
-        stamp = tuple(db.session.query(db.func.max(ReaderEvent.id), db.func.count(ReaderEvent.id))
-                      .filter(ReaderEvent.isbn.isnot(None),
-                              ReaderEvent.timestamp_ms < int(cutoff.timestamp() * 1000)).one())
+    stamp = _activity_stamp(cutoff) if tracking else None
     loans = db.session.query(db.func.count(LoanRecord.loan_id)).scalar()
     index, index_stamp = _index()
     config = ProfileConfig.from_env()
     # 数量和价格不影响相似度，返回书单时始终按实时数据读取。
-    digest = sha256(repr((stamp, loans, index_stamp, config.model_dump())).encode())
+    digest = sha256(repr((tracking, index_stamp, config.model_dump())).encode())
     for code, b in books.items():
         digest.update(repr((code, b.bid, b.text)).encode())
-    return Snapshot(books, digest.hexdigest(), cutoff, tracking, config, index)
+    catalog_version = digest.hexdigest()
+    digest.update(repr((stamp, loans)).encode())
+    return Snapshot(books, digest.hexdigest(), catalog_version, cutoff, tracking, config, index)
 
 
 def _events(state, readers):

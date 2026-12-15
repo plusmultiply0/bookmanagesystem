@@ -40,6 +40,30 @@ class AIShelfTests(ShelfFixture):
         generate.assert_called_once()
 
     @patch("services.llm_service.LLMService.generate")
+    def test_another_readers_view_does_not_replace_my_ai_results(self, generate):
+        from libraryms.recommendation_events import event
+        flow = self.flow
+        other = flow.m.normalusr(username="其他读者")
+        flow.db.session.add(other)
+        flow.db.session.commit()
+        other_id, my_id = other.nid, flow.user.nid
+
+        def viewed(_):
+            flow.db.session.add(event(other_id, "view", "catalog", isbn="002"))
+            flow.db.session.commit()
+            return {"items": [choice(8)]}
+
+        generate.side_effect = viewed
+        first = self.ai().json
+        self.assertEqual(first["rerank_status"], "partial")
+        self.assertEqual(self.ai().json, first)
+        generate.assert_called_once()
+        flow.db.session.add(event(my_id, "collect", "library", isbn="003"))
+        flow.db.session.commit()
+        self.assertEqual(self.ai().json["rerank_status"], "partial")
+        self.assertEqual(generate.call_count, 2)
+
+    @patch("services.llm_service.LLMService.generate")
     def test_inventory_changed_during_request(self, generate):
         def changed(_):
             self.flow.m.bookitem.query.filter_by(isbn="009").one().number = 0
