@@ -1,0 +1,7 @@
+.ledger-actions .loan-fees-link { font-size: 14px; color: #a23a2c; }
+.return-book { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 18px; margin: 18px 0; }
+.return-book .ledger-cover { height: 88px; }
+.return-book .ledger-title h3 { color: #173e34; font: bold 19px/1.5 serif; }
+.return-book .ledger-title p { color: #546860; }
+.return-reminder { background: #fff5de; color: #7c501c; border-radius: 8px; padding: 10px 14px; }
+.return-reminder a { color: inherit; text-decoration: underline; }

@@ -519,19 +519,27 @@ def toreturn():
 @app.route('/beforetoreturn', methods=["POST"])
 @cross_origin()
 def beforetoreturn():
-    sth = request.json
-    borrowusr = sth['borrowusr']
-    name = sth['name']
-    res1 = bookBorrow.query.filter(bookBorrow.borrowusr == borrowusr).all()
-    for x in res1:
-        if x.name == name:
-            x.returnnum = x.returnnum+1
-            x.ischecking = 1
-            x.borrownum = x.borrownum - 1
+    data = request.get_json()
+    query = bookBorrow.query.filter_by(borrowusr=g.account.username, name=data.get("name"))
+    if "id" in data:
+        query = query.filter_by(id=data["id"])
+    row = query.with_for_update().first()
+    if (not row or not row.borrownum or row.borrownum < 1
+            or data.get("expectedCount", row.borrownum) != row.borrownum
+            or data.get("expectedPending", row.returnnum or 0) != (row.returnnum or 0)):
+        db.session.rollback()
+        return jsonify(msg="借阅状态已变化，请核对后再操作"), 409
 
+    # 使用读者确认时的册数作为更新条件，重复提交不会扣减下一册。
+    remaining, pending = row.borrownum - 1, (row.returnnum or 0) + 1
+    changed = query.filter_by(id=row.id, borrownum=row.borrownum, returnnum=row.returnnum).update(
+        {bookBorrow.borrownum: remaining, bookBorrow.returnnum: pending,
+         bookBorrow.ischecking: 1}, synchronize_session=False)
+    if not changed:
+        db.session.rollback()
+        return jsonify(msg="申请已处理，请核对最新状态"), 409
     db.session.commit()
-
-    return jsonify({"msg": "apply return ok！"})
+    return jsonify(msg="apply return ok！", borrownum=remaining, returnnum=pending, ischecking=1)
 
 @app.route('/denyreturn', methods=["POST"])
 @cross_origin()

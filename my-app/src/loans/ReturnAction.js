@@ -1,0 +1,63 @@
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Modal, message } from 'antd';
+import { memberApi } from '../api/session';
+import { charge } from './loanDates';
+import { Cover, BookTitle } from './LoanBook';
+import './ReturnAction.css';
+
+export default function ReturnAction({ row, username, fees, source, now }) {
+    const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const lock = useRef(false);
+    const { pending, count, rejected, kind } = row.state;
+    const review = count === 0;
+    const label = review ? '查看申请' : rejected ? '重新申请' : pending ? '再还 1 册' : '申请归还';
+
+    async function apply() {
+        if (review || lock.current) return;
+        lock.current = true;
+        setBusy(true);
+        try {
+            const { data } = await memberApi.post('/beforetoreturn', {
+                id: row.id, name: row.name, borrowusr: username, expectedCount: count, expectedPending: pending,
+            });
+            source.setItems(list => list.map(item => item.id === row.id ? {
+                ...item, ischecking: 1, borrownum: data.borrownum ?? count - 1,
+                returnnum: data.returnnum ?? pending + 1,
+            } : item));
+            message.success('已提交 1 册归还申请，请等待管理员审核');
+        } catch (error) {
+            message.error(error.response?.data?.msg || '未确认提交结果，正在重新核对借阅状态');
+            source.retry();
+        } finally {
+            setOpen(false);
+            lock.current = false;
+            setBusy(false);
+        }
+    }
+
+    const unpaid = open && fees.items?.some(record => {
+        const bill = charge(record, now);
+        return bill?.days > 0 && !bill.paid;
+    });
+    return (
+        <>
+            {kind === 'late' && <Link className="loan-fees-link" to="/home/defaultRecord">查看违约</Link>}
+            <button className={'preview-action' + (review ? '' : ' primary')} type="button"
+                disabled={!pending && !count} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+                {label}
+            </button>
+            {open && <Modal open centered title={review ? '归还待审核' : '确认归还申请'} width={440}
+                onCancel={() => setOpen(false)} closable={!busy} maskClosable={!busy} keyboard={!busy}
+                confirmLoading={busy} cancelButtonProps={{ disabled: busy }} cancelText="取消"
+                okText="确认申请" onOk={apply} footer={review ? null : undefined}>
+                <div className="return-book"><Cover row={row} /><BookTitle row={row} /></div>
+                <p>在借 {count} 册 · 待审核 {pending} 册 · 应还 {row.shouldreturndate || '日期未知'}</p>
+                <p>{review ? '申请已提交，管理员审核通过后完成归还。' : '本次申请归还 1 册，审核通过后完成归还。'}</p>
+                {unpaid && <p className="return-reminder">有待处理的超期费用。<Link to="/home/defaultRecord">查看费用明细 →</Link></p>}
+                {fees.failed && <p>暂时无法核对费用，<button onClick={fees.retry}>重新查询</button></p>}
+            </Modal>}
+        </>
+    );
+}
