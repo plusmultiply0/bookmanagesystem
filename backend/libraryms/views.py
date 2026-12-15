@@ -9,7 +9,8 @@ from libraryms import db
 from libraryms.account_security import authenticate, hash_password
 from libraryms import account_access
 from libraryms.avatar import avatar_url
-from libraryms.collection_date import CollectionDate, new_collection
+from libraryms.collection_actions import change_collections
+from libraryms.collection_date import CollectionDate
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
 
 import random
@@ -363,33 +364,7 @@ def bookdata():
 @app.route('/tocollect', methods=["POST"])
 @cross_origin()
 def tocollect():
-    sth = request.json
-    # print('json msg:', sth)
-    username = sth['username']
-    isbn = sth['isbn']
-    iscollect = sth['isCollect']
-    # 前面为要收藏，后面为已收藏取消收藏
-    if not iscollect:
-        # 先找书的所有收藏信息
-        res1 = bookCollect.query.filter(bookCollect.isbn == isbn).all()
-        tag = False
-        # 再判断是否收藏这本书
-        for x in res1:
-            if x.username == username:
-                tag=True
-        # 没收藏就记录信息，收藏过就忽略
-        if not tag:
-            newitem = new_collection(username, isbn)
-            db.session.add(newitem)
-            db.session.commit()
-        return jsonify({"msg": "collect ok！"})
-    else:
-        res1 = bookCollect.query.filter(bookCollect.isbn == isbn).all()
-        for x in res1:
-            if x.username==username:
-                db.session.delete(x)
-        db.session.commit()
-        return jsonify({"msg": "cancel collect ok！"})
+    return change_collections(g.account, request.get_json())
 
 @app.route('/collectdata', methods=["GET"])
 @cross_origin()

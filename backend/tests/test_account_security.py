@@ -165,3 +165,23 @@ class AccountTests(TestCase):
         self.assertRegex(saved_on(), r"^\d{4}-\d{2}-\d{2}$")
         toggle(True)
         self.assertEqual(CollectionDate.query.count(), 0)
+
+    def test_batch_collection_removal_is_atomic_and_scoped(self):
+        from libraryms.models import bookCollect
+        from libraryms.collection_date import new_collection
+        headers = self.register()
+        self.db.session.add_all([new_collection("书友", "123"), new_collection("书友", "456"),
+                                 new_collection("其他人", "123")])
+        self.db.session.commit()
+
+        def remove(values, user="书友"):
+            return self.client.post("/tocollect", headers=headers, json={
+                "username": user, "isbns": values, "isCollect": True})
+
+        self.assertEqual(remove(["123"], "其他人").status_code, 403)
+        self.assertEqual(remove([]).status_code, 400)
+        self.assertEqual(remove(["123", None]).status_code, 400)
+        self.assertEqual(remove(["123", "789"]).status_code, 409)
+        self.assertEqual(bookCollect.query.count(), 3)
+        self.assertEqual(remove(["123", "456", "123"]).get_json()["removed"], 2)
+        self.assertEqual(bookCollect.query.one().username, "其他人")
