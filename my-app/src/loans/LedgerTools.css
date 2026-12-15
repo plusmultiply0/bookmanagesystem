@@ -19,3 +19,5 @@
 .ledger-search:focus-within, .ledger-tools select:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .ledger-reset { color: var(--green); border: 0; padding: 10px 6px; cursor: pointer; background: transparent; font: inherit; gap: 6px; }
 .ledger-reset:hover { text-decoration: underline; }
+.ledger-tools .ledger-search select { border: 0; padding: 0 6px 0 0; height: 30px; color: var(--green); }
+.ledger-search select + input { border-left: 1px solid var(--line); border-radius: 0; padding-left: 10px; }

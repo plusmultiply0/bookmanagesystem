@@ -32,7 +32,7 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
-            {records.length > 0 && <LedgerTools ledger={ledger} />}
+            {records.length > 0 && <LedgerTools ledger={ledger} fields />}
             <RecordState source={source} page="loans" size={visible.length}
                 clear={ledger.filtered ? ledger.clear : null}>
                 <div className="ledger-heading">
