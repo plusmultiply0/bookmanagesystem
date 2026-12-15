@@ -6,6 +6,7 @@ from datetime import date
 import json
 
 from recommendation.events import Event, clean
+from recommendation.profile import Book
 from scripts.reader_simulation.__main__ import OUTPUT_ROOT, load_verified
 
 
@@ -13,13 +14,6 @@ START = date(2024, 12, 15)
 VALIDATION = date(2026, 6, 15)
 TEST = date(2026, 9, 15)
 END = date(2026, 12, 15)
-
-
-@dataclass(frozen=True)
-class Book:
-    category: str
-    available_on: date
-    copies: int
 
 
 @dataclass
@@ -51,7 +45,7 @@ class Dataset:
 def load_stage2(folder=OUTPUT_ROOT / "stage2"):
     # 校验批次完整性、事件顺序和借还库存。禁止使用模拟器内置的兴趣画像或期末收藏。
     raw = load_verified(folder, expected_stage=2)
-    books = {code: Book(b["type"], date.fromisoformat(b["available_on"]), b["number"])
+    books = {code: Book(b["type"], date.fromisoformat(b["available_on"]), b["number"], b.get("author"))
              for code, b in raw.books.items()}
     readers = {uid: date.fromisoformat(u["registered_on"]) for uid, u in raw.users.items()}
     events, stats = clean(raw.events, {key: b.available_on for key, b in books.items()}, readers)
