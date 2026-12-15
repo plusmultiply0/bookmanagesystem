@@ -1,5 +1,7 @@
 """读者行为与模拟批次分表。客户端只能报告页面交互，借阅和收藏由业务事务产生。"""
 import time
+from collections import Counter
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -13,6 +15,9 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from libraryms import app, db
 from libraryms.account_access import session_account
 from libraryms.models import bookitem, normalusr
+from recommendation.events import ZONE, reader_history
+from recommendation.profile import Book, Interests, build_profile
+from recommendation.signals import ProfileConfig
 
 
 class ReaderEvent(db.Model):
@@ -140,3 +145,52 @@ def recommendation_event():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify(msg="事件暂未保存"), 503
+
+
+def _reader_profile(reader_id, cutoff, config):
+    # 仅加载该读者涉及的书目。ISBN 不唯一时无法确认归属，不将其解释为任何一本。
+    codes = db.session.query(ReaderEvent.isbn).filter_by(reader_id=reader_id)
+    rows = db.session.query(bookitem.isbn, bookitem.type, bookitem.author).filter(
+        bookitem.isbn.in_(codes)).all()
+    counts = Counter(row.isbn for row in rows)
+    books = {code: Book(category, author=author) for code, category, author in rows
+             if code and counts[code] == 1}
+    catalog = {code: book.available_on for code, book in books.items()}
+    events, _ = reader_history(reader_id, catalog=catalog, books_only=True)
+    return build_profile(f"reader:{reader_id}", events, books, cutoff, config)
+
+
+def _summary(interests: Interests):
+    def top(shares):
+        return [{"name": name, "share": round(value, 6)} for name, value in list(shares.items())[:5]]
+
+    return dict(book_count=len(interests.book_scores), evidence=interests.evidence,
+                categories=top(interests.categories), authors=top(interests.authors))
+
+
+@app.get("/api/recommendations/profile")
+@jwt_required()
+def recommendation_profile():
+    """由当前登录会话确定读者，不接受账号和自选时间切点。"""
+    try:
+        account = session_account(get_jwt())
+        if not account:
+            return jsonify(msg="请重新登录"), 401
+        reader, security = account
+        if security.role != "reader":
+            return jsonify(msg="仅限读者"), 403
+        if request.args:
+            return jsonify(msg="画像接口不接受查询参数"), 400
+        if not enabled():
+            return jsonify(msg="读者画像暂不可用"), 503
+        config = ProfileConfig.from_env()
+        cutoff = datetime.now(ZONE)
+        profile = _reader_profile(reader.nid, cutoff, config)
+        response = jsonify(as_of=cutoff.isoformat(timespec="milliseconds"), cold_start=profile.cold_start,
+                           half_life_days=config.recommend_half_life_days, recent_days=config.recommend_recent_days,
+                           history=_summary(profile.history), recent=_summary(profile.recent))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+    except (SQLAlchemyError, ValidationError):
+        db.session.rollback()
+        return jsonify(msg="读者画像暂不可用"), 503

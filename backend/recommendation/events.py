@@ -85,14 +85,18 @@ def clean(rows, catalog, readers):
     return events, dict(stats)
 
 
-def reader_history(reader_id):
+def reader_history(reader_id, *, catalog=None, books_only=False):
     """仅供服务端按已鉴权的读者编号取历史。不查询 sim_event，不返回账号和令牌。"""
     from libraryms import db
     from libraryms.models import bookitem
     from libraryms.recommendation_events import ReaderEvent
 
     rows = ReaderEvent.query.filter_by(reader_id=reader_id).order_by(ReaderEvent.timestamp_ms, ReaderEvent.id)
-    catalog = {code: date.min for code, in db.session.query(bookitem.isbn) if code}
+    if books_only:
+        # 不加载搜索和曝光的结果列表。搜索点击已由详情事件的 source 标识。
+        rows = rows.filter(ReaderEvent.isbn.isnot(None))
+    if catalog is None:
+        catalog = {code: date.min for code, in db.session.query(bookitem.isbn) if code}
     uid = f"reader:{reader_id}"
     projected = (dict(event_id=r.id, user_id=uid, timestamp_ms=r.timestamp_ms,
                       session_id=r.session_id, action=r.action, source=r.source,
