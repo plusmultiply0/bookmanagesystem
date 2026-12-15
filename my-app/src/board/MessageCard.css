@@ -10,7 +10,22 @@
 .board-post > header { gap: 12px; }
 .board-author { flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
 .board-author strong { line-height: 1.45; }
-.board-author span { color: var(--green); background: var(--soft); padding: 0 6px; font-size: 12px; border-radius: 4px; }
+.board-author > span { color: var(--green); background: var(--soft); padding: 0 6px; font-size: 12px; border-radius: 4px; }
+.board-post.is-pinned {
+    background: linear-gradient(108deg, #fff9ee, #fffefa 73%);
+    border-color: #e7d7bd;
+}
+.board-author .board-seal {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    font-weight: bold;
+    line-height: 1.45;
+    color: #a4402c;
+    background: #fbe8dd;
+    border: 1px solid #edc2ad;
+}
 .board-post time { flex-basis: 100%; font-size: 12px; color: var(--muted); }
 .board-body { margin: 10px 0 -4px 52px; }
 .board-text { color: #263d35; white-space: pre-wrap; line-height: 1.85; }

@@ -77,14 +77,14 @@ export default function MessageCard({ post, username, admin, notice, onPublished
     }
 
     return (
-        <article className="board-post board-panel">
+        <article className={'board-post board-panel' + (pinned ? ' is-pinned' : '')}>
             {holder}
             <header>
                 <Monogram name={post.fromId} />
                 <div className="board-author">
                     <strong>{post.fromId}</strong>
                     {post.fromId === username && <span>我</span>}
-                    {pinned && <span>置顶</span>}
+                    {pinned && <span className="board-seal"><PushpinOutlined aria-hidden="true" />置顶</span>}
                     <PostedAt value={post.createTime} />
                 </div>
             </header>
