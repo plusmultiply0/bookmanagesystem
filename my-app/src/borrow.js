@@ -1,3 +1,8 @@
+import { ReadOutlined, ClockCircleOutlined, AuditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { getLoans } from './api/profile';
+import useReaderList from './member/useReaderList';
+import { Summary, useClock } from './loans/Summary';
+import { localDate, loanStatus } from './loans/loanDates';
 import { Space, notification, Button, Table, Empty, ConfigProvider, Typography, Modal } from 'antd'
 import { LaptopOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import React, { useState, useEffect } from 'react';
@@ -200,43 +205,31 @@ const Return = (props) => {
     )
 }
 
-const BorrowList = ()=>{
-    const [borrowdata ,setBorrowData] = useState([])
-    const [applyborrowdata, setApplyBorrowData] = useState([])
-
-
-    const baseUrl = 'http://127.0.0.1:5000/borrowdata'
-    const self = window.localStorage.getItem('loggedUser')
-
-    const res = {
-        username:self,
-        history: false
-    }
-
-    useEffect(() => {
-        // console.log('effect')
-        axios.get(baseUrl, {
-            params: res
-        }).then(response => {
-            const data = response.data
-            // console.log(data)
-            setBorrowData(data)
-            const filterdata = data.filter((item) => item.ischecking==1)
-            // console.log(filterdata)
-            setApplyBorrowData(filterdata)
-        })
-    }, [])
-    //只在第一次渲染时运行
-
-    return(
+const BorrowList = ({ username }) => {
+    const source = useReaderList(getLoans, username);
+    const [filter, setFilter] = useState('all');
+    const now = useClock();
+    const today = localDate(new Date(now));
+    const records = (source.items || []).map(row => ({ ...row, state: loanStatus(row, today) }));
+    const visible = records.filter(row => filter === 'all' || (filter === 'pending'
+        ? row.state.pending > 0 : row.state.count > 0 && row.state.kind === filter));
+    const pending = visible.filter(row => row.state.pending);
+    const count = key => source.items && records.reduce((sum, { state }) =>
+        sum + (key === 'pending' ? state.pending : key === 'all' || key === state.kind ? state.count : 0), 0);
+    return (
         <>
-            <Title>借阅图书</Title>
-            <Table columns={borrowColumns} dataSource={borrowdata} locale={{emptyText:'暂无数据'}}/>
+            <Summary label="借阅概览" active={filter} onSelect={setFilter} metrics={[
+                ['all', '当前在借', ReadOutlined, count('all'), '册', 'green'],
+                ['soon', '3 天内到期', ClockCircleOutlined, count('soon'), '册', 'amber'],
+                ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
+                ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
+            ]} />
+            <Table columns={borrowColumns} dataSource={visible} />
             <Title>归还图书申请</Title>
-            <Table columns={applyBorrowColumns} dataSource={applyborrowdata} locale={{ emptyText: '暂无数据' }} />
+            <Table columns={applyBorrowColumns} dataSource={pending} />
         </>
     );
-}
+};
 
 const borrowHistoryColumns = [
     {
