@@ -14,6 +14,7 @@ import './shelf/Responsive.css';
 export default function CollectList() {
     const { collections, personal, renderActions, username } = useOutletContext();
     const { grid, setGrid, order, setOrder } = useShelfPreferences(username);
+    const [managing, setManaging] = useState(false);
     const [query, setQuery] = useState('');
     const [field, setField] = useState('all');
     const [category, setCategory] = useState('');
@@ -39,7 +40,8 @@ export default function CollectList() {
                 <ShelfStats books={books} />
                 {Boolean(books?.length) && (
                     <>
-                        <ShelfToolbar field={field} setField={setField} query={query} setQuery={setQuery}
+                        <ShelfToolbar managing={managing} setManaging={setManaging}
+                            field={field} setField={setField} query={query} setQuery={setQuery}
                             grid={grid} setGrid={setGrid} books={matches} filtered={filtered} clear={clear} />
                         <ShelfFilters order={order} setOrder={setOrder} status={status} setStatus={setStatus} category={category} setCategory={setCategory}
                             categories={[...categories].sort((a, b) => a.localeCompare(b, 'zh-CN'))}
@@ -47,7 +49,7 @@ export default function CollectList() {
                     </>
                 )}
                 {matches.length ? (
-                    <ShelfResults key={JSON.stringify([field, keyword, category, status, order])} grid={grid} books={matches} term={query.trim()}
+                    <ShelfResults managing={managing} key={JSON.stringify([field, keyword, category, status, order])} grid={grid} books={matches} term={query.trim()}
                         borrowed={personal.borrowed} actions={renderActions} />
                 ) : (
                     <ShelfState books={books} failed={collections.failed} retry={collections.retry}
