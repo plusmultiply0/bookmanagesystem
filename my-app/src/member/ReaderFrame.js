@@ -45,7 +45,7 @@ function ReaderContent({ username }) {
             {holder}
             {collections.failed && <StatusError label="收藏状态" retry={collections.retry} />}
             {loans.failed && <StatusError label="借阅记录" retry={loans.retry} />}
-            <Outlet context={{ renderActions, revisions, username, personal }} />
+            <Outlet context={{ renderActions, revisions, username, personal, collections }} />
             <LoanDialog loans={loans} />
         </StockContext.Provider>
     );

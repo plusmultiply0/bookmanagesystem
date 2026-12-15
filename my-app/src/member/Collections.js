@@ -29,7 +29,7 @@ export function useCollections(username, message) {
         }
     }
 
-    return { saved, busy, toggle, failed, retry, ready: items !== null, revision };
+    return { items, saved, busy, toggle, failed, retry, ready: items !== null, revision };
 }
 
 export function SaveButton({ book, collections }) {

@@ -3,57 +3,13 @@ import React, { useState, useEffect } from 'react';
 import { memberApi as axios } from './api/session'
 
 import XLSX from 'xlsx'
+import { useOutletContext } from 'react-router-dom';
+import useBookStock from './hooks/useBookStock';
+import ShelfStats from './shelf/ShelfStats';
 import ShelfHeader from './shelf/ShelfHeader';
 
 const { Search } = Input;
 
-const collectbookdata = [
-    {
-        id: '1',
-        name: '白夜行',
-        author: '[日] 东野圭吾',
-        publish: '南海出版公司',
-        isbn: '9787544258609',
-        price: '39.50',
-        pubdate: '2013-1-1',
-    },
-    {
-        id: '3',
-        name: '大医·破晓篇',
-        author: '马伯庸',
-        publish: '上海文艺出版社',
-        isbn: '9787532183562',
-        price: '108.00',
-        pubdate: '2022-9',
-    },
-    {
-        id: '4',
-        name: '球状闪电',
-        author: '刘慈欣',
-        publish: '四川科学技术出版社',
-        isbn: '9787536484276',
-        price: '25.00',
-        pubdate: '2016-9',
-    },
-    {
-        id: '6',
-        name: '如父如子',
-        author: '[日] 是枝裕和',
-        publish: ' 湖南文艺出版社',
-        isbn: '9787540484651',
-        price: '49.80',
-        pubdate: '2018-4',
-    },
-    {
-        id: '7',
-        name: '无人生还',
-        author: '[英] 阿加莎·克里斯蒂',
-        publish: '新星出版社',
-        isbn: '9787513338288',
-        price: '42.00',
-        pubdate: '2020-7',
-    },
-]
 const collectColumns = [
     {
         title: '序号',
@@ -145,22 +101,12 @@ const CollectList = ()=>{
 
     const [selectdata, setSelectData] = useState('name')
     
-    const baseUrl = 'http://127.0.0.1:5000/collectdata'
-    const self = window.localStorage.getItem('loggedUser')
-    const res = { "username": self }
-
+    const { collections } = useOutletContext();
+    const books = useBookStock(collections.items);
     useEffect(() => {
-        // console.log('effect')
-        axios.get(baseUrl, {
-            params: res
-        }).then(response => {
-            const data = response.data
-            // console.log(data)
-            setcollectdata(data)
-            setsavedata(data)
-        })
-    }, [])
-    //只在第一次渲染时运行
+        setcollectdata(books || []);
+        setsavedata(books || []);
+    }, [books]);
 
     const handleexport = ()=>{
         const cleandata = collectdata.map(item=>({
@@ -236,6 +182,7 @@ const CollectList = ()=>{
             {contextHolder}
             <ShelfHeader />
             <div className="library-width shelf">
+            <ShelfStats books={books} />
             <Select defaultValue="图书名称" style={{ width: 120, }} options={selectoptions} className='bookselector'
                 value={selectdata} onChange={handleSelectChange} />
             <Search placeholder="请输入..." onSearch={onSearch} onChange={handleChange} enterButton style={{ width: 200, }} />
