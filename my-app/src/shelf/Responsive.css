@@ -16,7 +16,7 @@
 @media (max-width: 760px) {
     .shelf-hero .library-copy { padding-block: 18px; width: 90%; }
     .shelf-hero .library-copy h1 { justify-content: flex-start; font-size: clamp(26px, 7vw, 32px); }
-    .shelf-hero .library-copy > p { font-size: 13px; letter-spacing: 0; max-width: 51%; }
+    .shelf-hero .library-copy > p { font-size: 13px; letter-spacing: 0; max-width: 51%; text-wrap: balance; }
     .preview-hero.shelf-hero::before { right: -2%; width: 53%; max-height: none; }
     .shelf { padding-block: 16px 32px; }
     .shelf-stats { padding-block: 14px; margin-bottom: 16px; }
@@ -37,7 +37,7 @@
     .shelf-search input { font-size: 16px; }
     .shelf-toolbar { justify-content: space-between; }
     .shelf-toolbar .catalog-views { margin-left: 0; }
-    .shelf-toolbar .catalog-views button { min-height: 38px; }
+    .shelf-toolbar .catalog-views button { min-height: 38px; font-size: 14px; gap: 5px; }
     .shelf-results { margin-top: 14px; }
     .shelf-results .catalog-rows .catalog-item { grid-template-columns: 68px minmax(0, 1fr); padding: 14px; gap: 12px; }
     .shelf-results .catalog-rows .jacket-stage { height: 98px; grid-row: 1 / 3; }
