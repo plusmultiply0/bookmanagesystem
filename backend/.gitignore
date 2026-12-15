@@ -5,4 +5,8 @@ __pycache__/
 /data/models/
 /data/embeddings/
 /data/retrieval/
+# 仅跟踪正式馆藏快照。预览、来源材料、复核记录和备份留在本地。
+/data/book_import/*
+!/data/book_import/books.json
+/data/reader_simulation/
 
