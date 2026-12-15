@@ -19,7 +19,10 @@ const book = { name: '一卷江南', author: '陈舟', isbn: '123', key: 8, type
     publish: '云山出版社', savedOn: '2026-03-15', price: '28.00' };
 const other = { ...book, name: '春山', author: '林秋', isbn: '456', key: 9, number: 0, savedOn: null };
 const button = name => screen.getByRole('button', { name });
-const card = title => within(screen.getByRole('heading', { name: title }).closest('article'));
+function card(title) {
+    const shelf = within(screen.getByRole('region', { name: '收藏书目' }));
+    return within(shelf.getByRole('heading', { name: title }).closest('article'));
+}
 
 function visit(books, loans = [], path = '/home/collectList') {
     localStorage.clear();
