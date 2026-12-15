@@ -1,0 +1,23 @@
+.shelf-results { margin-top: 20px; scroll-margin-top: 16px; }
+.shelf-results .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shelf-results .jacket-stage { position: relative; padding-bottom: 6px; }
+.shelf-results .catalog-grid .jacket-stage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 6px;
+    border-block: 1px solid #d8c7ad;
+    background: linear-gradient(#f4e8d4, #e9dcc5);
+    box-shadow: 0 3px 5px #503d1f0c;
+}
+.shelf-results .catalog-grid .item-copy h3 { font: bold 20px/1.45 var(--serif); }
+.shelf-results .catalog-grid .book-jacket { height: 82%; }
+.shelf-date {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 9px;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}

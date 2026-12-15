@@ -1,62 +1,15 @@
-import { Button, Table, Input, Space, message, Select } from 'antd'
+import { Button, Input, message, Select } from 'antd'
 import React, { useState, useEffect } from 'react';
 import { memberApi as axios } from './api/session'
 
 import XLSX from 'xlsx'
 import { useOutletContext } from 'react-router-dom';
 import useBookStock from './hooks/useBookStock';
+import ShelfResults from './shelf/ShelfResults';
 import ShelfStats from './shelf/ShelfStats';
 import ShelfHeader from './shelf/ShelfHeader';
 
 const { Search } = Input;
-
-const collectColumns = [
-    {
-        title: '序号',
-        dataIndex: 'id',
-        key: 'id',
-    },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '图书作者',
-        dataIndex: 'author',
-        key: 'author',
-    },
-    {
-        title: '出版社',
-        dataIndex: 'publish',
-        key: 'publish',
-    },
-    {
-        title: 'ISBN',
-        dataIndex: 'isbn',
-        key: 'isbn',
-    },
-    {
-        title: '价格',
-        dataIndex: 'price',
-        key: 'price',
-        render: (price) => <p>{price}元</p>
-    },
-    {
-        title: '出版日期',
-        dataIndex: 'pubdate',
-        key: 'pubdate',
-    },
-    {
-        title: '操作',
-        key: 'action',
-        render: (_, record) => (
-            <Space size="middle">
-                <CancelCollect data={record}/>
-            </Space>
-        )
-    },
-]
 
 // 通用post函数
 const uniPost = async (url, res) => {
@@ -187,7 +140,7 @@ const CollectList = ()=>{
                 value={selectdata} onChange={handleSelectChange} />
             <Search placeholder="请输入..." onSearch={onSearch} onChange={handleChange} enterButton style={{ width: 200, }} />
             <Button type="primary" className="exportBook" ghost onClick={handleexport}>导出图书</Button>
-            <Table columns={collectColumns} dataSource={collectdata} locale={{ emptyText: '暂无数据' }} />
+            <ShelfResults books={collectdata} actions={book => <CancelCollect data={book} />} />
             </div>
         </>
     );
