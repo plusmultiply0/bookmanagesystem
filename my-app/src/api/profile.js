@@ -73,6 +73,9 @@ export async function getCategories(username, signal) {
     return { data: categories };
 }
 
-export function getRecommendations(batch, signal) {
-    return api.get('/api/recommendations', { params: { limit: 6, batch }, signal });
+export function getRecommendations(batch, signal, ai = false) {
+    const options = { params: { limit: 6, batch }, signal };
+    return ai
+        ? api.post('/api/recommendations/rerank', null, { ...options, timeout: 30000 })
+        : api.get('/api/recommendations', options);
 }

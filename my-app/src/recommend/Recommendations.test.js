@@ -129,6 +129,45 @@ test('详情同步收藏和库存，Esc 优先关闭借阅确认，操作后不�
     expect(calls(endpoint)).toHaveLength(1);
 });
 
+test('AI 精选需主动确认，用完能返回本地推荐，普通换批不会调用模型', async () => {
+    loadShelf.mockResolvedValue({ data: { ...response, ai_available: true } });
+    visit();
+    fireEvent.click(await screen.findByRole('button', { name: 'AI 精选' }));
+    expect(screen.getByText(/不发送账号/)).toBeVisible();
+    fireEvent.click(button('取消'));
+    expect(axios.post).not.toHaveBeenCalled();
+    fireEvent.click(button('AI 精选'));
+    axios.post.mockResolvedValueOnce({ data: { ...response, rerank_status: 'partial',
+        items: [{ ...book, reason: '这本书适合延伸阅读。', reason_source: 'llm' }] } });
+    fireEvent.click(button('开始精选'));
+    expect(await screen.findByText(/部分图书由常规推荐补齐/)).toBeVisible();
+    expect(screen.getByText('AI 精选')).toBeVisible();
+    const [path, body, options] = axios.post.mock.calls[0];
+    expect(path).toBe(endpoint + '/rerank');
+    expect(body).toBeNull();
+    expect(options.params).toEqual({ limit: 6, batch: 0 });
+    fireEvent.click(button('返回常规推荐'));
+    expect(await screen.findByText(response.items[0].reason)).toBeVisible();
+    fireEvent.click(button('换一批'));
+    await waitFor(() => expect(calls(endpoint)).toHaveLength(3));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+});
+
+test('模型限流保留书单，模型不可用时展示降级说明', async () => {
+    loadShelf.mockResolvedValue({ data: { ...response, ai_available: true } });
+    visit();
+    fireEvent.click(await screen.findByRole('button', { name: 'AI 精选' }));
+    axios.post.mockRejectedValueOnce({ response: { status: 429 } });
+    fireEvent.click(button('开始精选'));
+    expect(await screen.findByText(/AI 精选请求较多/)).toBeVisible();
+    expect(screen.getByText(book.name)).toBeVisible();
+    fireEvent.click(button('AI 精选'));
+    axios.post.mockResolvedValueOnce({ data: { ...response, rerank_status: 'timeout' } });
+    fireEvent.click(button('开始精选'));
+    expect(await screen.findByText(/已显示常规推荐/)).toBeVisible();
+    expect(screen.getByText(book.name)).toBeVisible();
+});
+
 test('离开页面时取消在途的推荐请求', async () => {
     loadShelf.mockImplementation(() => new Promise(() => {}));
     const { unmount } = visit();
