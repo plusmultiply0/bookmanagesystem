@@ -10,6 +10,7 @@ import { Summary, useClock } from './loans/Summary';
 import { elapsed, day, localDate, loanStatus } from './loans/loanDates';
 import Pages from './loans/Pages';
 import { LoanBook } from './loans/LoanBook';
+import Download from './loans/Download';
 import HistoryCharts from './loans/HistoryCharts';
 import Timeline from './loans/Timeline';
 import { Link } from 'react-router-dom';
@@ -109,6 +110,7 @@ const BorrowHistory = ({ username }) => {
                 <div className="ledger-heading">
                     <h2>阅读足迹<small>{visible.length} 条</small></h2>
                     <div className="ledger-actions">
+                        <Download rows={visible} />
                         <div className="history-switch" role="group" aria-label="历史视图">
                             {['时间轴', '紧凑列表'].map((name, i) => (
                                 <button type="button" key={name} aria-pressed={compact === Boolean(i)}
