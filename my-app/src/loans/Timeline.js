@@ -16,11 +16,11 @@ function months(rows) {
     return [...groups];
 }
 
-function Entry({ row }) {
+function Entry({ row, compact }) {
     const returned = Boolean(row.returndate);
     return (
         <article className="history-entry">
-            <Cover row={row} />
+            {!compact && <Cover row={row} />}
             <div>
                 <BookTitle row={row} />
                 <div className="history-range">
@@ -37,10 +37,14 @@ function Entry({ row }) {
     );
 }
 
-export default function Timeline({ rows }) {
+export default function Timeline({ rows, compact }) {
     return (
         <Pages rows={rows}>
-            {page => months(page).map(([month, items]) => (
+            {page => compact ? (
+                <div className="history-compact">
+                    {page.map(row => <Entry key={row.id} row={row} compact />)}
+                </div>
+            ) : months(page).map(([month, items]) => (
                 <section className="history-month" key={month}>
                     <h2>{month}</h2>
                     {items.map(row => <Entry key={row.id} row={row} />)}

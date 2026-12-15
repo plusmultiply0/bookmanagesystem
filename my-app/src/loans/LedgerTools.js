@@ -8,7 +8,7 @@ export function useLedger() {
     const [q, set] = useState({ status: 'all' });
     const change = patch => set(prev => ({ ...prev, ...patch }));
     const clear = () => set({ status: 'all' });
-    const filtered = Object.entries(q).some(([k, v]) => v && k !== 'order' && !(k === 'status' && v === 'all'));
+    const filtered = Object.entries(q).some(([k, v]) => v && k !== 'order' && k !== 'compact' && !(k === 'status' && v === 'all'));
     const show = patch => set({ status: 'all', ...patch });
     return { q, change, clear, filtered, show };
 }

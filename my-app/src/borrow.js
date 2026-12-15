@@ -84,6 +84,7 @@ const BorrowHistory = ({ username }) => {
     })).sort((a, b) => (day(b.borrowdate) ?? -Infinity) - (day(a.borrowdate) ?? -Infinity));
     const visible = matches(rows, ledger.q).filter(row => ledger.q.status === 'all'
         || Boolean(row.returndate) === (ledger.q.status === 'returned'));
+    const compact = Boolean(ledger.q.compact);
     const completed = rows.filter(row => row.returndate);
     const valid = completed.filter(row => row.days != null);
     const average = valid.length
@@ -107,8 +108,16 @@ const BorrowHistory = ({ username }) => {
             <RecordState source={source} page="history" size={visible.length} clear={ledger.filtered ? ledger.clear : null}>
                 <div className="ledger-heading">
                     <h2>阅读足迹<small>{visible.length} 条</small></h2>
+                    <div className="ledger-actions">
+                        <div className="history-switch" role="group" aria-label="历史视图">
+                            {['时间轴', '紧凑列表'].map((name, i) => (
+                                <button type="button" key={name} aria-pressed={compact === Boolean(i)}
+                                    onClick={() => ledger.change({ compact: Boolean(i) })}>{name}</button>
+                            ))}
+                        </div>
+                    </div>
                 </div>
-                <Timeline key={JSON.stringify(ledger.q)} rows={visible} />
+                <Timeline compact={compact} key={JSON.stringify(ledger.q)} rows={visible} />
             </RecordState>
         </>
     );
