@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import useBookStock from './hooks/useBookStock';
+import useShelfPreferences from './shelf/useShelfPreferences';
 import ShelfHeader from './shelf/ShelfHeader';
 import ShelfFilters from './shelf/ShelfFilters';
 import { filterShelf, searchShelf, sortShelf } from './shelf/query';
@@ -11,13 +12,12 @@ import ShelfResults from './shelf/ShelfResults';
 import './shelf/Responsive.css';
 
 export default function CollectList() {
-    const [grid, setGrid] = useState(true);
+    const { collections, personal, renderActions, username } = useOutletContext();
+    const { grid, setGrid, order, setOrder } = useShelfPreferences(username);
     const [query, setQuery] = useState('');
     const [field, setField] = useState('all');
-    const [order, setOrder] = useState('recent');
     const [category, setCategory] = useState('');
     const [status, setStatus] = useState('all');
-    const { collections, personal, renderActions } = useOutletContext();
     const books = useBookStock(collections.items);
     const keyword = query.trim().toLowerCase();
     const filtered = Boolean(keyword || category || status !== 'all');
