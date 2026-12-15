@@ -1,3 +1,4 @@
+import BatchReturn from './loans/BatchReturn';
 import DueGuide from './loans/DueGuide';
 import { orderLoans } from './loans/loanOrder';
 import LedgerTools, { useLedger, matches, Choice, Categories } from './loans/LedgerTools';
@@ -50,20 +51,24 @@ const BorrowList = ({ username }) => {
                     newest: '最近借出', oldest: '最早借出',
                 }} />
             </LedgerTools>}
-            <RecordState source={source} page="loans" size={visible.length}
-                clear={ledger.filtered ? ledger.clear : null}>
-                <div className="ledger-heading">
-                    <h2>借阅书目<small>{visible.length} 种</small></h2>
-                    <Link to="/home/bookList">浏览馆藏 →</Link>
-                </div>
-                <Pages key={JSON.stringify(ledger.q)} rows={visible}>
-                    {rows => rows.map(row => (
-                        <LoanBook key={row.id} row={row}>
-                            <ReturnAction row={row} username={username} fees={fees} source={source} now={now} />
-                        </LoanBook>
-                    ))}
-                </Pages>
-            </RecordState>
+            <BatchReturn key={JSON.stringify(ledger.q)} rows={visible} username={username} source={source}>
+                {({ checkbox, start }) => (
+                    <RecordState source={source} page="loans" size={visible.length}
+                        clear={ledger.filtered ? ledger.clear : null}>
+                        <div className="ledger-heading">
+                            <h2>借阅书目<small>{visible.length} 种</small></h2>
+                            <div className="ledger-actions">{start}<Link to="/home/bookList">浏览馆藏 →</Link></div>
+                        </div>
+                        <Pages rows={visible}>
+                            {rows => rows.map(row => (
+                                <LoanBook key={row.id} row={row}>
+                                    {checkbox(row) || <ReturnAction row={row} username={username} fees={fees} source={source} now={now} />}
+                                </LoanBook>
+                            ))}
+                        </Pages>
+                    </RecordState>
+                )}
+            </BatchReturn>
         </>
     );
 };

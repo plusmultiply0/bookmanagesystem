@@ -6,6 +6,14 @@ import { charge } from './loanDates';
 import { Cover, BookTitle } from './LoanBook';
 import './ReturnAction.css';
 
+export async function requestReturn(row, username) {
+    const { count, pending } = row.state;
+    const { data } = await memberApi.post('/beforetoreturn', {
+        id: row.id, name: row.name, borrowusr: username, expectedCount: count, expectedPending: pending,
+    });
+    return { ischecking: 1, borrownum: data.borrownum ?? count - 1, returnnum: data.returnnum ?? pending + 1 };
+}
+
 export default function ReturnAction({ row, username, fees, source, now }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -19,13 +27,8 @@ export default function ReturnAction({ row, username, fees, source, now }) {
         lock.current = true;
         setBusy(true);
         try {
-            const { data } = await memberApi.post('/beforetoreturn', {
-                id: row.id, name: row.name, borrowusr: username, expectedCount: count, expectedPending: pending,
-            });
-            source.setItems(list => list.map(item => item.id === row.id ? {
-                ...item, ischecking: 1, borrownum: data.borrownum ?? count - 1,
-                returnnum: data.returnnum ?? pending + 1,
-            } : item));
+            const patch = await requestReturn(row, username);
+            source.setItems(list => list.map(item => item.id === row.id ? { ...item, ...patch } : item));
             message.success('已提交 1 册归还申请，请等待管理员审核');
         } catch (error) {
             message.error(error.response?.data?.msg || '未确认提交结果，正在重新核对借阅状态');

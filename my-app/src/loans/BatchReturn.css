@@ -1,0 +1,11 @@
+.batch-pick, .batch-bar, .batch-bar label, .batch-list li { display: flex; align-items: center; gap: 8px; }
+.batch-bar { position: sticky; top: 8px; z-index: 3; background: #e8f2e8; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; flex-wrap: wrap; color: var(--green); font-size: 14px; }
+.batch-bar span { margin-right: auto; }
+.batch-pick { font-size: 14px; color: var(--green); padding: 4px 0; cursor: pointer; }
+.batch-pick input, .batch-bar input { accent-color: var(--green); width: 18px; height: 18px; margin: 0; }
+.batch-list { padding: 0; max-height: 45vh; overflow: auto; }
+.batch-list li { justify-content: space-between; gap: 12px; border-bottom: 1px solid #e2e6de; padding: 10px 0; overflow-wrap: anywhere; }
+.batch-list span { color: #225744; }
+.batch-list .batch-error { color: #a63927; }
+.loan-card:has(.batch-pick input:checked) { border-color: var(--green); background: #f5fbf4; }
+.batch-bar ~ .ledger-pages { scroll-margin-top: 130px; }
