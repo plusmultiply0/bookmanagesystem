@@ -65,3 +65,17 @@
     padding: 4px;
 }
 .board-emoji button:hover { background: #edf3ea; }
+.board-picker { width: min(266px, calc(100vw - 58px)); }
+.board-emoji-tabs { display: flex; gap: 8px; padding-bottom: 8px; }
+.board-emoji-tabs button {
+    flex: 1;
+    padding: 6px;
+    background: transparent;
+    color: #456057;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.board-emoji-tabs button[aria-pressed="true"] { background: #e9f1e8; color: #185441; font-weight: bold; }
+.board-emoji button { padding: 6px 0; min-width: 0; }
+.board-emoji button:disabled { cursor: not-allowed; opacity: .5; }

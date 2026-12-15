@@ -1,31 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloseOutlined, PictureOutlined, SendOutlined, SmileOutlined } from '@ant-design/icons';
-import { Popover } from 'antd';
+import { CloseOutlined, PictureOutlined, SendOutlined } from '@ant-design/icons';
+import EmojiPicker from './EmojiPicker';
 import { memberApi } from '../api/session';
 import Monogram from './Monogram';
 import './Composer.css';
 
 const limit = 100;
-const emojis = Array.from('😀😁😂😃😄😅😆😇😉😊🙂🙃🤣🫠😍😗😘😙😚🤩🥰🥲😋😛😜😝🤑🤪🤔🤗🤫🤭🫡🫢🫣');
-
-function EmojiButton({ text, setText, disabled }) {
-    const [open, setOpen] = useState(false);
-    const choices = (
-        <div className="board-emoji" aria-label="选择表情">
-            {emojis.map(emoji => <button key={emoji} type="button"
-                disabled={disabled || text.length + emoji.length > limit}
-                onClick={() => { setText(text + emoji); setOpen(false); }}>{emoji}</button>)}
-        </div>
-    );
-    return (
-        <Popover content={choices} trigger="click" placement="bottomLeft" open={open} onOpenChange={setOpen}>
-            <button type="button" className="board-tool" disabled={disabled} aria-expanded={open}>
-                <SmileOutlined aria-hidden="true" />表情
-            </button>
-        </Popover>
-    );
-}
-
 function Attachment({ file, onRemove, disabled }) {
     const [url, setUrl] = useState();
     useEffect(() => {
@@ -57,6 +37,7 @@ export default function Composer({ username, parent, onPublished, onCancel }) {
     const [image, setImage] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const editor = useRef(null);
     const picker = useRef(null);
     const label = parent ? '回复' + parent.fromId : '写留言';
 
@@ -100,14 +81,14 @@ export default function Composer({ username, parent, onPublished, onCancel }) {
             {!parent && <div className="board-writer"><Monogram name={username} />
                 <h2><label htmlFor="board-draft">写留言</label></h2>
             </div>}
-            <textarea id={parent ? undefined : 'board-draft'} aria-label={label} maxLength={limit}
+            <textarea ref={editor} id={parent ? undefined : 'board-draft'} aria-label={label} maxLength={limit}
                 rows={parent ? 2 : 3} autoFocus={Boolean(parent)} disabled={busy} value={text}
                 placeholder={parent ? '回复 ' + parent.fromId + '…' : '最近想读哪本书？写下书名、作者，或分享你的想法…'}
                 onChange={event => setText(event.target.value)} />
             {image && <Attachment file={image} disabled={busy} onRemove={() => setImage(null)} />}
             {error && <p role="alert">{error}</p>}
             <div className="board-tools">
-                <EmojiButton text={text} setText={setText} disabled={busy} />
+                <EmojiPicker editor={editor} text={text} onChange={setText} disabled={busy} />
                 {!parent && <>
                     <input ref={picker} type="file" hidden aria-label="选择留言图片"
                         accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} />
