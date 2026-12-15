@@ -17,7 +17,7 @@ import { Cover, BookTitle } from './loans/LoanBook';
 export function DefaultRecord({ username }) {
     const source = useReaderList(getReaderLoans, username);
     const now = useClock();
-    const ledger = useLedger();
+    const ledger = useLedger(username, 'bills');
     const [receipt, setReceipt] = useState(null);
     const filter = ledger.q.status;
     const rows = (source.items || []).map(row => ({ ...row, bill: charge(row, now) }));
@@ -64,7 +64,7 @@ export function DefaultRecord({ username }) {
                     <Download rows={visible} bills />
                 </div>
                 <p className="fee-rule">借阅天数四舍五入后，超过 31 天的部分按每册每天 1 元计算。计费起点可能与应还日不同，已缴金额仅供参考。</p>
-                <Pages rows={visible} key={JSON.stringify(ledger.q)}>
+                <Pages rows={visible} ledger={ledger}>
                     {page => page.map(row => (
                         <FeeCard key={row.id} row={row}>
                             {!row.bill.paid && <PayFine username={username} row={row} source={source} onPaid={setReceipt} />}

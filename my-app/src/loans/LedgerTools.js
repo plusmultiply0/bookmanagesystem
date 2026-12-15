@@ -1,16 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import { day } from './loanDates';
 import { searchShelf } from '../shelf/query';
 import './LedgerTools.css';
 
-export function useLedger() {
-    const [q, set] = useState({ status: 'all' });
-    const change = patch => set(prev => ({ ...prev, ...patch }));
-    const clear = () => set({ status: 'all' });
-    const filtered = Object.entries(q).some(([k, v]) => v && k !== 'order' && k !== 'compact' && !(k === 'status' && v === 'all'));
-    const show = patch => set({ status: 'all', ...patch });
-    return { q, change, clear, filtered, show };
+const statuses = {
+    current: ['all', 'normal', 'late', 'soon', 'pending', 'rejected', 'unknown'],
+    history: ['all', 'open', 'returned'],
+    bills: ['all', 'open', 'unpaid', 'paid'],
+};
+
+function restore(key, section) {
+    const value = { status: 'all', page: 1 };
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        if (Number.isSafeInteger(saved?.page) && saved.page > 0) value.page = saved.page;
+        if (statuses[section].includes(saved?.status)) value.status = saved.status;
+        if (['name', 'author', 'isbn'].includes(saved?.field)) value.field = saved.field;
+        if (['due', 'newest', 'oldest', 'remaining', 'amount', 'low', 'days', 'shortest'].includes(saved?.order)) {
+            value.order = saved.order;
+        }
+        for (const field of ['keyword', 'category', 'year', 'month', 'returned', 'date']) {
+            if (typeof saved?.[field] === 'string') value[field] = saved[field];
+        }
+        value.compact = localStorage.getItem(key + '.compact') === 'yes';
+    } catch {
+        // 存储不可用时仍支持当前页面内操作。
+    }
+    return value;
+}
+
+export function useLedger(username, section) {
+    const key = 'loans.v2.' + section + '.' + username;
+    const [q, set] = useState(() => restore(key, section));
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(key, JSON.stringify(q));
+            if (section === 'history') localStorage.setItem(key + '.compact', q.compact ? 'yes' : 'no');
+        } catch {
+            // 浏览器可能禁用存储。
+        }
+    }, [q, key, section]);
+    const change = patch => set(prev => ({ ...prev, page: 'compact' in patch ? prev.page : 1, ...patch }));
+    const show = patch => set({ compact: q.compact, status: 'all', page: 1, ...patch });
+    const clear = () => show({});
+    const filtered = Object.entries(q).some(([k, v]) => v && !['order', 'compact', 'page'].includes(k)
+        && !(k === 'status' && v === 'all'));
+    const { page, ...criteria } = q;
+    return { q, change, clear, filtered, show, page, criteria: JSON.stringify(criteria) };
 }
 
 export function matches(rows, q) {

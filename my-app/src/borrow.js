@@ -20,7 +20,7 @@ import { getReaderLoans } from './api/books';
 const BorrowList = ({ username }) => {
     const source = useReaderList(getLoans, username);
     const fees = useReaderList(getReaderLoans, username);
-    const ledger = useLedger();
+    const ledger = useLedger(username, 'current');
     const filter = ledger.q.status;
     const now = useClock();
     const today = localDate(new Date(now));
@@ -53,7 +53,7 @@ const BorrowList = ({ username }) => {
                     newest: '最近借出', oldest: '最早借出',
                 }} />
             </LedgerTools>}
-            <BatchReturn key={JSON.stringify(ledger.q)} rows={visible} username={username} source={source}>
+            <BatchReturn key={ledger.criteria} rows={visible} username={username} source={source}>
                 {({ checkbox, start }) => (
                     <RecordState source={source} page="loans" size={visible.length}
                         clear={ledger.filtered ? ledger.clear : null}>
@@ -61,7 +61,7 @@ const BorrowList = ({ username }) => {
                             <h2>借阅书目<small>{visible.length} 种</small></h2>
                             <div className="ledger-actions">{start}<Link to="/home/bookList">浏览馆藏 →</Link></div>
                         </div>
-                        <Pages rows={visible}>
+                        <Pages rows={visible} ledger={ledger}>
                             {rows => rows.map(row => (
                                 <LoanBook key={row.id} row={row}>
                                     {checkbox(row) || <ReturnAction row={row} username={username} fees={fees} source={source} now={now} />}
@@ -77,7 +77,7 @@ const BorrowList = ({ username }) => {
 
 const BorrowHistory = ({ username }) => {
     const source = useReaderList(getHistory, username);
-    const ledger = useLedger();
+    const ledger = useLedger(username, 'history');
     const now = useClock();
     const today = localDate(new Date(now));
     const rows = (source.items || []).map(row => ({
@@ -119,7 +119,7 @@ const BorrowHistory = ({ username }) => {
                         </div>
                     </div>
                 </div>
-                <Timeline compact={compact} key={JSON.stringify(ledger.q)} rows={visible} />
+                <Timeline compact={compact} ledger={ledger} rows={visible} />
             </RecordState>
         </>
     );

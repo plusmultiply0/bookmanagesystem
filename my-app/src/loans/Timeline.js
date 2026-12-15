@@ -39,9 +39,9 @@ function Entry({ row, compact }) {
     );
 }
 
-export default function Timeline({ rows, compact }) {
+export default function Timeline({ rows, compact, ledger }) {
     return (
-        <Pages rows={rows}>
+        <Pages rows={rows} ledger={ledger}>
             {page => compact ? (
                 <div className="history-compact">
                     {page.map(row => <Entry key={row.id} row={row} compact />)}
