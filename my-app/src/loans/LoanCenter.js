@@ -6,6 +6,7 @@ import LoanBanner from './LoanBanner';
 import LoanTabs from './LoanTabs';
 import '../preview/Preview.css';
 import './LoanCenter.css';
+import './Responsive.css';
 
 const views = { borrowList: BorrowList, borrowHistory: BorrowHistory, defaultRecord: DefaultRecord };
 

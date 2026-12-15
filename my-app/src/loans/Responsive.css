@@ -1,0 +1,78 @@
+@media (max-width: 1050px) {
+    .loan-card, .history-entry, .fee-card { gap: 14px 18px; padding: 18px; }
+    .loan-card, .fee-card { grid-template-columns: 80px minmax(0, 1fr) 38%; }
+    .loan-card .ledger-cover, .fee-card .ledger-cover { grid-row: 1 / 3; }
+    .loan-card .ledger-actions, .fee-card .fee-total { grid-column: 2 / 4; }
+    .loan-card .ledger-actions { border-top: 1px solid var(--line); padding-top: 12px; }
+    .fee-total {
+        border: none;
+        border-top: 1px dashed var(--line);
+        display: flex;
+        align-items: center;
+        gap: 4px 10px;
+        padding: 10px 0 0;
+        flex-wrap: wrap;
+    }
+    .fee-total .ledger-actions { margin: 0 0 0 auto; }
+    .loan-metric { gap: 3px 9px; }
+    .loan-metric strong { font-size: 23px; }
+    .loan-metric .anticon { width: 38px; height: 38px; font-size: 20px; }
+    .loan-metric { grid-template-columns: 38px auto; }
+}
+@media (max-width: 900px) {
+    .preview-hero.loan-banner::before { right: 0; width: 52%; }
+    .history-entry { grid-template-columns: 64px minmax(0, 1fr) auto; }
+    .history-entry .ledger-cover { grid-row: 1 / 3; }
+    .history-entry .ledger-actions { grid-column: 2 / -1; }
+    .loan-metric { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    .loan-metric .anticon { display: none; }
+}
+@media (max-width: 760px) {
+    .loan-banner .library-copy { padding-block: 16px; }
+    .loan-banner .library-copy h1 { justify-content: flex-start; font-size: clamp(26px, 7vw, 32px); }
+    .loan-banner .library-copy > p { max-width: 49%; font-size: 13px; letter-spacing: normal; }
+    .preview-hero.loan-banner::before { right: -2%; width: 54%; max-height: none; }
+    .loan-tabs { gap: 0; margin-bottom: 16px; }
+    .loan-tabs a { flex: 1; font-size: 14px; padding: 14px 0; gap: 6px; }
+    .loan-center .preview-action { min-height: 42px; }
+    .loan-center h2 { font-size: 19px; }
+    .loan-center { padding-bottom: 30px; }
+    .loan-summary { margin-bottom: 18px; }
+    .ledger-title h3 { font-size: 18px; }
+    .history-month { padding-left: 22px; }
+    .history-entry::before { left: -19px; }
+}
+@media (max-width: 640px) {
+    .loan-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 0; padding: 5px; }
+    .loan-metric { grid-template-columns: 32px auto; text-align: left; justify-content: start; justify-items: start; padding: 10px 3px 10px 10%; }
+    .loan-metric .anticon { display: grid; width: 32px; height: 32px; font-size: 17px; }
+    .loan-metric:nth-child(3)::before { display: none; }
+    .loan-metric span { font-size: 13px; }
+    .loan-metric strong { font-size: 21px; overflow-wrap: anywhere; }
+    .loan-card, .fee-card, .history-entry { grid-template-columns: 64px minmax(0, 1fr); padding: 14px; gap: 12px 14px; }
+    .loan-card .ledger-cover, .fee-card .ledger-cover, .history-entry .ledger-cover { grid-row: 1; height: 92px; }
+    .loan-term, .fee-breakdown, .fee-card .fee-total, .loan-card .ledger-actions, .history-entry .ledger-actions {
+        grid-column: 1 / -1;
+    }
+    .loan-term { background: #f7f8f1; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+    .loan-deadline strong { font-size: 14px; }
+    .loan-counts { margin-top: 8px; font-size: 13px; gap: 6px; }
+    .loan-card .ledger-actions { border: none; padding-top: 0; }
+    .ledger-actions .preview-action { flex: 1; padding-inline: 8px; }
+    .history-range, .fee-breakdown { font-size: 13px; }
+    .history-entry > .loan-badge { align-self: center; justify-self: start; grid-area: 2 / 1; }
+    .history-entry .ledger-actions { grid-area: 2 / 2; }
+    .history-entry .preview-action { font-size: 13px; padding-inline: 4px; }
+    .fee-total strong { font-size: 23px; }
+    .fee-total .ledger-actions { flex-basis: 100%; gap: 20px; }
+    .fee-total .ledger-actions a { margin-right: auto; }
+}
+@media (max-width: 380px) {
+    .loan-metric { padding-left: 5%; gap: 3px 6px; }
+    .loan-metric strong { font-size: 19px; }
+    .loan-tabs a { gap: 4px; }
+    .loan-tabs .anticon { display: none; }
+    .history-entry { padding: 12px 10px; gap: 10px; }
+    .history-entry .ledger-actions { gap: 5px; }
+    .loan-card .ledger-actions .loan-fees-link { font-size: 13px; }
+}
