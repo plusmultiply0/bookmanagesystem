@@ -17,6 +17,7 @@ export function DefaultRecord({ username }) {
     const source = useReaderList(getReaderLoans, username);
     const now = useClock();
     const ledger = useLedger();
+    const [receipt, setReceipt] = useState(null);
     const filter = ledger.q.status;
     const rows = (source.items || []).map(row => ({ ...row, bill: charge(row, now) }));
     const unknown = rows.filter(row => !row.bill);
@@ -48,6 +49,12 @@ export function DefaultRecord({ username }) {
                     '': '待处理优先', amount: '金额从高到低', low: '金额从低到高', days: '超期最长', shortest: '超期最短',
                 }} />
             </LedgerTools>}
+            {receipt && <div role="status" className="fee-receipt">
+                <CheckCircleOutlined aria-hidden="true" />
+                <span>《{receipt.name}》已模拟缴费 ¥{receipt.amount.toFixed(2)}，未发生实际扣款。</span>
+                <button type="button" onClick={() => { ledger.show({ status: 'paid' }); setReceipt(null); }}>查看已缴</button>
+                <button type="button" aria-label="关闭缴费提示" onClick={() => setReceipt(null)}>×</button>
+            </div>}
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
             <RecordState source={source} page="fees" size={visible.length}
                 incomplete={unknown.length > 0} clear={ledger.filtered ? ledger.clear : null}>
@@ -58,7 +65,7 @@ export function DefaultRecord({ username }) {
                 <Pages rows={visible} key={JSON.stringify(ledger.q)}>
                     {page => page.map(row => (
                         <FeeCard key={row.id} row={row}>
-                            {!row.bill.paid && <PayFine username={username} row={row} source={source} />}
+                            {!row.bill.paid && <PayFine username={username} row={row} source={source} onPaid={setReceipt} />}
                         </FeeCard>
                     ))}
                 </Pages>
@@ -67,7 +74,7 @@ export function DefaultRecord({ username }) {
     );
 }
 
-function PayFine({ row, username, source }) {
+function PayFine({ row, username, source, onPaid }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const lock = useRef(false);
@@ -79,7 +86,7 @@ function PayFine({ row, username, source }) {
         try {
             await memberApi.post('/defaultpay', { username, id: row.id, name: row.name });
             source.setItems(items => items.map(item => item.id === row.id ? { ...item, ispayfine: 1 } : item));
-            message.success('模拟缴费完成，未发生实际扣款');
+            onPaid({ name: row.name, amount: row.bill.amount });
         } catch (error) {
             message.error(error.response?.data?.msg || '未确认处理结果，正在重新核对记录');
             source.retry();

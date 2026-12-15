@@ -28,3 +28,6 @@
 .fee-breakdown details { width: 100%; }
 .fee-breakdown summary { width: fit-content; color: var(--green); font-weight: 500; cursor: pointer; }
 .fee-breakdown details p { margin: 5px 0; overflow-wrap: anywhere; }
+.fee-receipt { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--green); font-size: 14px; border-radius: 10px; background: #e6f1e7; padding: 10px 14px; margin-bottom: 14px; }
+.fee-receipt span:nth-child(2) { flex: 1 1 220px; overflow-wrap: anywhere; }
+.fee-receipt button { cursor: pointer; padding: 6px; color: inherit; background: none; border: 0; font-weight: 600; }
