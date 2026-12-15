@@ -72,7 +72,7 @@ export function DefaultRecord({ username }) {
                 <Pages rows={visible} ledger={ledger}>
                     {page => page.map(row => (
                         <FeeCard key={row.id} row={row}>
-                            {!row.bill.paid && <PayFine username={username} row={row} source={source} onPaid={setReceipt} />}
+                            {!row.issue && !row.bill.paid && <PayFine username={username} row={row} source={source} onPaid={setReceipt} />}
                         </FeeCard>
                     ))}
                 </Pages>

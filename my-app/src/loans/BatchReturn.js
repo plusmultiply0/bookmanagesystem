@@ -14,7 +14,7 @@ export default function BatchReturn({ rows, username, source, children }) {
         alive.current = true;
         return () => { alive.current = false; };
     }, []);
-    const options = rows.filter(row => row.state.count > 0);
+    const options = rows.filter(row => !row.issue && row.state.count > 0);
     const selected = options.filter(row => selection?.includes(row.id));
 
     async function apply() {
@@ -55,7 +55,7 @@ export default function BatchReturn({ rows, username, source, children }) {
     }
 
     function checkbox(row) {
-        if (!selection) return null;
+        if (!selection || row.issue) return null;
         return <label className="batch-pick">
             <input type="checkbox" checked={selection.includes(row.id)} disabled={!row.state.count}
                 aria-label={'选择《' + row.name + '》'} onChange={event => select(event.target.checked
@@ -68,7 +68,7 @@ export default function BatchReturn({ rows, username, source, children }) {
         {options.length > 0 && selection && <div className="batch-bar">
             <label><input type="checkbox" checked={selected.length === options.length}
                 onChange={e => select(e.target.checked ? options.map(row => row.id) : [])} />全选可还书目</label>
-            <span aria-live="polite">已选 {selected.length} 种</span>
+            <span aria-live="polite">已选 {selected.length} 笔</span>
             <button className="preview-action" onClick={() => select(null)}>取消多选</button>
             <button className="preview-action primary" disabled={!selected.length}
                 onClick={() => setOpen(true)}>申请归还 {selected.length} 册</button>
@@ -80,11 +80,11 @@ export default function BatchReturn({ rows, username, source, children }) {
             confirmLoading={busy} cancelButtonProps={{ disabled: busy, hidden: Boolean(results) }}
             onOk={results ? close : apply} okText={results ? '完成' : '确认批量申请'} cancelText="取消">
             {results ? <p>已提交 {results.filter(item => item.patch).length} / {results.length} 册</p>
-                : <p>每种申请归还 1 册，共 {selected.length} 册。审核通过后完成归还，超期费用请在图书违约页核对。</p>}
+                : <p>每笔申请归还 1 册，共 {selected.length} 册。审核通过后完成归还，超期费用请在图书违约页核对。</p>}
             <ul className="batch-list">
                 {(results || selected.map(row => ({ row, text: '应还 ' + (row.shouldreturndate || '日期未知') })))
                     .map(({ row, text, patch }) => <li key={row.id}>
-                        <strong>{row.name}</strong><span className={results && !patch ? 'batch-error' : ''}>{text}</span>
+                        <strong>{row.name}{row.loan_id && ' · ' + row.loan_id.slice(-8)}</strong><span className={results && !patch ? 'batch-error' : ''}>{text}</span>
                     </li>)}
             </ul>
         </Modal>}

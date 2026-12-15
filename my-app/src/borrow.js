@@ -59,7 +59,7 @@ const BorrowList = ({ username }) => {
                     <RecordState source={source} page="loans" size={visible.length}
                         clear={ledger.filtered ? ledger.clear : null}>
                         <div className="ledger-heading">
-                            <h2>借阅书目<small>{visible.length} 种</small></h2>
+                            <h2>借阅书目<small>{visible.length} 笔</small></h2>
                             <div className="ledger-actions">{start}<Link to="/home/bookList">浏览馆藏 →</Link></div>
                         </div>
                         <Pages rows={visible} ledger={ledger}>

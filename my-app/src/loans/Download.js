@@ -30,6 +30,8 @@ function billRows(rows) {
 
 export function csv(rows, bills = false) {
     const data = bills ? billRows(rows) : historyRows(rows);
+    data[0].push('借阅流水号');
+    rows.forEach((row, i) => data[i + 1].push(row.loan_id || ''));
     return '\uFEFF' + data.map(record => record.map(cell).join(',')).join('\r\n');
 }
 

@@ -40,3 +40,5 @@
 .loan-track { height: 6px; margin: 10px 0 6px; border-radius: 4px; background: #e9ede6; overflow: hidden; }
 .loan-track span { display: block; height: 100%; background: var(--tone); border-radius: inherit; }
 .loan-term.amber .loan-track span { background: #cd8c32; }
+.ledger-title .loan-serial { display: block; font: 12px/1.6 monospace; color: #586d62; }
+.ledger-title .loan-review-note { color: #994128; }

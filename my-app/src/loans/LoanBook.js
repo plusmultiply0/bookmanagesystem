@@ -15,6 +15,8 @@ export function BookTitle({ row }) {
     return (
         <div className="ledger-title">
             <h3>{row.name || '书名未记录'}</h3>
+            {row.loan_id && <small className="loan-serial" title={row.loan_id}>流水 {row.loan_id.slice(-8)}</small>}
+            {row.issue && <p className="loan-review-note">待核对 · {row.issue}</p>}
             <p>{[row.book?.author, row.book?.type].filter(Boolean).join(' · ') || '暂无书目信息'}</p>
         </div>
     );

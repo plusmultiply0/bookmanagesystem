@@ -9,7 +9,7 @@ from libraryms import db
 from libraryms.account_security import authenticate, hash_password
 from libraryms import account_access
 from libraryms.avatar import avatar_url
-from libraryms import loan_service
+from libraryms import loan_service, loan_reports
 from libraryms.collection_actions import change_collections
 from libraryms.collection_date import CollectionDate
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
@@ -262,40 +262,8 @@ def delideas():
 @app.route('/userprofile', methods=["GET"])
 @cross_origin()
 def userprofile():
-    sth = request.args
-    username = sth['username']
-    tagarray = []
-    bookarray = []
-    # 统计借阅历史
-    res1 = bookBorrowHistory.query.filter(bookBorrowHistory.borrowusr == username).all()
-    for x in res1:
-        bookarray.append(x.name)
-    # 统计收藏信息
-    res2 = bookCollect.query.filter(bookCollect.username == username).all()
-    for x in res2:
-        res3 = bookitem.query.filter(bookitem.isbn == x.isbn).first()
-        bookarray.append(res3.name)
-    # 统计所有标签
-    for x in bookarray:
-        res4 = bookitem.query.filter(bookitem.name == x).first()
-        tagarray.append(res4.type)
-    # print(bookarray)
-    # print(tagarray)
-    # 计算出数量最多的3个标签
-    dict = {}
-    tag = []
-    for x in tagarray:
-        dict[x] = dict.get(x,0)+1
-    # print(dict)
-    if len(dict)>3:
-        while (len(tag)<3):
-            tag.append(max(dict,key=dict.get))
-            dict.pop(max(dict,key=dict.get))
-    else:
-        for key in dict:
-            tag.append(key)
-    # print(tag)
-    return tag
+    return [tag for tag, _ in loan_reports.categories(g.account).most_common(3)]
+
 
 @app.route('/userrecommend', methods=["POST"])
 @cross_origin()
@@ -315,43 +283,9 @@ def userrecommend():
 @app.route('/userprofilealldata', methods=["GET"])
 @cross_origin()
 def userprofilealldata():
-    sth = request.args
-    username = sth['username']
-    tagarray = []
-    bookarray = []
-    # 统计借阅历史
-    res1 = bookBorrowHistory.query.filter(bookBorrowHistory.borrowusr == username).all()
-    for x in res1:
-        bookarray.append(x.name)
-    # 统计收藏信息
-    res2 = bookCollect.query.filter(bookCollect.username == username).all()
-    for x in res2:
-        res3 = bookitem.query.filter(bookitem.isbn == x.isbn).first()
-        bookarray.append(res3.name)
-    # 统计所有标签
-    for x in bookarray:
-        res4 = bookitem.query.filter(bookitem.name == x).first()
-        tagarray.append(res4.type)
+    return [dict(type=tag, value=n) for tag, n in loan_reports.categories(g.account).most_common()]
 
-    dict1 = {}
-    result = []
-    for x in tagarray:
-        dict1[x] = dict1.get(x, 0) + 1
 
-    # 取值唯一的数组
-    uniquetagarray = list(set(tagarray))
-    # 拆分字典，每个取值为一个字典并保存在数组中
-    for x in uniquetagarray:
-        subdict = dict([(key,dict1[key]) for key in [x]])
-        # print(list(subdict.keys()))
-        fridict = dict(type=list(subdict.keys())[0],value=list(subdict.values())[0])
-        result.append(fridict)
-    # print(result)
-    return result
-
-# ------------------------------------------------
-
-# 图书类路由-----------------------------------------
 @app.route('/bookdata', methods=["GET"])
 @cross_origin()
 def bookdata():
@@ -594,67 +528,14 @@ def get_mb_image(filename):
 @app.route('/hotborrowdata', methods=["GET"])
 @cross_origin()
 def hotborrowdata():
-    res1 = bookBorrowHistory.query.all()
-    booknamearray = []
-    response = []
-    for x in res1:
-        booknamearray.append(x.name)
-    # 取值唯一的数组
-    uniquetagarray = list(set(booknamearray))
-    dict1 = {}
-    for x in booknamearray:
-        dict1[x] = dict1.get(x, 0) + 1
-    for x in uniquetagarray:
-        subdict = dict([(key, dict1[key]) for key in [x]])
-        # print(list(subdict.keys()))
-        fridict = dict(type=list(subdict.keys())[0], value=list(subdict.values())[0])
-        response.append(fridict)
-    response.sort(key=getnum,reverse=True)
-    if len(response)>10:
-        response = response[:10]
-    # 上述生成type和value的字典数据
-    # 生成包含图书详细信息的数组
-    newresponse = []
-    for x in response:
-        res1 = bookitem.query.filter(bookitem.name == x['type']).first()
-        newitem = {"key":res1.bid,"name":res1.name, "value":x['value'],"author":res1.author, "publish":res1.publish, "isbn":res1.isbn, "price":res1.price, "number":res1.number, "type":res1.type,"intro":res1.intro, "pubdate":res1.pubdate}
-        newresponse.append(newitem)
-    # print(newresponse)
-    return newresponse
+    return loan_reports.borrow_ranking()
+
 
 @app.route('/hotcollectdata', methods=["GET"])
 @cross_origin()
 def hotcollectdata():
-    res1 = bookCollect.query.all()
-    booknamearray = []
-    response = []
-    for x in res1:
-        res2 = bookitem.query.filter(bookitem.isbn == x.isbn).first()
-        booknamearray.append(res2.name)
-    # 取值唯一的数组
-    uniquetagarray = list(set(booknamearray))
-    dict1 = {}
-    for x in booknamearray:
-        dict1[x] = dict1.get(x, 0) + 1
-    for x in uniquetagarray:
-        subdict = dict([(key, dict1[key]) for key in [x]])
-        # print(list(subdict.keys()))
-        fridict = dict(type=list(subdict.keys())[0], value=list(subdict.values())[0])
-        response.append(fridict)
-    response.sort(key=getnum,reverse=True)
-    if len(response)>10:
-        response = response[:10]
-    # 上述生成type和value的字典数据
-    # 生成包含图书详细信息的数组
-    newresponse = []
-    for x in response:
-        res1 = bookitem.query.filter(bookitem.name == x['type']).first()
-        newitem = {"key": res1.bid, "name": res1.name, "value": x['value'], "author": res1.author,
-                       "publish": res1.publish, "isbn": res1.isbn, "price": res1.price, "number": res1.number,
-                       "type": res1.type, "intro": res1.intro, "pubdate": res1.pubdate}
-        newresponse.append(newitem)
-    # print(newresponse)
-    return newresponse
+    return loan_reports.collection_ranking()
+
 
 # 新书速递
 @app.route('/newbookrecommenddata', methods=["GET"])
@@ -676,50 +557,17 @@ def newbookrecommenddata():
 @app.route('/usrdata', methods=["GET"])
 @cross_origin()
 def usrdata():
-    res1 = normalusr.query.all()
+    profiles = {u.username: u for u in usrinfo.query.all()}
     response = []
-    for x in res1:
-        res2 = usrinfo.query.filter(usrinfo.username == x.username).all()
-        for y in res2:
-            tagarray = []
-            bookarray = []
-            # 统计借阅历史
-            res1 = bookBorrowHistory.query.filter(bookBorrowHistory.borrowusr == y.username).all()
-            for x in res1:
-                bookarray.append(x.name)
-            # 统计收藏信息
-            res2 = bookCollect.query.filter(bookCollect.username == y.username).all()
-            for x in res2:
-                res3 = bookitem.query.filter(bookitem.isbn == x.isbn).first()
-                bookarray.append(res3.name)
-            # 统计所有标签
-            for x in bookarray:
-                res4 = bookitem.query.filter(bookitem.name == x).first()
-                tagarray.append(res4.type)
-            # print(bookarray)
-            # print(tagarray)
-            # 计算出数量最多的3个标签
-            dict = {}
-            tag = []
-            for x in tagarray:
-                dict[x] = dict.get(x, 0) + 1
-            # print(dict)
-            if len(dict) > 3:
-                while (len(tag) < 3):
-                    tag.append(max(dict, key=dict.get))
-                    dict.pop(max(dict, key=dict.get))
-            else:
-                for key in dict:
-                    tag.append(key)
-            # print(tag)
-            # 取偏好的最大值
-            if len(tag):
-                liketag=tag[0]
-            else:
-                liketag =''
-            item = {"id":y.uid,"key":y.uid,"username":y.username,"tel":y.tel,"sex":y.sex,"intro":y.intro,"like":liketag}
-            response.append(item)
+    for reader in normalusr.query.all():
+        profile = profiles.get(reader.username)
+        if profile:
+            tags = loan_reports.categories(reader).most_common(1)
+            response.append(dict(id=profile.uid, key=profile.uid, username=reader.username,
+                                 tel=profile.tel, sex=profile.sex, intro=profile.intro,
+                                 like=tags[0][0] if tags else ""))
     return response
+
 
 @app.route('/usrsexdata', methods=["GET"])
 @cross_origin()
@@ -804,26 +652,8 @@ def usrborrowdata():
 @app.route('/usrborrowanalysisdata', methods=["GET"])
 @cross_origin()
 def usrborrowanalysisdata():
-    res1 = bookBorrowHistory.query.all()
-    booknamearray = []
-    response = []
-    for x in res1:
-        booknamearray.append(x.name)
-    # 取值唯一的数组
-    uniquetagarray = list(set(booknamearray))
-    dict1 = {}
-    for x in booknamearray:
-        dict1[x] = dict1.get(x, 0) + 1
-    for x in uniquetagarray:
-        subdict = dict([(key, dict1[key]) for key in [x]])
-        # print(list(subdict.keys()))
-        fridict = dict(type=list(subdict.keys())[0], value=list(subdict.values())[0])
-        response.append(fridict)
-    response.sort(key=getnum,reverse=True)
-    if len(response)>10:
-        response = response[:10]
-    # print(response)
-    return response
+    return [dict(type=b["name"], value=b["value"], book_id=b["key"])
+            for b in loan_reports.borrow_ranking()]
 
 @app.route('/toeditusr', methods=["POST"])
 @cross_origin()
@@ -844,6 +674,8 @@ def toeditusr():
 @app.route('/todelusr', methods=["POST"])
 @cross_origin()
 def todelusr():
+    if bookBorrow.query.filter_by(borrowusr=request.json.get("username")).with_for_update().first():
+        return jsonify(msg="在借或待审图书尚未全部归还，不能删除账号"), 409
     sth = request.json
     # print('json msg:', sth)
     username = sth['username']
@@ -892,24 +724,23 @@ def newbookaction():
 @app.route('/delbook', methods=["POST"])
 @cross_origin()
 def delbook():
-    sth = request.json
-    # print('json msg:', sth)
-    isbn = sth['isbn']
-    name = sth['name']
-    res1 = bookitem.query.filter(bookitem.isbn == isbn).first()
-    # print(res1.name)
-    db.session.delete(res1)
-    res2 = bookBorrowHistory.query.filter(bookBorrowHistory.name == name).all()
-    for x in res2:
-        db.session.delete(x)
-    res3 = bookBorrow.query.filter(bookBorrow.name == name).all()
-    for x in res3:
-        db.session.delete(x)
-    res4 = bookCollect.query.filter(bookCollect.isbn == isbn).all()
-    for x in res4:
-        db.session.delete(x)
+    isbn = request.json.get("isbn")
+    books = bookitem.query.filter_by(isbn=isbn).with_for_update().limit(2).all() if isbn else []
+    if len(books) != 1:
+        return jsonify(msg="请核对馆藏编号"), 409
+    book = books[0]
+    from libraryms.loan_ledger import LoanRecord, linked
+    if linked(bookBorrow).filter(db.or_(LoanRecord.book_id == book.bid,
+            db.and_(LoanRecord.book_id.is_(None), bookBorrow.name == book.name))).with_for_update().first():
+        return jsonify(msg="仍有在借或待审图书，不能删除"), 409
+    # 下架不删除借阅历史；脱离编号后仍保留流水上的原书名。
+    LoanRecord.query.filter_by(book_id=book.bid).update({LoanRecord.book_id: None}, synchronize_session=False)
+    for item in bookCollect.query.filter_by(isbn=isbn):
+        db.session.delete(item)
+    db.session.delete(book)
     db.session.commit()
-    return jsonify({"msg": "delete book ok！"})
+    return jsonify(msg="已移除馆藏")
+
 
 @app.route('/toeditbook', methods=["POST"])
 @cross_origin()

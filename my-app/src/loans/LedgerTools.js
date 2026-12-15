@@ -126,6 +126,7 @@ export function Period({ ledger, rows }) {
 }
 
 function related(rows, target) {
+    if (target.loan_id) return rows.filter(row => row.loan_id === target.loan_id);
     const same = rows.filter(row => row.name === target.name);
     const date = day(target.borrowdate);
     const exact = date == null ? [] : same.filter(row => day(row.borrowdate) === date);
@@ -133,7 +134,7 @@ function related(rows, target) {
 }
 
 export function RelatedLink({ to, row, children, className }) {
-    const loanTarget = { reader: localStorage.getItem('loggedUser'), name: row.name, borrowdate: row.borrowdate };
+    const loanTarget = { loan_id: row.loan_id, reader: localStorage.getItem('loggedUser'), name: row.name, borrowdate: row.borrowdate };
     return <Link to={to} state={{ loanTarget }} className={className}>{children}</Link>;
 }
 
@@ -144,6 +145,7 @@ export function TargetNote({ ledger, rows }) {
     const date = day(target.borrowdate);
     const sameDate = date != null && candidates.some(row => day(row.borrowdate) === date);
     const info = candidates.length === 0 ? '暂无关联记录'
+        : target.loan_id ? '流水 ' + target.loan_id.slice(-8)
         : !sameDate ? '仅匹配到同名记录，请核对借出日期'
             : target.borrowdate + ' 借出' + (candidates.length > 1 ? ' · 多条匹配，请核对' : '');
     return <div className="ledger-target">

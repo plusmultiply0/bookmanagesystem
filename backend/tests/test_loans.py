@@ -290,3 +290,52 @@ class LoanTests(unittest.TestCase):
         self.assertEqual(sorted(r.status_code for r in responses), [200, 409])
         self.assertEqual(self.m.bookitem.query.one().number, 0)
         self.assertEqual(self.ledger.LoanRecord.query.count(), 1)
+
+    def test_duplicate_titles_are_distinct_across_reader_ranking_and_admin(self):
+        self.clients()
+        self.book.type = "科幻"
+        other = self.m.bookitem(name=self.book.name, isbn="002", number=2, type="文学")
+        self.db.session.add(other)
+        self.db.session.commit()
+        self.assertEqual(self.borrow().status_code, 200)
+        self.assertEqual(self.borrow("more").status_code, 200)
+        self.assertEqual(self.borrow("other", book_id=other.bid).status_code, 200)
+        ids = set()
+        for url in ("/borrowdata?history=false&", "/borrowdata?history=true&", "/defaultdata?"):
+            rows = self.client.get(url + "username=读者甲", headers=self.reader).json
+            self.assertEqual([r["book"]["isbn"] for r in rows], ["002", "001", "001"])
+            keys = {row["loan_id"] for row in rows}
+            self.assertEqual(len(keys), 3)
+            if ids:
+                self.assertEqual(ids, keys)
+            ids = keys
+        self.assertEqual(self.client.get("/userprofile?username=读者甲", headers=self.reader).json, ["科幻", "文学"])
+        ranking = self.client.get("/hotborrowdata").json
+        self.assertEqual([(r["isbn"], r["value"]) for r in ranking], [("001", 2), ("002", 1)])
+        queue = self.client.get("/usrborrowlistdata", headers=self.staff).json
+        self.assertEqual(len(queue), 3)
+        self.assertEqual({r["loan_id"] for r in queue}, ids)
+        self.assertEqual(self.post("/delbook", True, isbn="001").status_code, 409)
+        self.assertEqual(self.post("/todelusr", True, username="读者甲").status_code, 409)
+        from libraryms.loan_reports import activity
+        self.assertEqual(len(list(activity())), 3)
+
+    def test_migrated_partial_return_preserves_open_history_and_old_fee_rule(self):
+        from libraryms.loan_migration import migrate
+        self.clients()
+        params = dict(borrowusr=self.user.username, name=self.book.name, borrowdate="2026-01-31")
+        due = "2026-02-28"
+        self.db.session.add_all([self.m.bookBorrowHistory(**params, returndate=""),
+            self.m.bookBorrow(**params, borrownum=1, returnnum=1, ischecking=1, shouldreturndate=due),
+            self.m.bookDefaultRecord(**params, number=2, shouldreturndate=due, isreturnbook=0,
+                                     borrowtimestamp=str(int(self.now.timestamp() * 1000)))])
+        self.db.session.commit()
+        migrate(apply=True)
+        loan = self.ledger.LoanRecord.query.one()
+        args = dict(id=loan.active_id, loan_id=loan.loan_id, version=loan.version,
+                    borrowusr=loan.reader_name, name=loan.title, returnnum=1)
+        self.assertEqual(self.post("/toreturn", True, **args).status_code, 200)
+        self.assertEqual(self.m.bookBorrowHistory.query.one().returndate, "")
+        self.assertEqual(self.m.bookDefaultRecord.query.one().isreturnbook, 0)
+        self.assertEqual(self.book.number, 4)
+        self.assertEqual(self.m.bookBorrow.query.one().borrownum, 1)

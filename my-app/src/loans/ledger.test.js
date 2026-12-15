@@ -1,3 +1,5 @@
+import { activeBook, activeLoans } from './active';
+import { charge } from './loanDates';
 import { matches } from './LedgerTools';
 import { orderLoans, orderBills } from './loanOrder';
 import { monthlyCounts, distribution } from './HistoryCharts';
@@ -42,4 +44,18 @@ test('CSV 保留中文、换行与双引号并转义公式', () => {
     expect(result.startsWith('\uFEFF')).toBe(true);
     expect(result).toContain("' =1+1");
     expect(result).toContain('"李,""月""\n秋"');
+});
+
+test('同名同日多次借阅按流水定位，在借汇总按图书编号区分并导出完整流水', () => {
+    const first = { ...row, book_id: 21, loan_id: 'BR1', number: 1, isreturnbook: 0 };
+    const next = { ...first, loan_id: 'BR2' };
+    const records = [first, next, { ...first, book_id: 22, loan_id: 'BR3' }];
+    expect(matches(records, { target: next })).toEqual([next]);
+    expect(matches(records, { target: { ...next, loan_id: 'BR4' } })).toEqual([]);
+    const active = activeLoans(records);
+    expect(activeBook(active, { key: 21 }).number).toBe(2);
+    expect(activeBook(active, { key: 22 }).number).toBe(1);
+    expect(activeBook(active, { key: 23, name: first.name })).toBeUndefined();
+    expect(csv(records)).toContain('BR2');
+    expect(charge({ ...first, overdue_days: 2 }, Date.now()).amount).toBe(2);
 });

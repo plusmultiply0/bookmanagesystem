@@ -20,6 +20,7 @@ export default function ReturnAction({ row, username, fees, source, now }) {
     const [busy, setBusy] = useState(false);
     const lock = useRef(false);
     const { pending, count, rejected, kind } = row.state;
+    if (row.issue) return <span>请联系管理员核对</span>;
     const review = count === 0;
     const label = review ? '查看申请' : rejected ? '重新申请' : pending ? '再还 1 册' : '申请归还';
 
@@ -42,7 +43,8 @@ export default function ReturnAction({ row, username, fees, source, now }) {
     }
 
     const unpaid = open && fees.items?.some(record => {
-        if (record.name !== row.name || record.borrowdate !== row.borrowdate) return false;
+        if (row.loan_id ? record.loan_id !== row.loan_id
+            : record.name !== row.name || record.borrowdate !== row.borrowdate) return false;
         const bill = charge(record, now);
         return bill?.days > 0 && !bill.paid;
     });
