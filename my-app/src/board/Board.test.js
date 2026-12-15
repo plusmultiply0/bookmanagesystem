@@ -15,6 +15,7 @@ beforeAll(() => {
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     localStorage.setItem('loggedUser', '小林');
     memberApi.get.mockReset();
     memberApi.post.mockReset();
@@ -86,4 +87,93 @@ test('管理员取消置顶后按时间重排，点赞和删除回复正确更�
     fireEvent.click(within(dialog).getByRole('button', { name: /删\s*除/ }));
     await waitFor(() => expect(screen.queryByText('我也想读')).toBeNull());
     expect(screen.getByRole('complementary')).toHaveTextContent('全部回复0');
+});
+
+test('切换范围和排序会重置展示条数，点赞排序保留置顶', async () => {
+    const others = Array.from({ length: 11 }, (_, n) => ({
+        ...next, id: 80 + n, createTime: String(1700000000000 + n),
+        content: '书目' + n, likeNum: 100 - n, fromId: '读者' + n,
+    }));
+    memberApi.get.mockResolvedValue({ data: [first, next, ...others] });
+    visit();
+    const cards = await screen.findAllByRole('article');
+    expect(cards).toHaveLength(10);
+    expect(cards[1]).toHaveTextContent('书目10');
+    fireEvent.click(button(/加载更多/));
+    expect(screen.getAllByRole('article')).toHaveLength(13);
+    fireEvent.change(screen.getByLabelText('留言排序'), { target: { value: 'likes' } });
+    const popular = screen.getAllByRole('article');
+    expect(popular).toHaveLength(10);
+    expect(popular[0]).toHaveTextContent(first.content);
+    expect(popular[1]).toHaveTextContent('书目0');
+    fireEvent.click(button(/我的留言/));
+    expect(screen.getByRole('article')).toHaveTextContent(next.content);
+    fireEvent.click(button(/全部留言/));
+    expect(screen.getAllByRole('article')).toHaveLength(10);
+});
+
+test('回复默认保留最近两条，折叠和切换列表不丢文字草稿', async () => {
+    const child = [1, 2, 3].map(id => ({ id, fromId: '小林', content: '回应' + id, createTime: 1000 * id }));
+    memberApi.get.mockResolvedValue({ data: [{ ...first, child }] });
+    visit();
+    await screen.findByText('回应3');
+    expect(screen.queryByText('回应1')).toBeNull();
+    fireEvent.click(button('展开全部 3 条回复'));
+    expect(screen.getByText('回应1')).toBeVisible();
+    fireEvent.click(button('收起回复'));
+    fireEvent.click(button(/回复 3/));
+    const draft = screen.getByLabelText('回复一舟', { selector: 'textarea' });
+    expect(draft).toHaveFocus();
+    fireEvent.change(draft, { target: { value: '回复草稿' } });
+    fireEvent.click(button(/我的留言/));
+    expect(screen.getByText('你还没有发布过留言')).toBeVisible();
+    fireEvent.click(button(/全部留言/));
+    fireEvent.click(button(/回复 3/));
+    expect(screen.getByRole('textbox', { name: '回复一舟' })).toHaveValue('回复草稿');
+});
+
+test('点赞请求期间不能重复提交，失败不改变数字，切换筛选后仍能取消', async () => {
+    memberApi.get.mockResolvedValue({ data: [first] });
+    let reject;
+    memberApi.post.mockImplementationOnce(() => new Promise((resolve, fail) => { reject = fail; }))
+        .mockResolvedValue({});
+    visit();
+    await screen.findByRole('article');
+    const like = button(/点赞 3/);
+    fireEvent.click(like);
+    fireEvent.click(like);
+    expect(memberApi.post).toHaveBeenCalledTimes(1);
+    expect(like).toBeDisabled();
+    reject(new Error());
+    await waitFor(() => expect(like).toBeEnabled());
+    expect(like).toHaveTextContent('点赞 3');
+    fireEvent.click(like);
+    await screen.findByText('已赞 4');
+    fireEvent.click(button(/我的留言/));
+    fireEvent.click(button(/全部留言/));
+    fireEvent.click(button(/已赞 4/));
+    await screen.findByText('点赞 3');
+    expect(memberApi.post).toHaveBeenLastCalledWith('/mbcommentlike', { id: first.id, type: 'unlike' });
+});
+
+test('上传失败后可重试，后续发布失败不重复上传同一图片', async () => {
+    Object.defineProperty(window, 'crypto', { configurable: true, value: { getRandomValues: values => values.fill(7) } });
+    URL.createObjectURL = jest.fn(() => 'blob:local');
+    URL.revokeObjectURL = jest.fn();
+    memberApi.get.mockResolvedValue({ data: [] });
+    memberApi.post.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({ data: { success: true } })
+        .mockRejectedValueOnce(new Error()).mockResolvedValue({});
+    visit();
+    await screen.findByText('还没有留言');
+    const file = new File(['sample'], 'book.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('选择留言图片'), { target: { files: [file] } });
+    fireEvent.click(button(/发布留言/));
+    await screen.findByText(/图片上传失败/);
+    fireEvent.click(button(/重试发布/));
+    await screen.findByText(/已保留内容/);
+    fireEvent.click(button(/发布留言/));
+    await waitFor(() => expect(screen.queryByAltText('待发布图片')).toBeNull());
+    expect(memberApi.post.mock.calls.map(call => call[0])).toEqual([
+        '/mbuploadimages', '/mbuploadimages', '/addmbcomment', '/addmbcomment',
+    ]);
 });
