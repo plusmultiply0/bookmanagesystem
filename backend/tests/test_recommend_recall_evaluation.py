@@ -6,6 +6,7 @@ import numpy as np
 from recommendation.dataset import Book, Dataset, START, VALIDATION, TEST
 from recommendation.events import clean
 from recommendation.recall_evaluation import evaluate_recall
+from scripts.evaluate_recall import preview
 from test_recommend_dataset import row
 
 
@@ -41,6 +42,18 @@ class RecallEvaluationTests(unittest.TestCase):
         self.assertEqual(len(result["fusion"]), 6)
         self.data.events.pop()
         self.assertEqual(evaluate_recall(self.data, self.vectors), report)
+
+    def test_preview_only_uses_registered_readers_and_available_books(self):
+        result = preview(self.data, self.vectors, "u")
+        self.assertFalse(result["cold_start"])
+        self.assertEqual({item["isbn"] for item in result["items"]}, set("bcdef"))
+        self.assertIn("itemcf", result["items"][0]["ranks"])
+        self.assertTrue(result["items"][0]["reason"])
+        cold = preview(self.data, {}, "cold")
+        self.assertTrue(cold["cold_start"])
+        self.assertEqual(cold["items"][0]["ranks"], {"popular": 1})
+        with self.assertRaises(ValueError):
+            preview(self.data, self.vectors, "other")
 
     def test_no_vectors_and_no_targets(self):
         report = evaluate_recall(self.data, {})
