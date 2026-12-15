@@ -42,26 +42,86 @@
 
 ## 如何使用本项目
 
-**从旧版本升级**　请先备份数据库。在 `backend` 的虚拟环境中运行 `python -m flask --app libraryms init-accounts`，再启动服务。此命令只补建 `account_security` 和 `collection_date` 两张表，可以重复执行。新数据库直接按下方步骤初始化。升级后需重新登录。
+仓库包含已构建的网页、正式书目和封面。新设备可以直接启动后端，无需先安装 Node.js。数据库中的实际账号、借还记录、实时库存、私有配置及检索模型和索引留在原设备。需要延续实际业务记录时，请先单独备份和恢复数据库。
+
+**从旧版本升级**　请先备份数据库并暂停借还写入。在 `backend` 的虚拟环境中运行 `python -m flask --app libraryms init-accounts` 补建账号和收藏日期表，按[借阅流水升级说明](#借阅流水升级)核对旧记录。如需添加这批书，请按[增量导入本地图书](#增量导入本地图书)操作。升级后需重新登录。
 
 新注册账号和新建的示例账号使用带独立随机盐的 PBKDF2-SHA256 哈希。旧账号成功登录后，系统在同一事务中保存哈希并清空原密码字段。尚未登录的旧账号仍保留原有凭证，升级后应一并备份账户表和新增的两张表。无密码的模拟读者不会获得登录权限。
 
-1. 使用<code>git clone</code>下载项目代码
-2. 进入backend文件夹，在 python3 环境下，创建python虚拟环境 testvenv<code>python -m venv testvenv</code>，激活虚拟环境 <code>testvenv\scripts\activate</code>
-3. 在虚拟环境下，安装依赖库 <code>pip install -r requirements.txt</code>
-4. 在backend目录里，创建一个 .env 文件，并写入如下代码。将root替换为你的 MySQL 的登录名，123456替换为登录密码。然后在你的本地MySQL里创建一个名为bookms的数据库DB
+### 新设备首次运行
+
+在仓库根目录打开 PowerShell。以下步骤使用 Python 3.10 和一个新建的空 MySQL 数据库 `bookms`。
+
+```powershell
+cd backend
+python -m venv lmsenv
+.\lmsenv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+创建 `backend/.env`，将下面的示例用户名和密码替换为本机 MySQL 凭证。保留 `FLASK_APP` 以便使用下文的 `flask` 命令。
 
 ```
+FLASK_APP=libraryms
 DATABASE_URL=mysql+pymysql://root:123456@localhost:3306/bookms
 
 SQLALCHEMY_TRACK_MODIFICATIONS=False
 ```
 
-5. 首次使用空数据库时，在 `backend` 目录运行 `flask initdb` 建表，再运行一次 `flask build` 导入预置数据。
-6. 在 `backend` 目录的虚拟环境中运行 `python -m uvicorn main:app --host 127.0.0.1 --port 5000 --reload`。打开[图书管理系统](http://127.0.0.1:5000/)、[健康检查](http://127.0.0.1:5000/api/health)或 [FastAPI 接口文档](http://127.0.0.1:5000/docs)。
-7. 预设的管理员账号是<code>zzc</code>，普通账号有<code>zjc,abc,赵怀真,沈梦溪，asd，海月，test</code>，密码都是<code>123456</code>。
+在同一终端初始化空库并关联示例借阅。仅需原有 77 种图书时，将第二条改为 `flask build --skip-extra-books`。
+
+```powershell
+flask initdb
+flask build
+flask migrate-loans --apply
+flask migrate-loans
+flask import-books --dry-run
+```
+
+完整初始化后应有 840 种图书、840 张封面和 6,927 册可借库存。首次迁移会关联 10 条示例借阅，再次预演应显示待新增和待核对各 0 条。书目预检应跳过全部 763 条增补记录。
+
+要启用管理中心的“模拟数据 · 只读”，先生成一次第二阶段样本。模拟结果和 AI 索引均按需在目标设备生成。智能检索的模型安装及双索引核验见[混合检索说明](backend/RETRIEVAL.md)。
+
+```powershell
+python -m scripts.reader_simulation --stage 2
+python -m scripts.reader_simulation --stage 2 --verify
+```
+
+在 `backend` 目录的虚拟环境中启动服务。后续启动只需执行这一条命令。
+
+```powershell
+python -m uvicorn main:app --host 127.0.0.1 --port 5000 --reload
+```
+
+打开[图书管理系统](http://127.0.0.1:5000/)、[健康检查](http://127.0.0.1:5000/api/health)或 [FastAPI 接口文档](http://127.0.0.1:5000/docs)。本地示例管理员为 `zzc`，读者有 `zjc`、`abc`、`赵怀真`、`沈梦溪`、`asd`、`海月`、`test`，初始密码均为 `123456`。
 
 
+
+## 管理中心
+
+在[登录页](http://127.0.0.1:5000/login)选择管理员登录后，进入[数据概览](http://127.0.0.1:5000/home/admin)。也可以从读者端的头像菜单进入。原有[读者管理](http://127.0.0.1:5000/home/readerManage)和[信息审核](http://127.0.0.1:5000/home/infoCheck)地址保留。
+
+- 默认读取日常库。点击热门图书或借阅状态可查看对应明细。趋势图展示最近有借还记录的月份及之前的 6 或 12 个月，当前月份可能尚未结束。读者活跃度按最近一次借出日期统计。
+- 在概览或读者管理右上角选择“模拟数据 · 只读”，可查看第二阶段的 500 名模拟读者。数据来自本地 `backend/data/reader_simulation/stage2/`，无需启动独立演示站或执行数据库导入。信息审核仅操作日常库。
+- 读者详情展示借阅、收藏和最近动态。日常库仅展示有日期的借还和收藏动态。编辑、删除仅对日常读者开放，有未归还或待审批图书时不能删除。删除前须输入读者名确认。
+
+## 增量导入本地图书
+
+已有馆藏时，在 `backend` 的虚拟环境中运行 `flask import-books --dry-run` 预检，再运行 `flask import-books`。该命令只新增正式馆藏，跳过已存在的 ISBN 或规范化书名。它不会重置库存、创建账号或生成借阅记录。启用自动同步后，有新增书目时会在提交后统一更新两份索引。
+
+随仓库提供的 [初始化 JSON 和封面](backend/scripts/book_import/README.md) 已可直接使用。刷新[访客馆藏](http://127.0.0.1:5000/preview/books)，按“最新入馆”排序查看结果。库存为 0 的书可搜索和查看详情，暂时不能借阅。
+
+## 模拟库存与读者行为
+
+`flask initdb` 只建表，`flask build` 从 `books.json` 的 `number` 字段载入新增书目的初始可借册数。已有这份文件时无需重新生成库存。若需从原始导出材料重新分配模拟库存，可先运行 `python -m scripts.book_import.export --simulate-stock --install`，该命令只写本地文件。现有数据库中的余量不会被重复初始化覆盖。
+
+在 `backend` 目录运行 `python -m scripts.reader_simulation` 可生成 100 名虚拟读者的两年行为样本。用 `python -m scripts.reader_simulation --verify` 核对文件并回放事件。模拟在独立的内存环境中执行，结果保存在 `data/reader_simulation/stage1/`，可直接打开 `report.html`。[查看运行说明与分阶段计划](backend/scripts/reader_simulation/PLAN.md)
+
+已有第一阶段数据时，在 `backend` 目录运行 `python -m scripts.reader_simulation.demo` 即可查看[热门排行](http://127.0.0.1:5001/preview/hotRanking)、[模拟读者记录](http://127.0.0.1:5001/demo/readers)和[统计报告](http://127.0.0.1:5001/demo/report)。演示站使用独立的只读 SQLite 内存库，保留日常使用的 MySQL 数据和库存。
+
+第二阶段使用 500 名读者和同一份馆藏。在 `backend` 的虚拟环境中运行 `python -m scripts.reader_simulation --stage 2` 生成完整批次，再运行 `python -m scripts.reader_simulation.demo --stage 2` 打开[第二阶段演示站](http://127.0.0.1:5002/preview/hotRanking)。已有批次时直接启动演示即可。
+
+需要把模拟数据写入单独的测试数据库时，将 `DATABASE_URL` 指向测试库，执行 `flask initdb` 建表，再执行 `flask build --with-readers`。该选项会导入第二阶段批次并扣除尚未归还或待审批的库存，重复导入会跳过同一批次。普通 `flask build` 保持原有行为。[查看校验、导入和演示说明](backend/scripts/reader_simulation/PLAN.md)
 
 ## 图书语义检索
 
@@ -112,7 +172,7 @@ python -m scripts.build_embeddings --rebuild
 
 启动统一后端后，打开首页、图书列表或访客预览页。默认使用「关键词搜索」，切换到「AI 语义搜索」后，输入「想读一本讲人类与外星文明对抗的科幻小说」，按回车或点击搜索。页面按相关程度显示最多 10 本书，清空输入或切换模式可恢复全部书目。访客可以查看详情，借阅和收藏仍需登录。
 
-首次查询会加载模型。模型和索引在同一后端进程内复用，显存有限时建议保持单进程运行。书目变更后再次执行 `python -m scripts.build_embeddings`，下次语义查询会自动读取更新后的索引，无需重启。更换模型或设备配置时请重启后端。
+首次编码或查询会加载模型。模型和索引在同一后端进程内复用，显存有限时建议保持单进程运行。仅部署语义检索且未启用自动同步时，书目变更后可执行 `python -m scripts.build_embeddings`。下次语义查询会自动读取更新后的索引，无需重启。更换模型或设备配置时请重启后端。
 
 ### FastAPI 接口
 
@@ -136,13 +196,19 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/books/semantic-search?q=$q&top_k=3"
 
 首页、图书列表和访客预览页均可选择「AI 混合检索」。例如输入「东野圭吾的推理小说」，按回车可查看最多 5 本书。已有关键词搜索、语义搜索和借阅接口保持原地址。
 
-在 `backend` 虚拟环境完成上面的语义索引构建后，运行以下命令。
+在 `backend` 虚拟环境中安装两组依赖，即可统一维护向量和 BM25 索引。已有的向量索引会复用。
 
 ```powershell
-python -m pip install -r requirements-retrieval.txt
-python -m scripts.build_bm25
+python -m pip install -r requirements-ai.txt -r requirements-retrieval.txt
+python -m scripts.rebuild_indexes --dry-run
+python -m scripts.rebuild_indexes
+python -m scripts.check_indexes
 python -m uvicorn main:app --host 127.0.0.1 --port 5000
 ```
+
+首次初始化可在 `flask initdb` 后执行 `flask build --with-indexes`，需要同时导入模拟读者的测试环境可执行 `flask build --with-readers --with-indexes`。测试库请单独设置 `EMBEDDING_INDEX_PATH` 和 `BM25_INDEX_PATH`。
+
+MySQL 部署启用混合检索后默认自动同步，可在 `backend/.env` 用 `INDEX_AUTO_SYNC=true` 或 `false` 显式控制并重启。新书审核通过、馆藏文字变更和删除提交后，后台合并更新向量和 BM25 索引，期间关键词搜索立即可用。只改库存、价格或出版日期不会重算。启动统一后端时会核对一次，补齐停机期间的变更。可用 `python -m scripts.check_indexes` 查看覆盖率，或用 `python -m scripts.rebuild_indexes` 手动同步。
 
 按 [配置示例](backend/retrieval.env.example) 向 `backend/.env` 补充配置。设 `HYBRID_SEARCH_ENABLED=true` 后重启，单轮问答和 SSE 多轮推荐将使用混合检索。需要提高前几名的相关性时，可另行下载本地重排模型并启用 `RERANKER_ENABLED`。
 
