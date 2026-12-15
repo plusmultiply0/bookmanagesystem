@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, FilterOutlined } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
 import { day } from './loanDates';
 import { searchShelf } from '../shelf/query';
@@ -93,15 +93,22 @@ export function Choice({ ledger: { q, change }, field, label, options }) {
 
 export default function LedgerTools({ ledger, children, fields }) {
     const { q, change, clear } = ledger;
+    const [expanded, expand] = useState(false);
+    const count = ['order', 'category', 'year', 'month', 'returned', 'status']
+        .filter(key => q[key] && (key !== 'status' || q.status !== 'all')).length;
     return (
         <div className="ledger-tools" role="search" aria-label="筛选借阅记录">
-            <label className="ledger-search">
+            <div className="ledger-search">
                 {fields ? <Choice ledger={ledger} field="field" label="检索范围"
                     options={{ '': '综合', name: '书名', author: '作者', isbn: 'ISBN' }} /> : <SearchOutlined aria-hidden="true" />}
                 <input type="search" aria-label="搜索书名、作者或 ISBN" placeholder="搜索书名、作者或 ISBN"
                     value={q.keyword || ''} onChange={e => change({ keyword: e.target.value })} />
-            </label>
-            {children}
+            </div>
+            <button type="button" className="ledger-expand" aria-expanded={expanded} aria-controls="ledger-filters"
+                onClick={() => expand(!expanded)}>
+                <FilterOutlined />{expanded ? '收起筛选' : '筛选与排序'}{count > 0 && ' · ' + count}
+            </button>
+            <div id="ledger-filters" className={'ledger-filters' + (expanded ? ' expanded' : '')}>{children}</div>
             <button className="ledger-reset" type="button" onClick={clear}><ReloadOutlined />重置</button>
         </div>
     );

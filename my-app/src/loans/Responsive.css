@@ -76,3 +76,31 @@
     .history-entry .ledger-actions { gap: 5px; }
     .loan-card .ledger-actions .loan-fees-link { font-size: 13px; }
 }
+
+@media (max-width: 760px) {
+    .due-guide { margin-top: 0; }
+    .due-note { flex-basis: 100%; gap: 5px; padding: 10px 12px; }
+    .due-note button { margin-left: auto; }
+    .due-calendar { flex-basis: 100%; }
+    .due-month { padding-inline: 6px; }
+    .due-month .due-grid { gap: 2px; }
+    .loan-center .history-plot { padding: 14px 12px; }
+    .history-charts { gap: 10px; }
+    .history-switch button { min-height: 36px; padding-inline: 10px; }
+    .loan-center .batch-bar { top: 5px; padding: 8px; gap: 8px; }
+    .batch-bar > span { margin: 0 0 0 auto; }
+    .batch-bar > button { flex: 1 1 42%; min-width: 0; padding-inline: 4px; font-size: 13px; }
+    .batch-pick { flex: 1; justify-content: center; min-height: 44px; }
+    .ledger-heading > .ledger-actions { justify-content: space-between; }
+    .history-compact .history-entry { padding: 12px; }
+}
+@media (max-width: 480px) {
+    .ledger-heading > .ledger-actions { flex-basis: 100%; }
+    .history-charts .month-bars small { font-size: 10px; }
+    .ledger-heading .history-switch button { font-size: 13px; padding-inline: 7px; }
+    .loan-center .month-bars { margin-inline: -5px; }
+    .ledger-heading > .ledger-actions .preview-action { font-size: 13px; gap: 4px; padding-inline: 6px; }
+    .ledger-heading .history-switch { flex-shrink: 0; }
+    .loan-center .history-mix { gap: 6%; }
+    .history-charts .mix-legend button { font-size: 13px; line-height: 27px; }
+}
