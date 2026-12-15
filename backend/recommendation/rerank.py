@@ -19,10 +19,11 @@ class RerankConfig(RagConfig):
 
 
 def personalized_list(model: Recommender, uid: str, available: set[str], books: Mapping[str, Book],
-                      *, k: int = 10, use_llm: bool = False, config: RerankConfig | None = None) -> BookList:
+                      *, k: int = 10, offset: int = 0, use_llm: bool = False,
+                      config: RerankConfig | None = None) -> BookList:
     """先生成完整的本地候选。模型不参与权限、库存、历史借阅过滤和书目信息查询。"""
-    if k < 1:
-        raise ValueError("推荐数量必须为正数")
+    if k < 1 or offset < 0:
+        raise ValueError("推荐数量必须为正数且偏移量不能为负")
     status = "local"
     if use_llm:
         if model.profiles[uid].cold_start:
@@ -40,7 +41,7 @@ def personalized_list(model: Recommender, uid: str, available: set[str], books: 
                 status = "invalid_config"
 
     depth = config.recommend_llm_candidates if status == "ready" else 0
-    hits = model.recommend(uid, available.intersection(books), k=max(depth, k))
+    hits = model.recommend(uid, available.intersection(books), k=offset + max(depth, k))[offset:]
     if status != "ready":
         return local_list(hits, k, status)
     if len(hits) < 2:
