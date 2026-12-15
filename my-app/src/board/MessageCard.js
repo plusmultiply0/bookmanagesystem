@@ -109,13 +109,26 @@ export default function MessageCard({ post, username, admin, notice, onPublished
                 </div>
                 {replying && <Composer username={username} parent={post} onCancel={() => setReplying(false)}
                     onPublished={() => { setReplying(false); onPublished(); }} />}
-                {replies.map(reply => (
-                    <div className="childcomment" key={reply.id}>
-                        <strong>{reply.fromId}</strong> <PostedAt value={reply.createTime} />
-                        {admin && <button disabled={busy} onClick={() => remove(reply)}>删除回复</button>}
-                        <p className="board-text">{reply.content}</p>
-                    </div>
-                ))}
+                {replies.length > 0 && (
+                    <ol className="board-replies" aria-label={post.fromId + '的留言回复'}>
+                        {replies.map(reply => (
+                            <li key={reply.id}>
+                                <Monogram name={reply.fromId} />
+                                <div>
+                                    <div className="board-reply-meta">
+                                        <strong>{reply.fromId}</strong>
+                                        <PostedAt value={reply.createTime} />
+                                        {admin && <button className="board-delete" disabled={busy}
+                                            aria-label={'删除' + reply.fromId + '的回复'} onClick={() => remove(reply)}>
+                                            <DeleteOutlined />删除
+                                        </button>}
+                                    </div>
+                                    <p className="board-text">{reply.content}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                )}
             </div>
         </article>
     );

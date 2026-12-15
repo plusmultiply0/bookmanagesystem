@@ -30,3 +30,26 @@
 .board-actions .board-pin { margin-left: auto; }
 .board-actions button:hover, .board-actions [aria-expanded="true"] { color: var(--green); }
 .board-actions [aria-pressed="true"], .board-post .board-delete:hover { color: #ad432e; }
+
+.board-editor.is-reply { margin-block: 4px 14px; }
+.is-reply textarea { margin-block: 6px; font-size: 15px; }
+.board-replies {
+    margin: 10px 0 4px;
+    padding: 2px 18px;
+    border-radius: 10px;
+    background: #f5f6f0;
+    list-style: none;
+}
+.board-replies li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding-block: 14px; }
+.board-replies li + li { border-top: 1px solid var(--line); }
+.board-replies .board-avatar { width: 30px; height: 30px; font-size: 15px; }
+.board-reply-meta, .board-reply-meta button {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 14px;
+}
+.board-reply-meta time { flex-basis: auto; }
+.board-reply-meta button { margin-left: auto; color: var(--muted); gap: 4px; font-size: 13px; }
+.board-replies .board-text { margin-top: 3px; font-size: 15px; }

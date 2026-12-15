@@ -8,7 +8,7 @@ import './Composer.css';
 const limit = 100;
 const emojis = Array.from('😀😁😂😃😄😅😆😇😉😊🙂🙃🤣🫠😍😗😘😙😚🤩🥰🥲😋😛😜😝🤑🤪🤔🤗🤫🤭🫡🫢🫣');
 
-export function EmojiButton({ text, setText, disabled }) {
+function EmojiButton({ text, setText, disabled }) {
     const [open, setOpen] = useState(false);
     const choices = (
         <div className="board-emoji" aria-label="选择表情">
