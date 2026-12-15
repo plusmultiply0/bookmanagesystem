@@ -1,0 +1,22 @@
+.board-side h2, .board-side a, .board-guide li { display: flex; align-items: center; gap: 10px; }
+.board-side h2 { font-size: 19px; }
+.board-side h2 .anticon { color: var(--gold); font-size: 18px; }
+.board-guide { background: linear-gradient(145deg, #f1f5eb, #faf9ee); }
+.board-guide ul { padding: 0; margin: 16px 0 0; display: grid; gap: 14px; }
+.board-guide li { align-items: start; color: #425c50; font-size: 14px; line-height: 1.75; }
+.board-guide li .anticon { color: var(--green); margin-top: 4px; font-size: 16px; }
+.board-summary dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 18px 0 10px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+}
+.board-summary dl > div { display: flex; flex-direction: column-reverse; }
+.board-summary dl > div + div { border-left: 1px solid var(--line); }
+.board-summary dt { font-size: 13px; color: var(--muted); }
+.board-summary dd { margin: 0; font: bold 25px/1.45 Georgia, serif; overflow-wrap: anywhere; }
+.board-side a { color: var(--green); font-size: 14px; padding-block: 9px; }
+.board-side a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.board-side a .anticon:last-child { margin-left: auto; }

@@ -5,6 +5,7 @@ import ReaderHeader from './member/ReaderHeader';
 import { memberApi } from './api/session';
 import Composer from './board/Composer';
 import MessageCard from './board/MessageCard';
+import BoardAside from './board/BoardAside';
 import './preview/Preview.css';
 import './board/Board.css';
 
@@ -55,12 +56,7 @@ function MessageBoard({ username, admin }) {
                             notice={notice} onPublished={published} />)}
                     </section>
                 </div>
-                <aside className="board-side" aria-label="留言板信息">
-                    <section className="board-panel">
-                        <h2>留言须知</h2>
-                        <p>欢迎分享阅读感受。推荐新书时，请写明书名和作者。</p>
-                    </section>
-                </aside>
+                <BoardAside comments={comments} username={username} />
             </div>
         </>
     );
