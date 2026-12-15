@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CommentOutlined, DeleteOutlined, LikeFilled, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
-import { Image, Modal } from 'antd';
-import { baseURL } from '../api/base';
+import { Modal } from 'antd';
+import Picture from './Picture';
 import { memberApi } from '../api/session';
 import Composer from './Composer';
 import Monogram from './Monogram';
@@ -18,16 +18,13 @@ function PostedAt({ value }) {
 }
 
 function PostBody({ content }) {
-    const [failed, setFailed] = useState(false);
     const match = /\[img\]([^/\\\r\n]+?)\[\/img\]/.exec(content);
     if (!match) return <p className="board-text">{content}</p>;
     const [tag, file] = match;
     const text = content.replace(tag, '').trim();
     return <>
         {text && <p className="board-text">{text}</p>}
-        {failed ? <p className="board-image-error">图片暂时无法显示</p> :
-            <Image src={baseURL + '/mbimages/' + encodeURIComponent(file)} alt="留言配图"
-                onError={() => setFailed(true)} />}
+        <Picture key={file} filename={file} />
     </>;
 }
 

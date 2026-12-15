@@ -1,0 +1,27 @@
+.board-picture {
+    display: block;
+    width: fit-content;
+    max-width: min(100%, 310px);
+    margin-top: 12px;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+.board-picture .ant-image { display: block; max-width: 100%; }
+.board-picture img { display: block; max-width: 100%; max-height: min(42vh, 290px); object-fit: contain; }
+.board-picture .ant-image-mask { font-size: 24px; }
+.board-picture-error {
+    width: min(100%, 300px);
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 20px;
+    margin-top: 12px;
+    background: #f4f4ed;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 14px;
+}
+.board-picture-error > .anticon { font-size: 24px; }
+.board-picture-error button { color: var(--green); padding: 6px; }
+.board-picture-error button .anticon { margin-right: 6px; }
