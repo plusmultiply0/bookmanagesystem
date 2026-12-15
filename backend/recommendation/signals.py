@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from recommendation.events import Event
 from services.rag_config import EnvConfig
@@ -15,14 +15,21 @@ WEIGHT_BOUNDS = dict(ge=0, le=100, allow_inf_nan=False)
 
 
 class ProfileConfig(EnvConfig):
-    # None 供离线对照组关闭衰减。线上配置按正整数天读取。
-    recommend_half_life_days: int | None = Field(default=60, ge=1, le=3650)
+    # 验证集上 365 天在启用衰减的方案中最优。off 与离线不衰减对照组一致。
+    recommend_half_life_days: int | None = Field(default=365, ge=1, le=3650)
     recommend_recent_days: int = Field(default=30, ge=1, le=3650)
     recommend_weight_borrow: float = Field(default=5, **WEIGHT_BOUNDS)
     recommend_weight_collect: float = Field(default=4, **WEIGHT_BOUNDS)
     recommend_weight_borrow_rejected: float = Field(default=2, **WEIGHT_BOUNDS)
     recommend_weight_search_click: float = Field(default=1.5, **WEIGHT_BOUNDS)
     recommend_weight_view: float = Field(default=1, **WEIGHT_BOUNDS)
+
+    @field_validator("recommend_half_life_days", mode="before")
+    @classmethod
+    def allow_no_decay(cls, value):
+        if isinstance(value, str) and value.strip().lower() == "off":
+            return None
+        return value
 
     @property
     def weights(self) -> dict[str, float]:

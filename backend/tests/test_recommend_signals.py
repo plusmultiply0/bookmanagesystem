@@ -44,6 +44,13 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(after[:-1], before)
         self.assertEqual((after[-1].action, after[-1].age_days, after[-1].score), ("collect", 2, 2))
 
+    def test_default_and_no_decay_override(self):
+        self.assertEqual(ProfileConfig().recommend_half_life_days, 365)
+        with patch.dict(os.environ, RECOMMEND_HALF_LIFE_DAYS="off"):
+            cfg = ProfileConfig.from_env()
+            self.assertIsNone(cfg.recommend_half_life_days)
+            self.assertEqual(weighted_signals("u", [event(1, "borrow", 365)], END, cfg)[0].score, 5)
+
     def test_config_validation_and_zero_weight(self):
         with patch.dict(os.environ, RECOMMEND_WEIGHT_VIEW="0", RECOMMEND_WEIGHT_BORROW="6",
                         RECOMMEND_HALF_LIFE_DAYS="1"):
