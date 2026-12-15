@@ -127,9 +127,13 @@ def metrics(history, ranking, truth, k):
 
 
 def measure(history, relevant, method, k, seed):
+    return measure_rankings(history, relevant, k, lambda uid: recommend(history, uid, method, k, seed))
+
+
+def measure_rankings(history, relevant, k, rank):
     union, rows = set(), []
     for uid in sorted(relevant):
-        ranking = recommend(history, uid, method, k, seed)
+        ranking = rank(uid)
         if not set(ranking).issubset(history.available) or history.borrowed[uid].intersection(ranking):
             raise ValueError("推荐包含不可用或已借过书目")
         union.update(ranking)

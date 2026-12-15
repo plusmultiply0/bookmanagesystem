@@ -1,0 +1,334 @@
+{
+  "batch": "stage2-v1-20261214-98d439baabae",
+  "k": 10,
+  "channel_depth": 100,
+  "rrf_offset": 20,
+  "validation": {
+    "start": "2026-06-15",
+    "end_exclusive": "2026-09-15",
+    "registered": 475,
+    "available": 787,
+    "available_with_vector": 787,
+    "evaluated_users": 273,
+    "target_pairs": 591,
+    "excluded": {
+      "unavailable": 31
+    }
+  },
+  "baselines": {
+    "popular": {
+      "recall": 0.151173,
+      "precision": 0.031868,
+      "hit_rate": 0.274725,
+      "ndcg": 0.095646,
+      "diversity": 0.951893,
+      "novelty_bits": 6.830136,
+      "list_size": 10,
+      "coverage": 0.02033
+    },
+    "category_popular": {
+      "recall": 0.139238,
+      "precision": 0.028938,
+      "hit_rate": 0.267399,
+      "ndcg": 0.087996,
+      "diversity": 0.589906,
+      "novelty_bits": 8.056252,
+      "list_size": 10,
+      "coverage": 0.199492
+    }
+  },
+  "runs": [
+    {
+      "half_life_days": 365,
+      "candidates": {
+        "union_recall": 0.75051,
+        "mean_union_size": 221.128205,
+        "itemcf_recall": 0.635056,
+        "semantic_recall": 0.294157,
+        "popular_recall": 0.424455
+      },
+      "itemcf": {
+        "recall": 0.177119,
+        "precision": 0.037363,
+        "hit_rate": 0.326007,
+        "ndcg": 0.120374,
+        "diversity": 0.916565,
+        "novelty_bits": 7.266699,
+        "list_size": 9.96337,
+        "coverage": 0.09784
+      },
+      "semantic": {
+        "recall": 0.070513,
+        "precision": 0.014286,
+        "hit_rate": 0.131868,
+        "ndcg": 0.036549,
+        "diversity": 0.662434,
+        "novelty_bits": 10.286173,
+        "list_size": 9.96337,
+        "coverage": 0.260483
+      },
+      "fusion": [
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 1,
+            "popular": 1
+          },
+          "metrics": {
+            "recall": 0.188902,
+            "precision": 0.041026,
+            "hit_rate": 0.333333,
+            "ndcg": 0.12116,
+            "diversity": 0.938299,
+            "novelty_bits": 7.095946,
+            "list_size": 10,
+            "coverage": 0.086404
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 2,
+            "semantic": 2,
+            "popular": 1
+          },
+          "metrics": {
+            "recall": 0.192347,
+            "precision": 0.040659,
+            "hit_rate": 0.340659,
+            "ndcg": 0.122244,
+            "diversity": 0.883272,
+            "novelty_bits": 7.422469,
+            "list_size": 10,
+            "coverage": 0.151207
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 2,
+            "semantic": 1,
+            "popular": 2
+          },
+          "metrics": {
+            "recall": 0.181088,
+            "precision": 0.039194,
+            "hit_rate": 0.333333,
+            "ndcg": 0.114306,
+            "diversity": 0.956451,
+            "novelty_bits": 6.992633,
+            "list_size": 10,
+            "coverage": 0.063532
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 2,
+            "popular": 2
+          },
+          "metrics": {
+            "recall": 0.181271,
+            "precision": 0.03956,
+            "hit_rate": 0.32967,
+            "ndcg": 0.114146,
+            "diversity": 0.933578,
+            "novelty_bits": 7.154579,
+            "list_size": 10,
+            "coverage": 0.114358
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 1,
+            "popular": 2
+          },
+          "metrics": {
+            "recall": 0.173639,
+            "precision": 0.037729,
+            "hit_rate": 0.318681,
+            "ndcg": 0.110725,
+            "diversity": 0.961091,
+            "novelty_bits": 6.930399,
+            "list_size": 10,
+            "coverage": 0.052097
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 1,
+            "popular": 4
+          },
+          "metrics": {
+            "recall": 0.158499,
+            "precision": 0.034066,
+            "hit_rate": 0.289377,
+            "ndcg": 0.100469,
+            "diversity": 0.958567,
+            "novelty_bits": 6.855726,
+            "list_size": 10,
+            "coverage": 0.030496
+          }
+        }
+      ]
+    },
+    {
+      "half_life_days": null,
+      "candidates": {
+        "union_recall": 0.748373,
+        "mean_union_size": 220.663004,
+        "itemcf_recall": 0.637498,
+        "semantic_recall": 0.298613,
+        "popular_recall": 0.424455
+      },
+      "itemcf": {
+        "recall": 0.179867,
+        "precision": 0.038095,
+        "hit_rate": 0.326007,
+        "ndcg": 0.121119,
+        "diversity": 0.924298,
+        "novelty_bits": 7.246522,
+        "list_size": 9.96337,
+        "coverage": 0.090216
+      },
+      "semantic": {
+        "recall": 0.060134,
+        "precision": 0.012088,
+        "hit_rate": 0.10989,
+        "ndcg": 0.032559,
+        "diversity": 0.661864,
+        "novelty_bits": 10.296498,
+        "list_size": 9.96337,
+        "coverage": 0.2554
+      },
+      "fusion": [
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 1,
+            "popular": 1
+          },
+          "metrics": {
+            "recall": 0.196228,
+            "precision": 0.042125,
+            "hit_rate": 0.344322,
+            "ndcg": 0.119712,
+            "diversity": 0.940334,
+            "novelty_bits": 7.07942,
+            "list_size": 10,
+            "coverage": 0.083863
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 2,
+            "semantic": 2,
+            "popular": 1
+          },
+          "metrics": {
+            "recall": 0.192835,
+            "precision": 0.040659,
+            "hit_rate": 0.340659,
+            "ndcg": 0.119724,
+            "diversity": 0.885714,
+            "novelty_bits": 7.394372,
+            "list_size": 10,
+            "coverage": 0.135959
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 2,
+            "semantic": 1,
+            "popular": 2
+          },
+          "metrics": {
+            "recall": 0.174555,
+            "precision": 0.037729,
+            "hit_rate": 0.318681,
+            "ndcg": 0.109849,
+            "diversity": 0.957021,
+            "novelty_bits": 6.977927,
+            "list_size": 10,
+            "coverage": 0.062262
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 2,
+            "popular": 2
+          },
+          "metrics": {
+            "recall": 0.183102,
+            "precision": 0.03956,
+            "hit_rate": 0.32967,
+            "ndcg": 0.110538,
+            "diversity": 0.936752,
+            "novelty_bits": 7.13432,
+            "list_size": 10,
+            "coverage": 0.109276
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 1,
+            "popular": 2
+          },
+          "metrics": {
+            "recall": 0.17486,
+            "precision": 0.037729,
+            "hit_rate": 0.318681,
+            "ndcg": 0.108139,
+            "diversity": 0.962068,
+            "novelty_bits": 6.921512,
+            "list_size": 10,
+            "coverage": 0.053367
+          }
+        },
+        {
+          "weights": {
+            "itemcf": 1,
+            "semantic": 1,
+            "popular": 4
+          },
+          "metrics": {
+            "recall": 0.157583,
+            "precision": 0.0337,
+            "hit_rate": 0.285714,
+            "ndcg": 0.098666,
+            "diversity": 0.958567,
+            "novelty_bits": 6.854584,
+            "list_size": 10,
+            "coverage": 0.030496
+          }
+        }
+      ]
+    }
+  ],
+  "selected": {
+    "half_life_days": 365,
+    "weights": {
+      "itemcf": 2,
+      "semantic": 2,
+      "popular": 1
+    },
+    "metrics": {
+      "recall": 0.192347,
+      "precision": 0.040659,
+      "hit_rate": 0.340659,
+      "ndcg": 0.122244,
+      "diversity": 0.883272,
+      "novelty_bits": 7.422469,
+      "list_size": 10,
+      "coverage": 0.151207
+    }
+  },
+  "index": {
+    "model": "BAAI/bge-small-zh-v1.5@7999e1d3359715c523056ef9478215996d62a620",
+    "matched": 840,
+    "books": 840,
+    "dimensions": 512
+  }
+}
