@@ -1,0 +1,13 @@
+.preview-hero.board-hero {
+    background: linear-gradient(115deg, #f8f5e9, #eff2e6);
+}
+
+.board-hero .library-copy { padding-block: 24px; }
+.board-hero::before {
+    background: url("../images/academy-bridge.webp") center 55% / cover no-repeat;
+    width: min(53%, 720px);
+    height: 100%;
+    opacity: .9;
+    mask-image: linear-gradient(to right, transparent, black 39%, black 91%, transparent);
+}
+.board-hero .library-copy > p { max-width: 53%; }

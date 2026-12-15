@@ -4,6 +4,8 @@ import { LaptopOutlined, SmileOutlined, BookOutlined, PictureOutlined, LikeOutli
 import axios from 'axios'
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
+import './preview/Preview.css';
+import './board/Board.css';
 
 const { TextArea } = Input;
 const { Title } = Typography;
@@ -179,8 +181,12 @@ const MessageBoard = ()=>{
     return(
         <>
             {contextHolder}
-            <Title>留言板</Title>
-            <p>如果有想要添加的新书籍或者改进建议，可以在下方进行留言:)</p>
+            <header className="preview-hero board-hero">
+                <div className="library-width library-copy">
+                    <h1>读者留言<span aria-hidden="true">書簡</span></h1>
+                    <p>推荐一本好书，或说说你对图书馆的建议。</p>
+                </div>
+            </header>
             <TextArea showCount maxLength={100} onChange={onChange} autoSize={{
                 minRows: 3,
                 maxRows: 5,
