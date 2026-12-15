@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ShelfDownload from './ShelfDownload';
 import './ShelfSelection.css';
 
 export function useSelection(books, pageBooks, managing) {
@@ -53,6 +54,7 @@ export function SelectionBar({ selection, total, multiple }) {
             {multiple && <button type="button" onClick={selectAll}>全选结果（{total}）</button>}
             <span role="status">已选 <strong>{selected.length}</strong> 本</span>
             <button type="button" onClick={clear} disabled={!selected.length}>清空选择</button>
+            <ShelfDownload books={selected} selected />
         </div>
     );
 }
