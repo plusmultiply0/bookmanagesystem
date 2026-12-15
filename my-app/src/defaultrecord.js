@@ -1,73 +1,40 @@
-import { Space, notification, Button, Table, Empty, ConfigProvider, Typography, Modal, message, Form, Input, Select } from 'antd'
-import { LaptopOutlined, ExclamationCircleFilled } from '@ant-design/icons';
-import React, { useState, useEffect } from 'react';
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import { memberApi as axios } from './api/session'
+import { useState } from 'react';
+import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
+import { Button, Modal, message, Form, Input, Select, Table } from 'antd';
+import { memberApi as axios } from './api/session';
+import { getReaderLoans } from './api/books';
+import useReaderList from './member/useReaderList';
+import { charge } from './loans/loanDates';
+import { Summary, useClock } from './loans/Summary';
 
-const { Title } = Typography;
-const { confirm } = Modal;
+const uniPost = (url, data) => axios.post(url, data);
 
-const uniPost = async (url, res) => {
-    const response = await axios.post(url, res)
-    // console.log('response.data:',response.data)
-    return response.data
-}
-
-const DefaultRecord = () => {
-
-    const [defaultdata, setDefaultData] = useState([])
-
-    const baseUrl = 'http://127.0.0.1:5000/defaultdata'
-    const self = window.localStorage.getItem('loggedUser')
-
-    const res = {
-        username: self,
-    }
-
-    useEffect(() => {
-        axios.get(baseUrl, {
-            params: res
-        }).then(response => {
-            let data = response.data
-
-            // 计算是否超期
-            const nowtime = new Date().getTime()
-            
-            data = data.map(item => {
-                // 判断是否还书
-                let diff;
-                // 已还书，根据归还日期进行计算；否则根据当天日期计算
-                if (item.returntimestamp) {
-                    diff = item.returntimestamp - item.borrowtimestamp
-                } else {
-                    diff = nowtime - item.borrowtimestamp
-                }
-                const diffdays = Math.round(diff / 3600 / 1000 / 24) - 31
-                
-                const isoverdue = diffdays > 0 ? true : false
-                // 计算罚金
-                let fine = 0;
-                if (isoverdue) {
-                    fine = item.number * diffdays * 1
-                }
-                return { fine, overduedays: diffdays, ...item }
-            })
-
-            data = data.filter(item => item.overduedays>0)
-
-            setDefaultData(data)
-            
-        })
-    }, [])
-    //只在第一次渲染时运行
-
+export function DefaultRecord({ username }) {
+    const source = useReaderList(getReaderLoans, username);
+    const now = useClock();
+    const [filter, setFilter] = useState('all');
+    const rows = (source.items || []).map(row => ({ ...row, bill: charge(row, now) }));
+    const unknown = rows.filter(row => !row.bill);
+    const records = rows.filter(row => row.bill?.days > 0);
+    const unpaid = records.filter(row => !row.bill.paid);
+    const open = records.filter(row => Number(row.isreturnbook) === 0);
+    const paid = records.filter(row => row.bill.paid);
+    const sum = unpaid.reduce((total, row) => total + row.bill.amount, 0);
+    const visible = { all: records, unpaid, open, paid }[filter];
     return (
         <>
-            
-            <Title>图书违约</Title>
-            <Table columns={defaultColumns} dataSource={defaultdata} locale={{ emptyText: '暂无数据' }} />
+            <Summary label="违约概览" active={filter} onSelect={setFilter} metrics={[
+                ['unpaid', '待缴罚金', WalletOutlined, source.items && sum.toFixed(2), '元', 'red'],
+                ['open', '逾期未还', ClockCircleOutlined, source.items && open.reduce((n, row) => n + row.bill.count, 0), '册', 'amber'],
+                ['paid', '已缴记录', CheckCircleOutlined, source.items && paid.length, '笔', 'green'],
+                ['all', '违约记录', FileTextOutlined, source.items && records.length, '条', 'blue'],
+            ]} />
+            {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
+            <Table columns={defaultColumns} dataSource={visible.map(row => ({
+                ...row, fine: row.bill.amount, overduedays: row.bill.days,
+            }))} />
         </>
-    )
+    );
 }
 
 const defaultColumns = [
@@ -129,9 +96,6 @@ const PayFine = (props) => {
 
     const [payfine, setpayfine] = useState(data.ispayfine)
     const [messageApi, contextHolder] = message.useMessage();
-
-    const navigate = useNavigate();
-
     const [visible, setVisible] = useState(false);
 
     // 处理点击缴费后的情况
@@ -241,5 +205,3 @@ const PayFineForm = ({ visible, onCreate, onCancel,fine })=>{
         </Modal>
     );
 }
-
-export { DefaultRecord }
