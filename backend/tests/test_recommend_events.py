@@ -37,6 +37,36 @@ class EventTests(unittest.TestCase):
             self.assertEqual(self.post(event_id=uuid4().hex, action=action, book_ids=ids).status_code, 204)
         self.assertEqual(self.events.query.filter_by(action="impression").one().results, ["001"])
 
+    def test_borrow_once_and_rollback(self):
+        from unittest.mock import patch
+        from libraryms.loan_ledger import LoanError
+        with patch("libraryms.loan_service.receipt", side_effect=LoanError("回滚")):
+            self.assertEqual(self.flow.borrow().status_code, 409)
+        self.assertFalse(self.events.query.count())
+        for _ in range(2):
+            self.assertEqual(self.flow.borrow().status_code, 200)
+        self.assertEqual(self.events.query.one().action, "borrow")
+        self.assertEqual(self.flow.book.number, 2)
+
+    def test_shortage_and_invalid_order(self):
+        self.flow.book.number = 0
+        self.flow.db.session.commit()
+        self.assertEqual(self.flow.borrow(borrownum=2).status_code, 400)
+        for _ in range(2):
+            self.assertEqual(self.flow.borrow().json["code"], "out_of_stock")
+        self.assertEqual(self.events.query.one().action, "borrow_rejected")
+
+    def test_collection_state_changes(self):
+        def save(**data):
+            return self.flow.post("/tocollect", username=self.flow.user.username, **data)
+        for _ in range(2):
+            self.assertEqual(save(isbn="001", isCollect=False).status_code, 200)
+        self.assertEqual(save(isbns=["001", "002"], isCollect=True).status_code, 409)
+        removed = save(isbns=["001"], isCollect=True)
+        self.assertEqual(save(undoToken=removed.json["undoToken"]).status_code, 200)
+        self.assertEqual([e.action for e in self.events.query.order_by(self.events.id)],
+                         ["collect", "uncollect", "collect"])
+
     def test_migration_and_opt_out(self):
         from libraryms.recommendation_events import init_recommendations
         self.events.__table__.drop(self.flow.db.engine)

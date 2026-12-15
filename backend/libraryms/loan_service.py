@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from libraryms import db
 from libraryms import loan_policy as policy
+from libraryms.recommendation_events import record_books, record_shortage
 from libraryms.loan_ledger import (LoanError, LoanRecord, catalog_for, issue_one, linked,
                                    lock_reader, owned, resolve_book)
 from libraryms.models import bookBorrow, bookBorrowHistory, bookDefaultRecord, bookitem
@@ -22,6 +23,8 @@ def transact(operation):
         return jsonify(result)
     except LoanError as exc:
         db.session.rollback()
+        if getattr(exc, "shortage", None):
+            record_shortage(g.account, *exc.shortage)
         return jsonify(msg=str(exc), **exc.details), exc.status
     except IntegrityError:
         db.session.rollback()
@@ -95,9 +98,12 @@ def checkout(data, now):
     changed = bookitem.query.filter(bookitem.bid == book.bid, bookitem.number > 0).update(
         {bookitem.number: bookitem.number - 1}, synchronize_session=False)
     if not changed:
-        raise LoanError("本书已借完", number=0, code="out_of_stock")
+        error = LoanError("本书已借完", number=0, code="out_of_stock")
+        error.shortage = (book.isbn, digest)
+        raise error
     db.session.refresh(book)
     loan = issue_one(reader, book, now, policy.due_date(now), digest)
+    record_books(reader, "borrow", [book.isbn], key="loan:" + loan.loan_id)
     return receipt(loan, book, now)
 
 

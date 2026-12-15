@@ -9,6 +9,7 @@ from sqlalchemy.orm import joinedload
 from libraryms import db
 from libraryms.collection_date import CollectionDate, new_collection
 from libraryms.models import bookCollect, bookitem
+from libraryms.recommendation_events import record_books
 
 
 def _receipts():
@@ -41,6 +42,7 @@ def _restore(account, token):
         if saved_on:
             record.date_record = CollectionDate(saved_on=date.fromisoformat(saved_on))
         db.session.add(record)
+    record_books(account, "collect", isbns)
     db.session.commit()
     return jsonify(restored=dates)
 
@@ -65,6 +67,7 @@ def change_collections(account, data):
     if not remove:
         if not records:
             db.session.add(new_collection(username, values[0]))
+            record_books(account, "collect", values)
         db.session.commit()
         return jsonify(msg="collect ok！")
 
@@ -77,5 +80,6 @@ def change_collections(account, data):
         db.session.delete(row)
     # 只接受当前会话中由服务端签发的原始日期，旧收藏仍保持未知。
     token = _receipts().dumps({"user": username, "session": get_jwt()["jti"], "books": dates}) if dates else None
+    record_books(account, "uncollect", dates)
     db.session.commit()
     return jsonify(msg="cancel collect ok！", removed=len(dates), undoToken=token)

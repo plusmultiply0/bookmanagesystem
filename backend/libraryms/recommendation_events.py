@@ -51,6 +51,30 @@ def event(reader_id, action, source, **fields):
                        event_key=fields.pop("event_key", uuid4().hex), **fields)
 
 
+def record_books(reader, action, codes, *, key=None):
+    """只加入当前事务，借还和收藏失败时一并回滚。"""
+    if not isinstance(reader, normalusr) or not codes or not enabled():
+        return
+    codes = set(filter(None, codes))
+    if action in {"collect", "uncollect"}:
+        codes = {isbn for isbn, in db.session.query(bookitem.isbn).filter(bookitem.isbn.in_(codes))}
+    for isbn in sorted(codes):
+        fields = {"event_key": key} if key else {}
+        db.session.add(event(reader.nid, action, "library", isbn=isbn, **fields))
+
+
+def record_shortage(reader, isbn, digest):
+    """借阅回滚后仅记录缺货意愿。相同请求重试或采集异常不能改变借阅错误响应。"""
+    try:
+        record_books(reader, "borrow_rejected", [isbn], key="stock:" + digest)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.warning("未能记录缺货事件")
+
+
 Identifier = Annotated[str, Field(pattern="^[0-9a-f]{32}$")]
 BookID = Annotated[int, Field(gt=0, le=2147483647)]
 
