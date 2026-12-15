@@ -516,7 +516,15 @@ python -m flask --app libraryms migrate-loans
 
 [应还日历](screenshot/loan-calendar.png) · [单册归还确认](screenshot/loan-return.png) · [批量归还](screenshot/loan-batch.png) · [手机端借阅](screenshot/loan-mobile.png)
 
-![](screenshot/borrowhistory.png)
+#### 借阅历史
+
+在「借阅历史」`/home/borrowHistory` 查看累计借阅次数、已归还记录和平均借阅时长。点击月度趋势柱或分类名称，可以筛选下方的阅读足迹。
+
+![借阅历史中的月度借阅趋势、阅读分类分布与阅读足迹](screenshot/history-stats.png)
+
+「时间轴」按借出月份分组，点击未归还记录的「查看在借」可定位到对应流水。「紧凑列表」方便核对多条记录。「导出 CSV」会导出当前筛选的全部结果。
+
+[按月查看时间轴](screenshot/history-timeline.png) · [筛选已归还的文学图书](screenshot/history-filter.png) · [手机端借阅历史](screenshot/history-mobile.png)
 
 #### 个人中心
 
