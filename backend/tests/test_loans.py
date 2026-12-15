@@ -46,3 +46,16 @@ class LoanTests(unittest.TestCase):
         self.assertEqual(self.m.bookBorrow.query.count(), 2)
         self.assertEqual(self.m.bookBorrowHistory.query.count(), 2)
         self.assertEqual(self.m.bookDefaultRecord.query.count(), 2)
+
+    def test_matching_uses_id_not_title(self):
+        other = self.m.bookitem(name=self.book.name, isbn="002", number=4)
+        self.db.session.add(other)
+        self.db.session.flush()
+        with self.assertRaises(self.ledger.LoanError):
+            self.ledger.resolve_book({"name": self.book.name})
+        with self.assertRaises(self.ledger.LoanError):
+            self.ledger.resolve_book({"book_id": other.bid, "isbn": "001"})
+        selected = self.ledger.resolve_book({"book_id": other.bid})
+        loan = self.issue(book=selected)
+        row = self.m.bookBorrowHistory.query.one()
+        self.assertEqual(self.ledger.catalog_for([(row, loan), (row, None)]), [other, None])

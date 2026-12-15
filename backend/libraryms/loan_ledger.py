@@ -2,7 +2,7 @@
 from uuid import uuid4
 
 from libraryms import db
-from libraryms.models import bookBorrow, bookBorrowHistory, bookDefaultRecord
+from libraryms.models import bookitem, bookBorrow, bookBorrowHistory, bookDefaultRecord
 
 
 def new_number():
@@ -13,6 +13,7 @@ class LoanRecord(db.Model):
     __tablename__ = "loan_records"
 
     loan_id = db.Column(db.String(34), primary_key=True, default=new_number)
+    book_id = db.Column(db.Integer, db.ForeignKey(bookitem.bid, ondelete="SET NULL"), index=True)
     title = db.Column(db.String(50))
     reader_name = db.Column(db.String(30))
     borrowed_on = db.Column(db.Date)
@@ -34,8 +35,53 @@ def issue_one(reader, book, now, due):
                              borrowtimestamp=str(int(now.timestamp() * 1000)), isreturnbook=0, ispayfine=0)
     db.session.add_all([active, history, bill])
     db.session.flush()
-    loan = LoanRecord(title=book.name, reader_name=reader.username, borrowed_on=now.date(),
+    loan = LoanRecord(book_id=book.bid, title=book.name, reader_name=reader.username, borrowed_on=now.date(),
                       due_on=due, active_id=active.id, history_id=history.id, bill_id=bill.id)
     db.session.add(loan)
     db.session.flush()
     return loan
+
+class LoanError(Exception):
+    def __init__(self, message, status=409, **details):
+        super().__init__(message)
+        self.status = status
+        self.details = details
+
+
+def resolve_book(data):
+    """旧客户端没有编号时也必须唯一匹配，绝不取同名记录中的第一本。"""
+    bid = data.get("book_id")
+    if bid is not None:
+        if type(bid) is not int or bid < 1:
+            raise LoanError("图书编号无效", 400)
+        query = bookitem.query.filter_by(bid=bid)
+    elif data.get("isbn"):
+        query = bookitem.query.filter_by(isbn=data["isbn"])
+    elif data.get("name"):
+        query = bookitem.query.filter_by(name=data["name"])
+    else:
+        raise LoanError("缺少图书编号", 400)
+    books = query.limit(2).all()
+    if not books:
+        raise LoanError("未找到该书", 404)
+    book = books[0]
+    if len(books) != 1 or any(data.get(k) and data[k] != getattr(book, k) for k in ("name", "isbn")):
+        raise LoanError("书目信息不唯一或已变化，请从馆藏刷新后重试")
+    return book
+
+
+def unique_titles(books):
+    by_name = {}
+    for book in books:
+        by_name[book.name] = book if book.name not in by_name else None
+    return by_name
+
+
+def catalog_for(pairs):
+    """批量查询流水引用的馆藏。已关联但下架的图书不能回退为其他同名版本。"""
+    ids = {loan.book_id for _, loan in pairs if loan and loan.book_id}
+    names = {row.name for row, loan in pairs if not loan and row.name}
+    books = bookitem.query.filter(db.or_(bookitem.bid.in_(ids), bookitem.name.in_(names))).all()
+    by_id = {book.bid: book for book in books}
+    by_name = unique_titles(books)
+    return [by_id.get(loan.book_id) if loan else by_name.get(row.name) for row, loan in pairs]

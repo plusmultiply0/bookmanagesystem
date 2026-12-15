@@ -1,3 +1,4 @@
+import { activeBook } from '../loans/active';
 import { useRef, useState } from 'react';
 import { Pagination } from 'antd';
 import { CalendarOutlined } from '@ant-design/icons';
@@ -32,7 +33,7 @@ export default function ShelfResults({ books, actions, grid, borrowed, term, man
                         actions={managing ? selection.checkbox(book) : actions(book)}>
                         <div className="shelf-meta">
                             <SavedOn date={book.savedOn} />
-                            {borrowed?.has(book.name) && <span className="shelf-reading">在借</span>}
+                            {activeBook(borrowed, book) && <span className="shelf-reading">在借</span>}
                         </div>
                     </BookItem>
                 ))}

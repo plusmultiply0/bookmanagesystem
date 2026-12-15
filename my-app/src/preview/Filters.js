@@ -1,3 +1,4 @@
+import { activeBook } from '../loans/active';
 import { useMemo, useState } from 'react';
 import { DownOutlined, UpOutlined } from '@ant-design/icons';
 import './Filters.css';
@@ -15,7 +16,7 @@ export function filterBooks(books, { category, stock, sort }, personal) {
         if (stock === 'available') return book.number > 0;
         if (stock === 'empty') return book.number === 0;
         if (stock === 'saved') return personal?.saved?.has(book.isbn);
-        if (stock === 'borrowed') return personal?.borrowed?.has(book.name);
+        if (stock === 'borrowed') return activeBook(personal?.borrowed, book);
         return true;
     });
     if (sort === 'arrival') result.sort((a, b) => b.key - a.key);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal } from 'antd';
 import { CalendarOutlined, ReadOutlined } from '@ant-design/icons';
+import { activeLoans, activeBook } from '../loans/active';
 import { getReaderLoans, borrowBook } from '../api/books';
 import { BookCover } from '../preview/BookItem';
 import useReaderList from './useReaderList';
@@ -27,8 +28,7 @@ export function useLoans(username, message, onStock) {
     const [busy, setBusy] = useState(false);
     const [revision, setRevision] = useState(0);
     const submitting = useRef(false);
-    const active = useMemo(() => new Map(items?.filter(item => Number(item.isreturnbook) === 0)
-        .map(item => [item.name, item])), [items]);
+    const active = useMemo(() => activeLoans(items), [items]);
 
     useEffect(() => {
         if (!visible) return;
@@ -47,7 +47,7 @@ export function useLoans(username, message, onStock) {
         // 与图书违约页一致，按借阅时间戳计算未归还的超期记录。
         const overdue = [...active.values()].some(item =>
             Math.round((Date.now() - Number(item.borrowtimestamp)) / 86400000) > 31);
-        const previous = active.get(book.name);
+        const previous = activeBook(active, book);
         const dates = loanDates(new Date());
         if (previous?.shouldreturndate) dates.shouldreturndate = previous.shouldreturndate;
         trigger.current = button;
@@ -64,12 +64,13 @@ export function useLoans(username, message, onStock) {
         const timestamp = Date.now();
         try {
             const { data } = await borrowBook({
-                borrowusr: username, name: book.name, borrownum: 1, ...dates, timestamp,
+                borrowusr: username, name: book.name, book_id: Number(book.key), isbn: book.isbn,
+                borrownum: 1, ...dates, timestamp,
             });
             onStock(book.key, data.number ?? book.number - 1);
             setItems(list => previous
                 ? list.map(item => item === previous ? { ...item, number: Number(item.number) + 1 } : item)
-                : [...list, { name: book.name, number: 1, isreturnbook: 0, borrowtimestamp: timestamp, ...dates }]);
+                : [...list, { book_id: Number(book.key), name: book.name, number: 1, isreturnbook: 0, borrowtimestamp: timestamp, ...dates }]);
             setRevision(value => value + 1);
             setVisible(false);
             message.success('借阅成功，请于 ' + dates.shouldreturndate + ' 前归还');
@@ -99,7 +100,7 @@ export function useLoans(username, message, onStock) {
 
 export function BorrowButton({ book, loans }) {
     const available = book.number > 0;
-    const borrowed = loans.active.get(book.name);
+    const borrowed = activeBook(loans.active, book);
     return (
         <button type="button" className="preview-action primary borrow" aria-haspopup="dialog"
             disabled={!available || !loans.ready || loans.busy} onClick={event => loans.open(book, event.currentTarget)}
