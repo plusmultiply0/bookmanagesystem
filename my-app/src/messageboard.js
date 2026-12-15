@@ -1,114 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { Descriptions, Button, Modal, Form, Input, Typography, List, Skeleton, message, Space, Row, Col, Tag, Upload, Image } from 'antd';
-import { LaptopOutlined, SmileOutlined, BookOutlined, PictureOutlined, LikeOutlined, LikeFilled, DeleteOutlined, ExclamationCircleFilled } from '@ant-design/icons';
-import axios from 'axios'
+import { useState, useEffect } from 'react';
+import { Button, Modal, Input, message, Tag, Image } from 'antd';
+import { LikeOutlined, LikeFilled, DeleteOutlined, ExclamationCircleFilled } from '@ant-design/icons';
+import axios from 'axios';
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
+import { memberApi } from './api/session';
+import Composer, { EmojiButton as MyEmoji } from './board/Composer';
 import './preview/Preview.css';
 import './board/Board.css';
 
 const { TextArea } = Input;
-const { Title } = Typography;
-
-const uniPost = async (url, res) => {
-    const response = await axios.post(url, res)
-    // console.log('response.data:',response.data)
-    return response.data
-}
-
-// 表情列表
-const emojiList = [
-    // 笑脸
-    { id: 1, emoji:"😀"},
-    { id: 2, emoji: "😁" },
-    { id: 3, emoji: "😂" },
-    { id: 4, emoji: "😃" },
-    { id: 5, emoji: "😄" },
-    { id: 6, emoji: "😅" },
-    { id: 7, emoji: "😆" },
-    { id: 8, emoji: "😇" },
-    { id: 9, emoji: "😉" },
-    { id: 10, emoji: "😊" },
-    { id: 11, emoji: "🙂" },
-    { id: 12, emoji: "🙃" },
-    { id: 13, emoji: "🤣" },
-    { id: 14, emoji: "🫠" },
-    // 表情脸
-    { id: 15, emoji: "😍" },
-    { id: 16, emoji: "😗" },
-    { id: 17, emoji: "😘" },
-    { id: 18, emoji: "😙" },
-    { id: 19, emoji: "😚" },
-    { id: 20, emoji: "🤩" },
-    { id: 21, emoji: "🥰" },
-    { id: 22, emoji: "🥲" },
-    // 吐舌脸
-    { id: 23, emoji: "😋" },
-    { id: 24, emoji: "😛" },
-    { id: 25, emoji: "😜" },
-    { id: 26, emoji: "😝" },
-    { id: 27, emoji: "🤑" },
-    { id: 28, emoji: "🤪" },
-    // 带手脸
-    { id: 29, emoji: "🤔" },
-    { id: 30, emoji: "🤗" },
-    { id: 31, emoji: "🤫" },
-    { id: 32, emoji: "🤭" },
-    { id: 33, emoji: "🫡" },
-    { id: 34, emoji: "🫢" },
-    { id: 35, emoji: "🫣" },
-]
-
-// 评论列表
-let commentList = [
-    {
-        id:1,
-        fromId:'zjc',
-        content:'想看三体Ⅲ，希望能尽快上架QAQ',
-        likeNum:12,
-        createTime:'1672720815000',
-        child:[
-            {
-                id: 1,
-                commentId:1,
-                fromId: 'zzc',
-                content: '同，我也想！',
-                createTime: '1672816760000',
-            },
-            {
-                id: 2,
-                commentId: 1,
-                fromId: '赵怀真',
-                content: '支持！顶！',
-                createTime: '1674475687000',
-            },
-        ]
-    },
-    {
-        id: 2,
-        fromId: '沈梦溪',
-        content: '希望能借阅《黑客与画家》这本书，心心念念好久了😊',
-        likeNum: 8,
-        createTime: '1673947766000',
-        child: []
-    },
-    {
-        id: 3,
-        fromId: 'abc',
-        content: '什么时候能上架《翦商》，上新书的速度太慢了！！！🥲',
-        likeNum: 15,
-        createTime: '1675491463000',
-        child: [
-            {
-                id: 1,
-                commentId: 3,
-                fromId: 'test',
-                content: '对呀！太慢了！！',
-                createTime: '1675655361000',
-            },
-        ]
-    },
-]
+const uniPost = async (url, res) => (await axios.post(url, res)).data;
 
 // 时间戳转化函数
 function timetrans(date) {
@@ -122,65 +24,30 @@ function timetrans(date) {
     return Y + M + D + h + m + s;
 }
 
-const MessageBoard = ()=>{
+function MessageBoard({ username }) {
+    const [comments, setComments] = useState([]);
+    const [revision, setRevision] = useState(0);
+    const [notice, holder] = message.useMessage();
 
-    const [text, setText] = useState('')
-
-    const [comments, setComments] = useState([])
-    const [fileList, setFileList] = useState([])
-
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const mbcommentUrl = 'http://127.0.0.1:5000/mbcommentdata'
     useEffect(() => {
-
-        axios.get(mbcommentUrl).then(response => {
-            const data = response.data
-            setComments(data)
-            // console.log('ideainfo:', data)
-        })
-    }, [])
-    //只在第一次渲染时运行
-
-    const onChange = (e) => {
-        // console.log('Change:', e.target.value);
-        setText(e.target.value)
-    };
-
-    const handleClick = async (e)=>{
-        const self = window.localStorage.getItem('loggedUser')
-
-        // 保存父评论
-        const newcomment = {
-            id: comments.length+1,
-            fromId: self,
-            content: text,
-            createTime: new Date().getTime(),
-            likeNum:0,
-            settop:0,
-            child:[]
-        }
-        
-        // console.log(comments)
-        setComments([newcomment, ...comments])
-        // console.log(newcomment)
-        setText('')
-        setFileList([])
-        // 添加类别，便于后端识别
-        const sendComment = { ...newcomment, type:'parent'}
-
-        messageApi.open({
-            type: 'success',
-            content: '提交成功！',
+        const controller = new AbortController();
+        const { signal } = controller;
+        memberApi.get('/mbcommentdata', { signal }).then(({ data }) => {
+            if (!signal.aborted) setComments(data);
+        }).catch(() => {
+            if (!signal.aborted) notice.error('留言加载失败，请稍后重试');
         });
-        // 发送至服务器
-        const url = 'http://127.0.0.1:5000/addmbcomment'
-        const res1 = await uniPost(url, sendComment)
+        return () => controller.abort();
+    }, [revision, notice]);
+
+    function published() {
+        notice.success('发布成功');
+        setRevision(n => n + 1);
     }
 
-    return(
+    return (
         <>
-            {contextHolder}
+            {holder}
             <header className="preview-hero board-hero">
                 <div className="library-width library-copy">
                     <h1>读者留言<span aria-hidden="true">書簡</span></h1>
@@ -189,18 +56,7 @@ const MessageBoard = ()=>{
             </header>
             <div className="library-width board-layout">
                 <div className="board-main">
-                    <section className="board-panel" aria-label="写留言">
-                        <TextArea showCount maxLength={100} onChange={onChange} autoSize={{
-                            minRows: 3,
-                            maxRows: 5,
-                        }} className="mbinput" value={text} />
-                        {/* 表情组件 */}
-                        <MyEmoji text={text} setText={setText}/>
-                        {/* 结束 */}
-                        <PicUpload text={text} setText={setText} fileList={fileList} setFileList={setFileList}/>
-                        <br />
-                        <Button type='primary' className='mbbutton' htmlType="submit" onClick={handleClick}>提交</Button>
-                    </section>
+                    <Composer username={username} onPublished={published} />
                     <section aria-labelledby="board-title">
                         <h2 id="board-title">全部留言</h2>
                         <MyComment item={comments} comments={comments} setComments={setComments}/>
@@ -214,106 +70,7 @@ const MessageBoard = ()=>{
                 </aside>
             </div>
         </>
-    )
-}
-
-const PicUpload = (props)=>{
-
-    let text = props.text
-    let setText = props.setText
-    let fileList = props.fileList
-    let setFileList = props.setFileList
-
-    const handleChange = (info) => {
-
-        let newFileList = [...info.fileList];
-        newFileList = newFileList.slice(-1);
-        setFileList(newFileList);
-
-        if (info.file.status !== 'uploading') {
-            console.log(info.file, info.fileList);
-        }
-        if (info.file.status === 'done') {
-            const regex = /\[img\](.*?)\[\/img\]/g
-            const frontimgpath = `[img]${info.file.name}[/img]`
-            const newstring = text.replace(regex, (match, p1) => '');
-            setText(newstring +frontimgpath)
-            message.success(`${info.file.name} 上传成功！`);
-        } else if (info.file.status === 'error') {
-            message.error(`${info.file.name} 上传失败！`);
-        }
-    }
-
-    const handleRemovePics = async(file)=>{
-        // console.log('do')
-        const response = await axios.delete(`http://127.0.0.1:5000/deletembpic/${file.name}`); // 以文件名为参数发送删除请求
-        // console.log(response.data.msg)
-        if (response.data.msg == "success"){
-            const regex = /\[img\](.*?)\[\/img\]/g
-            const newstring = text.replace(regex, (match, p1) => '');
-            setText(newstring)
-            message.success('删除成功！');
-        }else{
-            message.error('删除失败！');
-        }
-    }
-
-    return(
-        <>
-            <Upload action="http://127.0.0.1:5000/mbuploadimages" 
-                onRemove={handleRemovePics} onChange={handleChange} fileList={fileList}>
-                <Space className='filehover'>
-                    <PictureOutlined />图片
-                </Space>
-            </Upload>
-        </>
-    )
-}
-
-// 表情组件
-const MyEmoji = (props)=>{
-
-    let text = props.text
-    let setText = props.setText
-
-    // 表情状态
-    const [isModalOpen, setIsModalOpen] = useState(false);
-
-    const showModal = () => {
-        setIsModalOpen(true);
-    };
-    const handleOk = (item) => {
-        // console.log(item)
-        setText(text + item)
-        setIsModalOpen(false);
-    };
-    const handleCancel = () => {
-        setIsModalOpen(false);
-    };
-
-    return(
-        <>
-            <Space size="large">
-                <Space className='smilehover' onClick={showModal}>
-                    <SmileOutlined />
-                    表情
-                </Space>
-            </Space>
-            <Modal title="表情符号" open={isModalOpen} onOk={() => { handleOk("") }} onCancel={handleCancel} okText="确认" cancelText="取消">
-                <Row gutter={0}>
-                    {
-                        emojiList.map((item) => {
-                            return (
-                                <Col span={2} key={item.id} onClick={() => { handleOk(item.emoji) }}>
-                                    <div>{item.emoji}</div>
-                                </Col>
-                            )
-                        })
-                    }
-                </Row>
-            </Modal>
-        </>
-    )
+    );
 }
 
 // 评论组件
@@ -671,7 +428,7 @@ export default function BoardPage() {
     const username = localStorage.getItem('loggedUser');
     return (
         <CollectionFrame header={<ReaderHeader />}>
-            <MessageBoard key={username} />
+            <MessageBoard key={username} username={username} />
         </CollectionFrame>
     );
 }

@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react';
+import { CloseOutlined, PictureOutlined, SendOutlined, SmileOutlined } from '@ant-design/icons';
+import { Popover } from 'antd';
+import { memberApi } from '../api/session';
+import Monogram from './Monogram';
+import './Composer.css';
+
+const limit = 100;
+const emojis = Array.from('😀😁😂😃😄😅😆😇😉😊🙂🙃🤣🫠😍😗😘😙😚🤩🥰🥲😋😛😜😝🤑🤪🤔🤗🤫🤭🫡🫢🫣');
+
+export function EmojiButton({ text, setText, disabled }) {
+    const [open, setOpen] = useState(false);
+    const choices = (
+        <div className="board-emoji" aria-label="选择表情">
+            {emojis.map(emoji => <button key={emoji} type="button"
+                disabled={disabled || text.length + emoji.length > limit}
+                onClick={() => { setText(text + emoji); setOpen(false); }}>{emoji}</button>)}
+        </div>
+    );
+    return (
+        <Popover content={choices} trigger="click" placement="bottomLeft" open={open} onOpenChange={setOpen}>
+            <button type="button" className="board-tool" disabled={disabled} aria-expanded={open}>
+                <SmileOutlined aria-hidden="true" />表情
+            </button>
+        </Popover>
+    );
+}
+
+function Attachment({ file, onRemove, disabled }) {
+    const [url, setUrl] = useState();
+    useEffect(() => {
+        const source = URL.createObjectURL(file);
+        setUrl(source);
+        return () => URL.revokeObjectURL(source);
+    }, [file]);
+    return (
+        <div className="board-attachment">
+            <img alt="待发布图片" src={url} />
+            <button type="button" aria-label="移除图片" disabled={disabled} onClick={onRemove}>
+                <CloseOutlined />
+            </button>
+        </div>
+    );
+}
+
+// 兼容原留言接口。编辑时只显示正文，图片在发布时才上传。
+async function uploadImage(file) {
+    const body = new FormData();
+    body.append('file', file);
+    const { data } = await memberApi.post('/mbuploadimages', body);
+    if (!data?.success) throw new Error();
+    return '[img]' + file.name + '[/img]';
+}
+
+export default function Composer({ username, parent, onPublished, onCancel }) {
+    const [text, setText] = useState('');
+    const [image, setImage] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const picker = useRef(null);
+    const label = parent ? '回复' + parent.fromId : '写留言';
+
+    function chooseImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        event.target.value = '';
+        const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }[file.type];
+        if (!ext) return setError('请选择 JPG、PNG、WebP 或 GIF 格式的图片。');
+        setError('');
+        // 旧上传接口按文件名保存，避免同名图片互相覆盖。
+        const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+        setImage(new File([file], id + '.' + ext, { type: file.type }));
+    }
+
+    async function submit(event) {
+        event.preventDefault();
+        if (busy || (!text.trim() && !image) || text.length > limit) return;
+        setBusy(true);
+        setError('');
+        try {
+            const attachment = image ? await uploadImage(image) : '';
+            await memberApi.post('/addmbcomment', {
+                fromId: username, content: text.trim() + attachment, createTime: Date.now(),
+                ...(parent ? { type: 'child', commentId: parent.id } : { type: 'parent', likeNum: 0, settop: 0 }),
+            });
+        } catch {
+            setError('发布失败，已保留内容，请稍后重试。');
+            return;
+        } finally {
+            setBusy(false);
+        }
+        setText('');
+        setImage(null);
+        onPublished();
+    }
+
+    return (
+        <form className={parent ? 'board-editor is-reply' : 'board-editor board-panel'}
+            aria-label={label} onSubmit={submit}>
+            {!parent && <div className="board-writer"><Monogram name={username} />
+                <h2><label htmlFor="board-draft">写留言</label></h2>
+            </div>}
+            <textarea id={parent ? undefined : 'board-draft'} aria-label={label} maxLength={limit}
+                rows={parent ? 2 : 3} autoFocus={Boolean(parent)} disabled={busy} value={text}
+                placeholder={parent ? '回复 ' + parent.fromId + '…' : '最近想读哪本书？写下书名、作者，或分享你的想法…'}
+                onChange={event => setText(event.target.value)} />
+            {image && <Attachment file={image} disabled={busy} onRemove={() => setImage(null)} />}
+            {error && <p role="alert">{error}</p>}
+            <div className="board-tools">
+                <EmojiButton text={text} setText={setText} disabled={busy} />
+                {!parent && <>
+                    <input ref={picker} type="file" hidden aria-label="选择留言图片"
+                        accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} />
+                    <button className="board-tool" type="button" disabled={busy} onClick={() => picker.current.click()}>
+                        <PictureOutlined aria-hidden="true" />图片
+                    </button>
+                </>}
+                <span className="board-count">{text.length} / {limit}</span>
+                {parent && <button type="button" className="board-tool" onClick={onCancel} disabled={busy}>取消</button>}
+                <button className="preview-action primary" type="submit" disabled={busy || (!text.trim() && !image)}>
+                    <SendOutlined aria-hidden="true" />{busy ? '发布中…' : parent ? '发布回复' : '发布留言'}
+                </button>
+            </div>
+        </form>
+    );
+}

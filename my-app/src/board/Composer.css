@@ -1,0 +1,67 @@
+.board-writer, .board-tools, .board-tool { display: flex; align-items: center; }
+.board-writer { gap: 12px; }
+.board-writer h2 { font-size: 20px; }
+.board-avatar {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: #315e4b;
+    background: #e4eee4;
+    font: bold 20px/1 var(--serif);
+}
+.board-avatar.tone-1 { color: #835b29; background: #f6ecd9; }
+.board-avatar.tone-2 { color: #3a6173; background: #e4eef0; }
+.board-avatar.tone-3 { color: #924d39; background: #f7e8df; }
+.board-editor { min-width: 0; }
+.board-editor:focus-within { border-color: #99b4a2; }
+.board-editor textarea {
+    display: block;
+    width: 100%;
+    margin: 14px 0 12px;
+    background: #fcfcf8;
+    border: 1px solid #d8dfd5;
+    border-radius: 9px;
+    padding: 12px 14px;
+    color: var(--ink);
+    font: inherit;
+    resize: vertical;
+}
+.board-editor textarea::placeholder { color: #6a796f; }
+.board-editor textarea:focus { outline: 2px solid #7ba28c; outline-offset: -1px; background: white; }
+.board-editor [role="alert"] { margin-block: 10px; color: #9f402a; font-size: 14px; }
+.board-tools { flex-wrap: wrap; gap: 8px 20px; }
+.board-tool {
+    gap: 6px;
+    font-size: 14px;
+    min-height: 36px;
+    color: var(--muted);
+}
+.board-tool .anticon { font-size: 19px; color: var(--green); }
+.board-tool:hover, .board-tool[aria-expanded="true"] { color: var(--green); text-decoration: underline; }
+.board-count { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.board-tools .preview-action { min-height: 39px; padding-inline: 20px; }
+.board-attachment { position: relative; width: 92px; margin: 14px 0; }
+.board-attachment img { width: 100%; height: 78px; display: block; border-radius: 8px; object-fit: cover; }
+.board-attachment button {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    color: white;
+    background: var(--ink);
+}
+.board-emoji { display: grid; grid-template-columns: repeat(7, 1fr); }
+.board-emoji button {
+    border: 0;
+    background: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 20px;
+    padding: 4px;
+}
+.board-emoji button:hover { background: #edf3ea; }
