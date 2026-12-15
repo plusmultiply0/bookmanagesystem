@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Modal, Form, Input, Typography, Result, Space, Table, notification, message, Divider } from 'antd';
-import { Pie, Column } from '@ant-design/plots';
+import { Button, Modal, Form, Input, Typography, Result, Space, Table, notification, message } from 'antd';
 import { memberApi as axios } from './api/session'
 
 import { Detail } from './bookdata'
@@ -155,8 +154,7 @@ const applyBorrowColumns = [
 
 // 信息审核组件
 const InfoCheck = () => {
-    const admin = window.localStorage.getItem('admin')
-    const [isAdmin, setAdmin] = useState(admin)
+    const isAdmin = window.localStorage.getItem('admin') === 'true'
 
     const [bookdata,setBookData] = useState([])
     const [newbookdata,setNewBookData] = useState([])
@@ -170,17 +168,17 @@ const InfoCheck = () => {
 
     useEffect(() => {
         // console.log('effect')
-        axios.get('http://127.0.0.1:5000/bookdata').then(response => {
+        axios.get('/bookdata').then(response => {
             const data = response.data
             // console.log('data:', data)
             setBookData(data)
         })
-        axios.get('http://127.0.0.1:5000/newbookdata').then(response => {
+        axios.get('/newbookdata').then(response => {
             const data = response.data
             // console.log('new book data:', data)
             setNewBookData(data)
         })
-        axios.get('http://127.0.0.1:5000/usrborrowlistdata').then(response => {
+        axios.get('/usrborrowlistdata').then(response => {
             const data = response.data
             let filterdata = data.filter((item) => item.ischecking == 1)
             // console.log('new book data:', data)
@@ -207,7 +205,7 @@ const InfoCheck = () => {
 
         // console.log('form', formValues)
 
-        const res1 = await uniPost('http://127.0.0.1:5000/toaddnewbook', formValues)
+        const res1 = await uniPost('/toaddnewbook', formValues)
         // console.log('res1', res1)
         messageApi.open({
             type: 'success',
@@ -339,7 +337,7 @@ const DelBook = (props) => {
         }
         // console.log('new value', values)
 
-        const res1 = await uniPost('http://127.0.0.1:5000/delbook', values)
+        const res1 = await uniPost('/delbook', values)
         // console.log('res1', res1)
 
         openNotificationWithIcon('success')
@@ -383,7 +381,7 @@ const EditBook = (props) => {
         // const formvalues = form.getFieldsValue()
         // console.log('new value', newValues)
 
-        const res1 = await uniPost('http://127.0.0.1:5000/toeditbook', newValues)
+        const res1 = await uniPost('/toeditbook', newValues)
         // console.log('res1', res1)
 
         setIsModalOpen(false);
@@ -471,7 +469,7 @@ const OkNewBook = (props) => {
         }
         // console.log('new value', values)
 
-        const res1 = await uniPost('http://127.0.0.1:5000/newbookaction', values)
+        const res1 = await uniPost('/newbookaction', values)
         // console.log('res1', res1)
 
         openNotificationWithIcon('success')
@@ -507,7 +505,7 @@ const DelNewBook = (props) => {
         }
         // console.log('new value', values)
 
-        const res1 = await uniPost('http://127.0.0.1:5000/newbookaction', values)
+        const res1 = await uniPost('/newbookaction', values)
         // console.log('res1', res1)
 
         openNotificationWithIcon('success')
@@ -526,381 +524,12 @@ const DelNewBook = (props) => {
 }
 
 
-// 读者管理组件
-const ReaderManage = () => {
-    const admin = window.localStorage.getItem('admin')
-    const [isAdmin, setAdmin] = useState(admin)
-    // console.log(isAdmin)
-
-    const [usrdata, setUsrData] = useState([])
-    const [usrcollectdata, setUsrCollectData] = useState([])
-    const [usrborrowdata, setUsrBorrowData] = useState([])
-
-    const [usrsexdata,setUsrSexData] = useState([])
-    const [usrcollectanalysisdata,setCollectAnalysisData] = useState([])
-    const [usrborrowanalysisdata,setBorrowAnalysisData] = useState([])
-
-    useEffect(() => {
-        // console.log('effect')
-        axios.get('http://127.0.0.1:5000/usrdata').then(response => {
-            const data = response.data
-            // console.log('data:', data)
-            setUsrData(data)
-        })
-        axios.get('http://127.0.0.1:5000/usrcollectdata').then(response => {
-            const data = response.data
-            // console.log('collect data:', data)
-            setUsrCollectData(data)
-        })
-        axios.get('http://127.0.0.1:5000/usrborrowdata').then(response => {
-            const data = response.data
-            // console.log('borrow data:', data)
-            setUsrBorrowData(data)
-        })
-
-        // 获取性别数据
-        axios.get('http://127.0.0.1:5000/usrsexdata').then(response => {
-            const data = response.data
-            // console.log('borrow data:', data)
-            setUsrSexData(data)
-        })
-
-        // 获取图书收藏排行数据
-        axios.get('http://127.0.0.1:5000/usrcollectanalysisdata').then(response => {
-            const data = response.data
-            // console.log('data:', data)
-            setCollectAnalysisData(data)
-        })
-
-        // 获取图书借阅排行数据
-        axios.get('http://127.0.0.1:5000/usrborrowanalysisdata').then(response => {
-            const data = response.data
-            // console.log('data:', data)
-            setBorrowAnalysisData(data)
-        })
-
-    }, [])
-    //只在第一次渲染时运行
-
-    const sexconfig = {
-        appendPadding: 10,
-        data: usrsexdata,
-        angleField: 'value',
-        colorField: 'type',
-        radius: 0.8,
-        label: {
-            type: 'outer',
-            content: '{name} {percentage}',
-            style: {
-                fontSize: 18, // 设置文字大小
-            },
-        },
-        interactions: [
-            {
-                type: 'pie-legend-active',
-            },
-            {
-                type: 'element-active',
-            },
-        ],
-    };
-
-    // 
-    const colorsforpic = ['#F4664A', '#5B8FF9']
-
-    const collectconfig = {
-        data: usrcollectanalysisdata,
-        xField: 'type',
-        yField: 'value',
-        seriesField: '',
-        color: ({ type }) => {
-            let num = Math.round(Math.random() * 1);
-            return colorsforpic[num];
-        },
-        label: {
-            content: (originData) => {
-                const val = parseFloat(originData.value);
-
-                let num = 0;
-                usrcollectanalysisdata.map((item) => {
-                    num = num + item.value
-                })
-
-                return (val * 100/num).toFixed(1) + '%';
-                
-            },
-            offset: 10,
-            style: {
-                fontSize: 18, // 设置文字大小
-            },
-        },
-        legend: false,
-        xAxis: {
-            label: {
-                autoHide: true,
-                autoRotate: false,
-                style: {
-                    fontSize: 18, // 设置文字大小
-                },
-            },
-        },
-    };
-
-    const borrowconfig = {
-        data: usrborrowanalysisdata,
-        xField: 'type',
-        yField: 'value',
-        seriesField: '',
-        color: ({ type }) => {
-            let num = Math.round(Math.random() * 1);
-            return colorsforpic[num];
-        },
-        label: {
-            content: (originData) => {
-                const val = parseFloat(originData.value);
-
-                let num = 0;
-                usrborrowanalysisdata.map((item) => {
-                    num = num + item.value
-                })
-
-                return (val * 100 / num).toFixed(1) + '%';
-
-            },
-            offset: 10,
-            style: {
-                fontSize: 18, // 设置文字大小
-            },
-        },
-        legend: false,
-        xAxis: {
-            label: {
-                autoHide: true,
-                autoRotate: false,
-                style: {
-                    fontSize: 18, // 设置文字大小
-                },
-            },
-        },
-    };
-
-    return (
-        isAdmin ?
-            <>
-                <Title>读者信息</Title>
-                <Table columns={usrcolumns} dataSource={usrdata} locale={{ emptyText: '暂无数据' }} />
-                {
-                    usrsexdata.length ? <><Divider orientation="left">读者性别统计数据分析图如下：</Divider><Pie {...sexconfig} /></> : <></>
-                }
-                <Title>图书收藏信息</Title>
-                <Table columns={usrcollectcolumns} dataSource={usrcollectdata} locale={{ emptyText: '暂无数据' }} />
-                {
-                    usrcollectanalysisdata.length ? <><Divider orientation="left">图书收藏前十位的数据分析图如下：</Divider><Column {...collectconfig} /></> : <></>
-                }
-                <Title>图书借阅信息</Title>
-                <Table columns={usrborrowcolumns} dataSource={usrborrowdata} locale={{ emptyText: '暂无数据' }} />
-                {
-                    usrborrowanalysisdata.length ? <><Divider orientation="left">图书借阅前十位的数据分析图如下：</Divider><Column {...borrowconfig} /></> : <></>
-                }
-            </>
-            : <PermissionError />
-    );
-}
-
 // 通用post函数
 const uniPost = async (url, res) => {
     const response = await axios.post(url, res)
     // console.log('response.data:',response.data)
     return response.data
 }
-
-const usrcolumns = [
-    {
-        title: '用户名',
-        dataIndex: 'username',
-        key: 'username',
-    },
-    {
-        title: '性别',
-        dataIndex: 'sex',
-        key: 'sex',
-    },
-    {
-        title: '电话号码',
-        dataIndex: 'tel',
-        key: 'tel',
-    },
-    {
-        title: '个人简介',
-        dataIndex: 'intro',
-        key: 'intro',
-    },
-    {
-        title: '图书偏好',
-        dataIndex: 'like',
-        key: 'like',
-        render: (price) => price?price:'暂无数据'
-    },
-    {
-        title: '操作',
-        key: 'action',
-        render: (_, record) => (
-            <Space size="middle">
-                <Editusr data={record} />
-                <Delusr data={record} />
-            </Space>
-        )
-    },
-]
-const Delusr = (props)=>{
-    const data = props.data
-
-    const [api, contextHolder] = notification.useNotification();
-
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '删除成功！',
-        });
-    };
-
-    const handleClick = async()=>{
-        const newValues = {
-            username: data.username,
-        }
-        // console.log('new value', newValues)
-
-        const res1 = await uniPost('http://127.0.0.1:5000/todelusr', newValues)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon('success')
-
-        setTimeout(() => { window.location.reload() }, 3000)
-    }
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button type="primary" onClick={handleClick}>删除用户</Button>
-            </Space>
-        </>
-    )
-}
-const Editusr = (props)=>{
-    const data = props.data
-    // console.log(data)
-
-    const [form] = Form.useForm();
-
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [messageApi, contextHolder] = message.useMessage();
-    const showModal = () => {
-        setIsModalOpen(true);
-    };
-    const handleOk = async() => {
-        const newValues = {
-            username:data.username,
-            sex: form.getFieldValue('sex') ? form.getFieldValue('sex') :data.sex,
-            tel: form.getFieldValue('tel') ? form.getFieldValue('tel') : data.tel,
-            intro: form.getFieldValue('intro') ? form.getFieldValue('intro') : data.intro,
-        }
-        // console.log('new value',newValues)
-
-        const res1 = await uniPost('http://127.0.0.1:5000/toeditusr',newValues)
-        // console.log('res1',res1)
-        
-        setIsModalOpen(false);
-
-        messageApi.open({
-            type: 'success',
-            content: '编辑成功！',
-        });
-
-        setTimeout(() => { window.location.reload() }, 1000)
-    };
-    const handleCancel = () => {
-        setIsModalOpen(false);
-    };
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={showModal}>编辑</Button>
-                <Modal title="编辑用户" open={isModalOpen} onOk={handleOk} onCancel={handleCancel} okText="确认" cancelText="取消">
-                    <Form
-                        form={form}
-                        name="usrmsg"
-                        labelCol={{
-                            span: 8,
-                        }}
-                        wrapperCol={{
-                            span: 16,
-                        }}
-                        initialValues={{
-                            remember: true,
-                        }}
-                        autoComplete="off"
-                    >
-                        <Form.Item label="用户名" name="username">
-                            <Input placeholder={data.username} disabled/>
-                        </Form.Item>
-                        <Form.Item label="性别" name="sex">
-                            <Input defaultValue={data.sex}/>
-                        </Form.Item>
-                        <Form.Item label="电话号码" name="tel">
-                            <Input defaultValue={data.tel} />
-                        </Form.Item>
-                        <Form.Item label="个人简介" name="intro">
-                            <TextArea rows={4} maxLength={500} defaultValue={data.intro} />
-                        </Form.Item>
-                    </Form>
-                </Modal>
-            </Space>
-        </>
-    )
-}
-const usrcollectcolumns = [
-    {
-        title: '收藏用户',
-        dataIndex: 'username',
-        key: 'username',
-    },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '图书作者',
-        dataIndex: 'author',
-        key: 'author',
-    },
-]
-const usrborrowcolumns = [
-    {
-        title: '借阅用户',
-        dataIndex: 'borrowusr',
-        key: 'borrowusr',
-    },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '借阅日期',
-        dataIndex: 'borrowdate',
-        key: 'borrowdate',
-    },
-    {
-        title: '归还日期',
-        dataIndex: 'returndate',
-        key: 'returndate',
-        render: (returndate) => returndate ? returndate : '尚未归还'
-    },
-]
 
 // 错误页，显示没有管理员权限
 const PermissionError = () => {
@@ -915,4 +544,4 @@ const PermissionError = () => {
     );
 }
 
-export { InfoCheck, ReaderManage }
+export { InfoCheck }

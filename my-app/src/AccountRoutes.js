@@ -1,6 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
 import Home from './home';
-import { InfoCheck, ReaderManage } from './selfadmin'
 import { ProtectedRoute, ProtectResult, PageNotFound } from './other'
 
 export default function AccountRoutes() {
@@ -9,8 +8,6 @@ export default function AccountRoutes() {
       <Routes>
         <Route path='/permissionerror' element={<ProtectResult/>}/>
         <Route path='/home' element={<ProtectedRoute><Home /></ProtectedRoute>}>
-          <Route path='/home/infoCheck' element={<InfoCheck />} />
-          <Route path='/home/readerManage' element={<ReaderManage />} />
         </Route>
         <Route path='*' element={<PageNotFound/>}/>
       </Routes>

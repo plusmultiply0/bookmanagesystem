@@ -1,7 +1,7 @@
 import { Dropdown } from 'antd';
 import {
     AuditOutlined, CommentOutlined, DownOutlined, FileTextOutlined, HistoryOutlined,
-    LogoutOutlined, ReadOutlined, TeamOutlined, UserOutlined,
+    LogoutOutlined, ReadOutlined, TeamOutlined, UserOutlined, DashboardOutlined,
 } from '@ant-design/icons';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LibraryBrand } from '../components/LibraryFrame';
@@ -24,6 +24,7 @@ export default function ReaderHeader({ avatar, inLoans }) {
         entry('messageBoard', '留言板', <CommentOutlined />),
         ...(admin ? [
             { type: 'divider' },
+            entry('admin', '管理中心', <DashboardOutlined />),
             entry('infoCheck', '信息审核', <AuditOutlined />),
             entry('readerManage', '读者管理', <TeamOutlined />),
         ] : []),

@@ -34,6 +34,7 @@ function getItem(label, key, icon, children, type) {
     };
 }
 const allitems = [
+    getItem(<Link to="/home/admin">管理中心</Link>, 'admin', <AppstoreOutlined />),
     getItem('图书管理', 'sub1', <BookOutlined />, [getItem(<Link to="/home/bookList">馆藏浏览</Link>, 'g1'), getItem(<Link to="/home/hotRanking">热门排行</Link>, 'g2'), getItem(<Link to="/home/messageBoard">留言板</Link>, 'g3')]),
     getItem('借阅管理', 'sub2', <LaptopOutlined />, [getItem(<Link to="/home/borrowList">借阅列表</Link>, 'g4'), getItem(<Link to="/home/borrowHistory">借阅历史</Link>, 'g5'), getItem(<Link to="/home/defaultRecord">图书违约</Link>, 'g6')]),
     getItem('收藏管理', 'sub3', <AppstoreOutlined />, [getItem(<Link to="/home/collectList">收藏列表</Link>,'g7')]),

@@ -7,7 +7,7 @@ from flask_jwt_extended import create_access_token
 
 from libraryms import db
 from libraryms.account_security import authenticate, hash_password
-from libraryms import account_access
+from libraryms import account_access, management
 from libraryms.avatar import avatar_url
 from libraryms import loan_service, loan_reports
 from libraryms.collection_actions import change_collections
@@ -49,6 +49,7 @@ def _frontend_page(status=200):
 @app.route('/home/self')
 @app.route('/home/userProfile')
 @app.route('/home/infoCheck')
+@app.route('/home/admin')
 @app.route('/home/readerManage')
 @cross_origin()
 def index():
@@ -655,19 +656,31 @@ def usrborrowanalysisdata():
     return [dict(type=b["name"], value=b["value"], book_id=b["key"])
             for b in loan_reports.borrow_ranking()]
 
+def managed_reader():
+    data = request.get_json(silent=True)
+    name = data.get("username") if isinstance(data, dict) else None
+    if (not isinstance(name, str) or data.get("source", "live") != "live"
+            or adminusr.query.filter_by(username=name).first()):
+        return None
+    account = normalusr.query.filter_by(username=name).with_for_update().first()
+    if account and management.simulated_name(account.username) and management.has_import():
+        return None
+    return account
+
+
 @app.route('/toeditusr', methods=["POST"])
 @cross_origin()
 def toeditusr():
-    sth = request.json
-    # print('json msg:', sth)
-    username = sth['username']
-    sex = sth['sex']
-    tel = sth['tel']
-    intro = sth['intro']
-    res1 = usrinfo.query.filter(usrinfo.username == username).first()
-    res1.sex = sex
-    res1.tel = tel
-    res1.intro = intro
+    account = managed_reader()
+    if not account:
+        return jsonify(msg="找不到可编辑的读者"), 404
+    data = request.json
+    if any(not isinstance(data.get(k), str) or len(data[k]) > limit
+           for k, limit in (("sex", 30), ("tel", 30), ("intro", 300))):
+        return jsonify(msg="请检查读者资料的格式和长度"), 400
+    profile = usrinfo.query.filter_by(username=account.username).first() or usrinfo(username=account.username)
+    profile.sex, profile.tel, profile.intro = (data[k].strip() for k in ("sex", "tel", "intro"))
+    db.session.add(profile)
     db.session.commit()
     return jsonify({"msg": "edit usr ok！"})
 
@@ -676,20 +689,23 @@ def toeditusr():
 def todelusr():
     if bookBorrow.query.filter_by(borrowusr=request.json.get("username")).with_for_update().first():
         return jsonify(msg="在借或待审图书尚未全部归还，不能删除账号"), 409
-    sth = request.json
-    # print('json msg:', sth)
-    username = sth['username']
-    res1 = usrinfo.query.filter(usrinfo.username == username).first()
-    db.session.delete(res1)
-    res2 = bookBorrowHistory.query.filter(bookBorrowHistory.borrowusr == username).all()
-    for x in res2:
-        db.session.delete(x)
-    res3 = bookBorrow.query.filter(bookBorrow.borrowusr == username).all()
-    for x in res3:
-        db.session.delete(x)
-    res4 = bookCollect.query.filter(bookCollect.username == username).all()
-    for x in res4:
-        db.session.delete(x)
+    from libraryms.account_security import AccountSecurity
+    account = managed_reader()
+    if not account:
+        return jsonify(msg="找不到可删除的读者"), 404
+    username = account.username
+    if request.json.get("confirm") != username:
+        return jsonify(msg="请确认要删除的读者名"), 400
+    if bookBorrow.query.filter_by(borrowusr=username).with_for_update().first():
+        return jsonify(msg="该读者还有在借或待审批的图书，暂时无法删除"), 409
+    for record in bookCollect.query.filter_by(username=username):
+        db.session.delete(record)
+    for model in (usrinfo, usridea):
+        model.query.filter_by(username=username).delete()
+    for model in (bookBorrowHistory, bookDefaultRecord):
+        model.query.filter_by(borrowusr=username).delete()
+    AccountSecurity.query.filter_by(role="reader", account_id=account.nid).delete()
+    db.session.delete(account)
     db.session.commit()
     return jsonify({"msg": "delete usr ok！"})
 

@@ -80,7 +80,7 @@ export default function LoginForm() {
             localStorage.setItem('loggedUser', data.username || values.username);
             if (values.isAdmin) localStorage.setItem('admin', 'true');
             else localStorage.removeItem('admin');
-            navigate('/home/bookList', { replace: true });
+            navigate(values.isAdmin ? '/home/admin' : '/home/bookList', { replace: true });
         } catch (exception) {
             if (signal.aborted) return;
             if (exception.response?.status === 429) {

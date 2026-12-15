@@ -30,6 +30,7 @@ function openPage(path = '/login') {
                 <Route path="/login" element={<AuthPage />} />
                 <Route path="/register" element={<AuthPage register />} />
                 <Route path="/home/bookList" element={<h1>进入馆藏</h1>} />
+                <Route path="/home/admin" element={<h1>管理中心</h1>} />
             </Routes>
         </MemoryRouter>
     );
@@ -49,7 +50,7 @@ function enterLogin() {
     fill('请输入密码', 'demo');
 }
 
-test.each([false, true])('拼图通过后携带正确身份，清理访客会话并进入馆藏，管理员 %s', async isAdmin => {
+test.each([false, true])('拼图通过后携带正确身份，清理访客会话并进入对应首页，管理员 %s', async isAdmin => {
     axios.post.mockResolvedValue({ data: { access_token: 'test-token' } });
     sessionStorage.setItem('bookQA.guest', 'guest');
     sessionStorage.setItem('bookQA.conversation', 'previous');
@@ -61,7 +62,7 @@ test.each([false, true])('拼图通过后携带正确身份，清理访客会话
     expect(await screen.findByText('完成测试拼图')).toBeInTheDocument();
     expect(axios.post).not.toHaveBeenCalled();
     await verify();
-    await screen.findByText('进入馆藏');
+    await screen.findByText(isAdmin ? '管理中心' : '进入馆藏');
     expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/login$/),
         { username: '读者甲', password: 'demo', isAdmin, captchaToken: 'single-use' }, expect.anything());
     expect(localStorage.getItem('loggedToken')).toBe('test-token');

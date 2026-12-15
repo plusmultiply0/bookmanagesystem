@@ -14,6 +14,7 @@ READER = {"collectdata", "tocollect", "borrowdata", "toborrow", "beforetoreturn"
           "defaultdata", "defaultpay"}
 MANAGEMENT = {"usrdata", "usrsexdata", "usrcollectdata", "usrcollectanalysisdata",
               "usrborrowdata", "usrborrowanalysisdata", "usrborrowlistdata",
+              "admin_data", "newbookdata", "newbookaction", "delbook", "toeditbook", "toaddnewbook",
               "toeditusr", "todelusr", "toreturn", "denyreturn"}
 BOARD = {"messagebcdata", "addmbcomment", "mbcommentlike", "mbuploadimages"}
 BOARD_ADMIN = {"settopmbcomment", "deletembcomment", "delete_image"}

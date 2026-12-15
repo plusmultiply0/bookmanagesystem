@@ -12,6 +12,7 @@ const CollectList = lazy(() => import('./collect'));
 const MessageBoard = lazy(() => import('./messageboard'));
 const UserProfile = lazy(() => import('./selfusrprofile'));
 const AccountRoutes = lazy(() => import('./AccountRoutes'));
+const AdminCenter = lazy(() => import('./admin/AdminCenter'));
 
 export default function LibraryRoutes() {
   return (
@@ -27,6 +28,9 @@ export default function LibraryRoutes() {
       <Route path="/home/defaultRecord" element={<ProtectedRoute><LoanCenter page="defaultRecord" /></ProtectedRoute>} />
       <Route path="/home/self" element={<ProtectedRoute><Self /></ProtectedRoute>} />
       <Route path="/home/messageBoard" element={<ProtectedRoute><MessageBoard /></ProtectedRoute>} />
+      <Route path="/home/admin" element={<ProtectedRoute><AdminCenter page="overview" /></ProtectedRoute>} />
+      <Route path="/home/readerManage" element={<ProtectedRoute><AdminCenter page="readers" /></ProtectedRoute>} />
+      <Route path="/home/infoCheck" element={<ProtectedRoute><AdminCenter page="review" /></ProtectedRoute>} />
       <Route path="*" element={<AccountRoutes />} />
     </Routes>
   );
