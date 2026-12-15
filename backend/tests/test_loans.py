@@ -116,3 +116,38 @@ class LoanTests(unittest.TestCase):
         self.db.session.commit()
         with self.assertRaises(ClickException):
             migrate(undo=entry.legacy_batch)
+
+    def test_new_term_uses_calendar_days_legacy_uses_old_clock(self):
+        from libraryms.loan_policy import due_date, overdue_days
+        self.assertEqual(due_date(self.now).isoformat(), "2026-03-02")
+        loan = self.issue()
+        later = self.now + timedelta(days=31)
+        bill = self.m.bookDefaultRecord.query.one()
+        self.assertEqual(overdue_days(loan, bill, later), 1)
+        self.assertEqual(overdue_days(None, bill, later), 0)
+        loan.pending_on = loan.due_on
+        self.assertEqual(overdue_days(loan, bill, later), 0)
+        loan.pending_on = None
+        self.assertEqual(overdue_days(loan, bill, later), 1)
+
+    def test_pending_counts_towards_limits_and_same_title_can_be_distinct(self):
+        from libraryms.loan_policy import check_eligibility
+        self.issue()
+        second = self.issue()
+        pending = self.db.session.get(self.m.bookBorrow, second.active_id)
+        pending.borrownum, pending.returnnum, pending.ischecking = 0, 1, 1
+        with self.assertRaisesRegex(self.ledger.LoanError, "2 册"):
+            check_eligibility(self.user, self.book, self.now)
+        other = self.m.bookitem(name=self.book.name, number=5)
+        self.db.session.add(other)
+        self.db.session.flush()
+        check_eligibility(self.user, other, self.now)
+        with self.assertRaisesRegex(self.ledger.LoanError, "逾期"):
+            check_eligibility(self.user, other, self.now + timedelta(days=32))
+        for i in range(3):
+            book = self.m.bookitem(name=str(i), number=2)
+            self.db.session.add(book)
+            self.db.session.flush()
+            self.issue(book=book)
+        with self.assertRaisesRegex(self.ledger.LoanError, "5 册"):
+            check_eligibility(self.user, other, self.now)

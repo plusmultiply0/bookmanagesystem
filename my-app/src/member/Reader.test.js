@@ -78,7 +78,7 @@ test('确认借阅只写一次，使用接口库存，保留筛选并显示再�
 
 test('库存冲突时同步已借完，仍能查看详情与收藏', async () => {
     await visit();
-    axios.post.mockRejectedValueOnce({ response: { status: 409 } });
+    axios.post.mockRejectedValueOnce({ response: { status: 409, data: { number: 0 } } });
     fireEvent.click(getButton(firstCard(), '借阅'));
     fireEvent.click(getButton(await screen.findByRole('dialog'), '确认借阅'));
     await within(firstCard()).findByText('已借完');
@@ -122,10 +122,10 @@ test('账号隔离最近搜索，管理员可访问审核入口', async () => {
     expect(await screen.findByRole('link', { name: '信息审核' })).toHaveAttribute('href', '/home/infoCheck');
 });
 
-test('跨年与月底借期落在下一个月的有效日期', () => {
-    expect(loanDates(new Date(2026, 11, 31)).shouldreturndate).toBe('2027-01-31');
-    expect(loanDates(new Date(2026, 0, 31)).shouldreturndate).toBe('2026-02-28');
-    expect(loanDates(new Date(2024, 0, 31)).shouldreturndate).toBe('2024-02-29');
+test('新流水均按 30 天预估到期日，覆盖跨年、月底与闰年', () => {
+    expect(loanDates(new Date(2026, 11, 31)).shouldreturndate).toBe('2027-01-30');
+    expect(loanDates(new Date(2026, 0, 31)).shouldreturndate).toBe('2026-03-02');
+    expect(loanDates(new Date(2024, 0, 31)).shouldreturndate).toBe('2024-03-01');
 });
 
 test('只在当前书目内筛选个人收藏和在借记录，已归还记录不再显示', async () => {

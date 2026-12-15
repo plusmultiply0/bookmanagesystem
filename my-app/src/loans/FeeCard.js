@@ -24,7 +24,9 @@ export default function FeeCard({ row, children }) {
                 <details>
                     <summary>费用明细</summary>
                     <p>{returned ? '归还日期 ' + localDate(new Date(Number(row.returntimestamp))) : '尚未归还，按当前时间估算'}</p>
-                    <p>借阅时长取整 {days + 31} 天，扣除 31 天后计费 {days} 天。</p>
+                    {row.policy === 'calendar30'
+                        ? <p>自应还日次日起计费 {days} 天。{row.pending_on && '已于 ' + row.pending_on + ' 暂停计费。'}</p>
+                        : <p>借阅时长取整 {days + 31} 天，扣除 31 天后计费 {days} 天。</p>}
                     <p>1 元 × {days} 天 × {count} 册 = ¥{amount.toFixed(2)}</p>
                     {paid && <p>系统只记录已缴状态，以上为计费参考。</p>}
                 </details>

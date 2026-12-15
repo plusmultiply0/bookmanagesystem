@@ -35,6 +35,11 @@ export function loanStatus(row, today) {
 
 // 现有违约规则按借出后的实际时间计费，和日历上的应还提醒分别展示。
 export function charge(row, now) {
+    if (row.overdue_days != null) {
+        const days = Number(row.overdue_days), count = Number(row.number);
+        if (!Number.isInteger(days) || days < 0 || !Number.isInteger(count) || count < 1) return null;
+        return { days, count, amount: days * count, paid: Number(row.ispayfine) === 1 };
+    }
     const start = Number(row.borrowtimestamp);
     const end = row.returntimestamp ? Number(row.returntimestamp) : Number(row.isreturnbook) === 1 ? NaN : now;
     if (!start || !Number.isFinite(end) || end < start) return null;

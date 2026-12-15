@@ -14,8 +14,7 @@ function localDate(date) {
 }
 
 export function loanDates(today) {
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 2, 0);
-    lastDay.setDate(Math.min(today.getDate(), lastDay.getDate()));
+    const lastDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
     return { borrowdate: localDate(today), shouldreturndate: localDate(lastDay) };
 }
 
@@ -44,12 +43,12 @@ export function useLoans(username, message, onStock) {
 
     function open(book, button) {
         if (!items || !(book.number > 0)) return;
-        // 与图书违约页一致，按借阅时间戳计算未归还的超期记录。
-        const overdue = [...active.values()].some(item =>
-            Math.round((Date.now() - Number(item.borrowtimestamp)) / 86400000) > 31);
+        const overdue = items.some(item => Number(item.isreturnbook) === 0 &&
+            (item.overdue_days != null ? item.overdue_days > 0
+                : Math.round((Date.now() - Number(item.borrowtimestamp)) / 86400000) > 31));
         const previous = activeBook(active, book);
         const dates = loanDates(new Date());
-        if (previous?.shouldreturndate) dates.shouldreturndate = previous.shouldreturndate;
+        // 再借是新流水，最终应还日由服务端确认。
         trigger.current = button;
         setRequest({ book, previous, overdue, dates });
         setUncertain(false);
@@ -60,7 +59,7 @@ export function useLoans(username, message, onStock) {
         if (submitting.current || uncertain || !visible || !request || request.overdue) return;
         submitting.current = true;
         setBusy(true);
-        const { book, previous, dates } = request;
+        const { book, dates } = request;
         const timestamp = Date.now();
         try {
             const { data } = await borrowBook({
@@ -68,17 +67,20 @@ export function useLoans(username, message, onStock) {
                 borrownum: 1, ...dates, timestamp,
             });
             onStock(book.key, data.number ?? book.number - 1);
-            setItems(list => previous
-                ? list.map(item => item === previous ? { ...item, number: Number(item.number) + 1 } : item)
-                : [...list, { book_id: Number(book.key), name: book.name, number: 1, isreturnbook: 0, borrowtimestamp: timestamp, ...dates }]);
+            setItems(list => [...list, { book_id: Number(book.key), name: book.name, number: 1,
+                isreturnbook: 0, borrowtimestamp: timestamp, ...dates, ...data.loan }]);
             setRevision(value => value + 1);
             setVisible(false);
-            message.success('借阅成功，请于 ' + dates.shouldreturndate + ' 前归还');
+            message.success('借阅成功，请于 ' + (data.loan?.shouldreturndate || dates.shouldreturndate) + ' 前归还');
         } catch (error) {
-            if (error.response?.status === 409) {
+            if (error.response?.status === 409 && error.response.data?.number === 0) {
                 onStock(book.key, 0);
                 setVisible(false);
                 message.warning('本书已借完，请选择其他图书');
+            } else if ([400, 403, 404, 409].includes(error.response?.status)) {
+                setVisible(false);
+                message.warning(error.response.data?.msg || '借阅状态有变化，请刷新核对');
+                retry();
             } else {
                 setUncertain(true);
             }
@@ -133,9 +135,9 @@ export function LoanDialog({ loans }) {
                     </div>
                 </div>
                 <div className="loan-due">
-                    <CalendarOutlined /> 应还日期 <strong>{dates.shouldreturndate}</strong>
+                    <CalendarOutlined /> 预计应还 <strong>{dates.shouldreturndate}</strong>
                 </div>
-                {previous && <p>再次借阅沿用原应还日期。</p>}
+                {previous && <p>本次单独计算 30 天借期，以确认结果为准。</p>}
                 {uncertain && <p role="alert">借阅结果暂时无法确认，请先核对借阅列表，避免重复借阅。</p>}
             </>}
         </Modal>

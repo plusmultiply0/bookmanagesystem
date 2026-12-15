@@ -23,6 +23,7 @@ class LoanRecord(db.Model):
     borrowed_on = db.Column(db.Date)
     due_on = db.Column(db.Date)
     returned_on = db.Column(db.Date)
+    pending_on = db.Column(db.Date)
     legacy_batch = db.Column(db.String(32), index=True)
     issue = db.Column(db.String(100))
     version = db.Column(db.Integer, nullable=False, default=0)

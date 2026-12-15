@@ -68,7 +68,7 @@ export function DefaultRecord({ username }) {
                     <h2>违约账单<small>{visible.length} 笔</small></h2>
                     <Download rows={visible} bills />
                 </div>
-                <p className="fee-rule">借阅天数四舍五入后，超过 31 天的部分按每册每天 1 元计算。计费起点可能与应还日不同，已缴金额仅供参考。</p>
+                <p className="fee-rule">新借阅从应还日次日起每册每天 1 元，归还待审核期间暂停计费。历史借阅沿用原 31 天取整规则，已缴金额仅供参考。</p>
                 <Pages rows={visible} ledger={ledger}>
                     {page => page.map(row => (
                         <FeeCard key={row.id} row={row}>
