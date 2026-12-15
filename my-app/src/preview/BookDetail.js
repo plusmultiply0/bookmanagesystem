@@ -32,6 +32,7 @@ export default function BookDetail({ book, children }) {
     }, [open]);
 
     const metadata = [
+        ...('savedOn' in book ? [['收藏日期', book.savedOn || '日期未知']] : []),
         ['出版社', book.publish], ['出版日期', book.pubdate],
         ['ISBN', book.isbn], ['定价', book.price != null ? book.price + ' 元' : null],
     ];

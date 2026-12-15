@@ -1,5 +1,6 @@
 import { Button, Input, message, Select } from 'antd'
 import React, { useState, useEffect } from 'react';
+import BookDetail from './preview/BookDetail';
 import { SaveButton } from './member/Collections';
 
 import XLSX from 'xlsx'
@@ -111,7 +112,10 @@ const CollectList = ()=>{
                 <ShelfViews grid={grid} onChange={setGrid} />
             </div>
             <ShelfResults grid={grid} books={collectdata} borrowed={personal.borrowed}
-                actions={book => <SaveButton book={book} collections={collections} />} />
+                actions={book => <>
+                    <BookDetail book={book}><SaveButton book={book} collections={collections} /></BookDetail>
+                    <SaveButton book={book} collections={collections} />
+                </>} />
             </div>
         </>
     );
