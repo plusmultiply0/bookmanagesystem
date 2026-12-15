@@ -9,3 +9,16 @@
 .month-bars button:disabled i { background: #dfe7db; }
 .month-bars button:is(:hover:enabled,[aria-pressed=true]) i { background: #b68240; }
 .month-bars small { color: var(--muted); font: 12px/22px sans-serif; white-space: nowrap; }
+.history-charts { grid-template-columns: 1.55fr 1fr; }
+.history-mix { display: flex; align-items: center; gap: 9%; min-height: 129px; margin-top: 8px; }
+.mix-ring { width: 34%; max-width: 116px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }
+.mix-ring strong { background: var(--paper); width: 72%; height: 72%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--green); font: bold 22px/1.3 Georgia,serif; }
+.mix-ring small { font: 12px/1.5 sans-serif; color: var(--muted); }
+.mix-legend { flex: 1; min-width: 0; }
+.mix-legend button { display: flex; width: 100%; gap: 9px; align-items: center; border: 0; color: var(--ink); font: 14px/25px sans-serif; background: none; padding: 0; }
+.mix-legend button:enabled { cursor: pointer; }
+.mix-legend button:is(:hover:enabled,[aria-pressed=true]) span { text-decoration: underline; color: var(--green); }
+.mix-legend i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.mix-legend span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.mix-legend b { margin-left: auto; font-weight: 500; }
+@media (max-width: 840px) { .history-charts { grid-template-columns: minmax(0,1fr); } }

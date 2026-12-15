@@ -34,6 +34,51 @@ export default function HistoryCharts({ rows, ledger }) {
                     })}
                 </div>
             </section>
+            <CategoriesChart rows={rows} ledger={ledger} />
         </div>
+    );
+}
+
+const palette = ['#246651', '#c38d45', '#6a92a1', '#a65d46', '#9eae8a'];
+
+export function distribution(rows) {
+    const totals = new Map();
+    for (const row of rows) {
+        const type = row.book?.type?.trim() || '';
+        totals.set(type, (totals.get(type) || 0) + 1);
+    }
+    const sorted = [...totals].sort((a, b) => b[1] - a[1]);
+    if (sorted.length > 5) sorted.splice(4, Infinity, [null, sorted.slice(4).reduce((n, [, count]) => n + count, 0)]);
+    return sorted;
+}
+
+function CategoriesChart({ rows, ledger }) {
+    const parts = distribution(rows);
+    let offset = 0;
+    const stops = parts.map(([, count], i) => {
+        const from = offset;
+        offset += 100 * count / rows.length;
+        return palette[i] + ' ' + from + '% ' + offset + '%';
+    });
+    return (
+        <section className="history-plot" aria-label="阅读分类分布">
+            <header><h2>阅读分类分布</h2><span>全部借阅记录</span></header>
+            <div className="history-mix">
+                <div className="mix-ring" aria-hidden="true" style={{ background: 'conic-gradient(' + stops.join(',') + ')' }}>
+                    <strong>{rows.length}<small>次借阅</small></strong>
+                </div>
+                <div className="mix-legend">
+                    {parts.map(([type, count], i) => {
+                        const title = type === null ? '其余分类' : type || '分类未记录';
+                        return <button type="button" key={i} disabled={!type} title={title + ' · ' + count + ' 次'}
+                            aria-pressed={Boolean(type) && ledger.q.category === type}
+                            onClick={() => ledger.change({ category: ledger.q.category === type ? '' : type })}>
+                            <i style={{ background: palette[i] }} /><span>{title}</span>
+                            <b>{Math.round(count * 100 / rows.length)}%</b>
+                        </button>;
+                    })}
+                </div>
+            </div>
+        </section>
     );
 }
