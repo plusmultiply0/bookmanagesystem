@@ -1,3 +1,4 @@
+import RecordState from './loans/RecordState';
 import { CheckCircleOutlined, CalendarOutlined, ReadOutlined, ClockCircleOutlined, AuditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { getLoans, getHistory } from './api/profile';
 import useReaderList from './member/useReaderList';
@@ -30,17 +31,20 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
-            <div className="ledger-heading">
-                <h2>在借书目<small>{visible.length} 种</small></h2>
-                <Link to="/home/bookList">浏览馆藏 →</Link>
-            </div>
-            <Pages key={filter} rows={visible}>
-                {rows => rows.map(row => (
-                    <LoanBook key={row.id} row={row}>
-                        <ReturnAction row={row} username={username} fees={fees} source={source} now={now} />
-                    </LoanBook>
-                ))}
-            </Pages>
+            <RecordState source={source} page="loans" size={visible.length}
+                clear={filter !== 'all' ? () => setFilter('all') : null}>
+                <div className="ledger-heading">
+                    <h2>在借书目<small>{visible.length} 种</small></h2>
+                    <Link to="/home/bookList">浏览馆藏 →</Link>
+                </div>
+                <Pages key={filter} rows={visible}>
+                    {rows => rows.map(row => (
+                        <LoanBook key={row.id} row={row}>
+                            <ReturnAction row={row} username={username} fees={fees} source={source} now={now} />
+                        </LoanBook>
+                    ))}
+                </Pages>
+            </RecordState>
         </>
     );
 };
@@ -65,7 +69,9 @@ const BorrowHistory = ({ username }) => {
                 ['year', '本年借阅', CalendarOutlined, source.items && thisYear.length, '次', 'amber'],
                 ['average', '平均借阅时长', ClockCircleOutlined, average, '天', 'gray'],
             ]} />
-            <Timeline rows={rows} />
+            <RecordState source={source} page="history" size={rows.length}>
+                <Timeline rows={rows} />
+            </RecordState>
         </>
     );
 };

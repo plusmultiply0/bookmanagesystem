@@ -1,3 +1,4 @@
+import RecordState from './loans/RecordState';
 import { useRef, useState } from 'react';
 import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
 import { Modal, message } from 'antd';
@@ -32,14 +33,17 @@ export function DefaultRecord({ username }) {
                 ['all', '违约记录', FileTextOutlined, source.items && records.length, '条', 'blue'],
             ]} />
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
-            <p className="fee-rule">每册每天 1 元。借出至归还或当前的天数按四舍五入计算，超过 31 天的部分计费。已缴记录显示计费参考。</p>
-            <Pages rows={visible} key={filter}>
-                {page => page.map(row => (
-                    <FeeCard key={row.id} row={row}>
-                        {!row.bill.paid && <PayFine username={username} row={row} source={source} />}
-                    </FeeCard>
-                ))}
-            </Pages>
+            <RecordState source={source} page="fees" size={visible.length}
+                incomplete={unknown.length > 0} clear={filter !== 'all' ? () => setFilter('all') : null}>
+                <p className="fee-rule">每册每天 1 元。借出至归还或当前的天数按四舍五入计算，超过 31 天的部分计费。已缴记录显示计费参考。</p>
+                <Pages rows={visible} key={filter}>
+                    {page => page.map(row => (
+                        <FeeCard key={row.id} row={row}>
+                            {!row.bill.paid && <PayFine username={username} row={row} source={source} />}
+                        </FeeCard>
+                    ))}
+                </Pages>
+            </RecordState>
         </>
     );
 }

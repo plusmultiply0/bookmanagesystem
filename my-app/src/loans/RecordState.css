@@ -1,0 +1,23 @@
+.record-state {
+    padding: 52px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--muted);
+    text-align: center;
+    background: linear-gradient(90deg, #fffefae8, #fffefaee), url("../images/academy-bridge.webp") center 60% / cover;
+}
+.record-state > .anticon { font-size: 34px; color: var(--green); margin-bottom: 10px; }
+.record-state p { margin: 8px 0 0; }
+.record-state .preview-action { margin: 18px 5px 0; }
+.record-loading { text-align: center; color: var(--muted); }
+.record-loading div {
+    height: 132px;
+    border-radius: 14px;
+    background: linear-gradient(105deg, #eef1e9 30%, #faf9f3 48%, #eef1e9 66%);
+    background-size: 240% 100%;
+    margin: 14px 0;
+}
+@keyframes loan-wait { to { background-position: -180% 0; } }
+@media (prefers-reduced-motion: no-preference) {
+    .record-loading div { animation: loan-wait 1.5s linear infinite; }
+}
