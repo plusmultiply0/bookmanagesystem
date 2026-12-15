@@ -15,3 +15,15 @@
 .shelf-empty .preview-action { padding: 8px 20px; }
 .shelf .loading-books { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .shelf .loading-books > :nth-child(n + 5) { display: none; }
+.shelf-undo {
+    color: #185441;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    margin-left: 12px;
+    padding: 5px 6px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

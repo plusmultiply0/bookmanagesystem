@@ -64,6 +64,10 @@ export function removeCollections(username, isbns) {
     return memberApi.post('/tocollect', { username, isbns, isCollect: true });
 }
 
+export function restoreCollections(username, undoToken) {
+    return memberApi.post('/tocollect', { username, undoToken });
+}
+
 export function borrowBook(loan) {
     return memberApi.post('/toborrow', loan);
 }
