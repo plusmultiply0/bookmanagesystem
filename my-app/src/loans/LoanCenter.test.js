@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import axios from 'axios';
 import LibraryRoutes from '../LibraryRoutes';
@@ -9,6 +9,8 @@ jest.mock('axios', () => {
     const client = { get: jest.fn(), post: jest.fn() };
     return { ...client, create: () => client };
 });
+
+beforeEach(() => sessionStorage.clear());
 
 beforeAll(() => {
     window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
@@ -96,4 +98,64 @@ test('请求失败允许重试，不把失败或无效账单当作无违约', as
     await screen.findByText('暂时无法加载借阅历史');
     click(/重新加载/);
     expect(await screen.findByText('还没有借阅记录')).toBeVisible();
+});
+
+test('批量申请每种一册，跳过全部待审，逐笔显示冲突并重新核对', async () => {
+    visit('borrowList', [row, { ...row, id: 9, name: '深海' }, { ...row, id: 10, borrownum: 0 }]);
+    await screen.findByText('批量归还');
+    click('批量归还');
+    fireEvent.click(screen.getByLabelText('全选可还书目'));
+    click('申请归还 2 册');
+    expect(axios.post).not.toHaveBeenCalled();
+    axios.post.mockResolvedValueOnce({ data: { borrownum: 1, returnnum: 2 } })
+        .mockRejectedValueOnce({ response: { status: 409, data: { msg: '申请已变化' } } });
+    click('确认批量申请');
+    expect(await screen.findByText('申请已变化')).toBeVisible();
+    expect(screen.getByText('已提交 1 / 2 册')).toBeVisible();
+    expect(axios.post.mock.calls.map(call => call[1].id)).toEqual([7, 9]);
+    const done = await screen.findByRole('button', { name: /完\s*成/ });
+    await waitFor(() => expect(done).not.toHaveClass('ant-btn-loading'));
+    fireEvent.click(done);
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(3));
+});
+
+test('日历选中应还日，切换页面后恢复筛选，重置回全部书目', async () => {
+    visit('borrowList', [row, { ...row, id: 8, shouldreturndate: '' }]);
+    fireEvent.click(await screen.findByText(/应还日历/));
+    click(row.shouldreturndate + ' 应还 2 册');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    const tab = title => fireEvent.click(within(screen.getByRole('navigation', { name: '借阅管理' })).getByText(title));
+    tab('借阅历史');
+    await screen.findByText('还没有借阅记录');
+    tab('我的借阅');
+    await screen.findByText('今日到期');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    click(/重置/);
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+});
+
+test('从历史定位书目时绕过已有筛选，多条同名借阅按借出日匹配', async () => {
+    sessionStorage.setItem('loans.v2.current.读者甲', JSON.stringify({ keyword: '深海' }));
+    await act(async () => {
+        visit('borrowHistory', [row, { ...row, id: 8, borrowdate: '2024-01-01' }], [row]);
+    });
+    fireEvent.click(await screen.findByText('查看在借'));
+    expect(await screen.findByText('退出定位')).toBeVisible();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(sessionStorage.getItem('loans.v2.current.读者甲')).toContain('深海');
+    click('退出定位');
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+});
+
+test('账单先定位本次借阅，切换到已缴时不带出同名旧账单', async () => {
+    const late = { ...row, shouldreturndate: '2025-03-01' };
+    await act(async () => {
+        visit('borrowList', [late], [], [fee, { ...fee, id: 9, borrowdate: '2024-01-01', ispayfine: 1 }]);
+    });
+    fireEvent.click(await screen.findByText('查看违约'));
+    expect(await screen.findByText('退出定位')).toBeVisible();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('违约状态'), { target: { value: 'paid' } });
+    expect(screen.getByText('没有符合筛选条件的记录')).toBeVisible();
+    expect(screen.queryByRole('article')).toBeNull();
 });
