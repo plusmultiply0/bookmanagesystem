@@ -23,3 +23,16 @@ export function filterShelf(books, status, category, borrowed) {
         return true;
     });
 }
+
+export const orders = { recent: '最近收藏', earliest: '最早收藏', title: '书名排序', stock: '库存优先' };
+const collator = new Intl.Collator('zh-CN', { numeric: true });
+
+export function sortShelf(books, order) {
+    return [...books].sort((a, b) => {
+        if (order === 'title') return collator.compare(a.name ?? '', b.name ?? '');
+        if (order === 'stock') return (b.number ?? -1) - (a.number ?? -1);
+        if (!a.savedOn || !b.savedOn) return Number(Boolean(b.savedOn)) - Number(Boolean(a.savedOn));
+        const diff = a.savedOn.localeCompare(b.savedOn);
+        return order === 'earliest' ? diff : -diff;
+    });
+}

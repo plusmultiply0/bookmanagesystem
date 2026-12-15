@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import useBookStock from './hooks/useBookStock';
 import ShelfHeader from './shelf/ShelfHeader';
 import ShelfFilters from './shelf/ShelfFilters';
-import { filterShelf, searchShelf } from './shelf/query';
+import { filterShelf, searchShelf, sortShelf } from './shelf/query';
 import ShelfStats from './shelf/ShelfStats';
 import ShelfToolbar from './shelf/ShelfToolbar';
 import ShelfState from './shelf/ShelfState';
@@ -14,6 +14,7 @@ export default function CollectList() {
     const [grid, setGrid] = useState(true);
     const [query, setQuery] = useState('');
     const [field, setField] = useState('all');
+    const [order, setOrder] = useState('recent');
     const [category, setCategory] = useState('');
     const [status, setStatus] = useState('all');
     const { collections, personal, renderActions } = useOutletContext();
@@ -23,7 +24,7 @@ export default function CollectList() {
     const categories = new Set(books?.map(book => book.type?.trim()).filter(Boolean));
     if (category) categories.add(category);
     const found = searchShelf(books || [], field, keyword);
-    const matches = filterShelf(found, status, category, personal.borrowed);
+    const matches = sortShelf(filterShelf(found, status, category, personal.borrowed), order);
 
     function clear() {
         setQuery('');
@@ -40,13 +41,13 @@ export default function CollectList() {
                     <>
                         <ShelfToolbar field={field} setField={setField} query={query} setQuery={setQuery}
                             grid={grid} setGrid={setGrid} books={matches} filtered={filtered} clear={clear} />
-                        <ShelfFilters status={status} setStatus={setStatus} category={category} setCategory={setCategory}
+                        <ShelfFilters order={order} setOrder={setOrder} status={status} setStatus={setStatus} category={category} setCategory={setCategory}
                             categories={[...categories].sort((a, b) => a.localeCompare(b, 'zh-CN'))}
                             loanReady={Boolean(personal.borrowed)} />
                     </>
                 )}
                 {matches.length ? (
-                    <ShelfResults key={JSON.stringify([field, keyword, category, status])} grid={grid} books={matches} term={query.trim()}
+                    <ShelfResults key={JSON.stringify([field, keyword, category, status, order])} grid={grid} books={matches} term={query.trim()}
                         borrowed={personal.borrowed} actions={renderActions} />
                 ) : (
                     <ShelfState books={books} failed={collections.failed} retry={collections.retry}
