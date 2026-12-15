@@ -216,3 +216,43 @@ class AccountTests(TestCase):
         single = change(isCollect=True, isbn="123").get_json()["undoToken"]
         self.assertEqual(change(undoToken=single).status_code, 200)
         self.assertEqual(CollectionDate.query.one().saved_on, date(2021, 6, 28))
+
+    def test_reader_loan_cards_and_return_review(self):
+        from libraryms.models import bookitem, bookBorrow, bookBorrowHistory
+        headers = self.register()
+        loan = bookBorrow(name="春", borrowusr="书友", borrownum=2, returnnum=0, ischecking=0)
+        self.db.session.add_all([loan, bookitem(name="春", isbn="123", author="林秋"),
+                                 bookitem(name="重名", isbn="111"), bookitem(name="重名", isbn="222"),
+                                 bookBorrowHistory(name="重名", borrowusr="书友"),
+                                 bookBorrowHistory(name="已下架", borrowusr="书友"),
+                                 bookBorrow(name="春", borrowusr="其他人", borrownum=1, returnnum=0)])
+        self.db.session.commit()
+        rows = self.client.get("/borrowdata?username=书友&history=false", headers=headers).get_json()
+        self.assertEqual([item["book"]["isbn"] for item in rows], ["123"])
+        history = self.client.get("/borrowdata?username=书友&history=true", headers=headers).get_json()
+        self.assertEqual([item["book"] for item in history], [None, None])
+        request = dict(name="春", borrowusr="书友", id=loan.id, expectedCount=2, expectedPending=0)
+        result = self.client.post("/beforetoreturn", headers=headers, json=request)
+        self.assertEqual(result.get_json()["borrownum"], 1)
+        self.assertEqual(self.client.post("/beforetoreturn", headers=headers, json=request).status_code, 409)
+        self.db.session.refresh(loan)
+        self.assertEqual((loan.borrownum, loan.returnnum, loan.ischecking), (1, 1, 1))
+        self.assertEqual(bookBorrow.query.filter_by(borrowusr="其他人").one().borrownum, 1)
+
+    def test_simulation_marks_only_one_selected_fee(self):
+        from libraryms.models import bookitem, bookDefaultRecord
+        headers = self.register()
+        self.db.session.add(bookitem(name="春", isbn="123"))
+        self.db.session.add_all([bookDefaultRecord(name="春", borrowusr=user, ispayfine=0, number=1,
+                                                  borrowtimestamp="1600000000000", isreturnbook=0)
+                                 for user in ("书友", "书友", "其他人")])
+        self.db.session.commit()
+        rows = self.client.get("/defaultdata?username=书友", headers=headers).get_json()
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["book"]["isbn"], "123")
+        data = {"username": "书友", "name": "春", "id": rows[0]["id"]}
+        self.assertEqual(self.client.post("/defaultpay", headers=headers, json=data).status_code, 200)
+        self.assertEqual(self.client.post("/defaultpay", headers=headers, json=data).status_code, 409)
+        other = bookDefaultRecord.query.filter_by(borrowusr="其他人").one()
+        self.assertEqual(self.client.post("/defaultpay", headers=headers, json={**data, "id": other.id}).status_code, 409)
+        self.assertEqual(bookDefaultRecord.query.filter_by(ispayfine=1).one().id, data["id"])
