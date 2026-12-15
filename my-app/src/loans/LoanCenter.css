@@ -27,3 +27,17 @@
 }
 .loan-center h2 { color: var(--ink); font: bold 22px/1.5 var(--serif); margin: 0; }
 .loan-center button:focus-visible, .loan-center a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .month-bars i { transform-origin: bottom; animation: loan-bar-in .38s ease-out; transition: height .24s ease; }
+    .loan-card, .history-entry, .fee-card { transition: border-color .2s, background-color .2s; }
+    .ledger-target, .fee-receipt, .batch-bar, .history-charts, .fee-breakdown details[open] p {
+        animation: loan-in .2s ease-out;
+    }
+    .mix-ring { animation: loan-in .35s ease-out; }
+}
+@media (hover: hover) {
+    .loan-card:hover, .history-entry:hover, .fee-card:hover { border-color: #aec5af; }
+}
+@keyframes loan-bar-in { from { transform: scaleY(0); } }
+@keyframes loan-in { from { opacity: 0; transform: translateY(4px); } }
