@@ -1,0 +1,4 @@
+.due-guide { margin: -8px 0 18px; font-size: 14px; }
+.due-note { display: flex; align-items: center; gap: 10px; background: #f7f1df; border-radius: 10px; color: #704717; padding: 10px 16px; flex-wrap: wrap; }
+.due-note > span:nth-child(2) { flex: 1 1 210px; overflow-wrap: anywhere; }
+.due-note button { cursor: pointer; border: 0; background: none; color: var(--green); font: inherit; font-weight: 600; padding: 4px; }

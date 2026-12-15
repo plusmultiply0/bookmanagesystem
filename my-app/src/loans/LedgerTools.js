@@ -8,7 +8,8 @@ export function useLedger() {
     const change = patch => set(prev => ({ ...prev, ...patch }));
     const clear = () => set({ status: 'all' });
     const filtered = Object.entries(q).some(([k, v]) => v && k !== 'order' && !(k === 'status' && v === 'all'));
-    return { q, change, clear, filtered };
+    const show = patch => set({ status: 'all', ...patch });
+    return { q, change, clear, filtered, show };
 }
 
 export function matches(rows, q) {

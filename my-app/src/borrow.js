@@ -1,3 +1,4 @@
+import DueGuide from './loans/DueGuide';
 import { orderLoans } from './loans/loanOrder';
 import LedgerTools, { useLedger, matches, Choice, Categories } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
@@ -35,6 +36,7 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
+            <DueGuide records={records} ledger={ledger} />
             {records.length > 0 && <LedgerTools ledger={ledger} fields>
                 <Categories rows={records} ledger={ledger} />
                 <Choice field="status" ledger={ledger} label="借阅状态" options={{
