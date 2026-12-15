@@ -526,6 +526,18 @@ python -m flask --app libraryms migrate-loans
 
 [按月查看时间轴](screenshot/history-timeline.png) · [筛选已归还的文学图书](screenshot/history-filter.png) · [手机端借阅历史](screenshot/history-mobile.png)
 
+#### 图书违约
+
+打开「图书违约」`/home/defaultRecord`，点击「待缴罚金」查看未缴账单，点击「逾期未还」查找还需归还的图书。展开「费用明细」可核对超期天数、册数和金额。
+
+![图书违约概览和归还状态不同的两笔待缴账单](screenshot/fees-overview.png)
+
+新借阅从应还日次日起每册每天计费 1 元。归还申请待审期间暂停新增计费，审核通过后按申请日截止，驳回后按实际日期重算。旧借阅沿用原应还日和 31 天取整规则。
+
+「模拟缴费」只标记该笔账单已缴，不会实际扣款。缴费和还书分别处理，逾期未还的书仍需申请归还。点击「查看借阅」或「查看历史」可以核对对应记录。
+
+[待缴账单与费用明细](screenshot/fees-details.png) · [模拟缴费确认](screenshot/fees-payment.png) · [已缴记录](screenshot/fees-paid.png) · [手机端账单](screenshot/fees-mobile.png)
+
 #### 个人中心
 
 登录后从右上角账号菜单进入「个人中心」`/home/self`。阅读概览中的数字可以直接打开对应列表。「当前在借」统计借阅列表里的在借册数，「累计借阅」按借阅历史记录计次。「即将到期」包含今天至三天后应还的图书，不含已逾期的图书。
@@ -606,20 +618,6 @@ python -m flask --app libraryms migrate-loans
 路由错误或者找不到指定页面时
 
 ![](screenshot/other2.png)
-
-图书超期违约会被记录
-
-![](screenshot/default1.png)
-
-还书前，缴纳罚金可以使还书审批更容易通过
-
-恢复正常借书功能，除了缴纳罚款外，还需要尽数还书
-
-![](screenshot/default4.png)
-
-超期未缴纳罚金或未还书时，限制借书
-
-![](screenshot/default3.png)
 
 ## 赞赏与支持
 
