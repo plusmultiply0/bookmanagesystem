@@ -23,6 +23,7 @@ function errorMessage(error, mode) {
 export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
     const allBooks = useRef(null);
     const [books, setBooks] = useState([]);
+    const [completed, setCompleted] = useState(null);
     const [query, setQuery] = useState({ keyword, field: 'name', mode, immediate: true });
     const [composing, setComposing] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -41,6 +42,7 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
 
         if (!q && allBooks.current !== null) {
             setBooks(allBooks.current);
+            setCompleted(query);
             setCurrent(1);
             return;
         }
@@ -59,6 +61,7 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
                 const { data } = response;
                 if (!q) allBooks.current = data;
                 setBooks(data);
+                setCompleted(query);
                 setCurrent(1);
             } catch (error) {
                 if (signal.aborted) return;
@@ -114,6 +117,7 @@ export default function useBookSearch({ keyword = '', mode = 'keyword' } = {}) {
 
     return {
         books,
+        completed: !composing && completed === query ? completed : null,
         mode: query.mode,
         awaitingSubmit: isRanked(query.mode) && !query.immediate && Boolean(query.keyword.trim()),
         keyword: query.keyword,

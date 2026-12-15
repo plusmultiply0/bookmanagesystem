@@ -27,7 +27,7 @@ function SearchPage({ initialSearch, renderActions, username, personal }) {
                 {search.mode === 'qa'
                     ? <BookQA cover={BookCover} renderActions={renderActions} />
                     : <CatalogResults key={JSON.stringify([search.mode, search.field, search.keyword])}
-                        search={search} personal={personal} renderActions={renderActions} />}
+                        search={search} username={username} personal={personal} renderActions={renderActions} />}
             </div>
         </>
     );

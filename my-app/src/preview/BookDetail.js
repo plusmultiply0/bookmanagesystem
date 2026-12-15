@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { ReadingActivity } from '../recommend/ReadingActivity';
 import { Modal } from 'antd';
 import { Availability, BookCover } from './BookItem';
 import './BookDetail.css';
@@ -18,6 +19,7 @@ function BookSummary({ text }) {
 }
 
 export default function BookDetail({ book, children }) {
+    const trackView = useContext(ReadingActivity);
     const [open, setOpen] = useState(null);
     useEffect(() => {
         if (!open) return;
@@ -38,7 +40,10 @@ export default function BookDetail({ book, children }) {
     ];
     return (
         <>
-            <button className="preview-action detail-trigger" onClick={() => setOpen(true)}
+            <button className="preview-action detail-trigger" onClick={() => {
+                setOpen(true);
+                trackView?.(book.key);
+            }}
                 aria-label={`查看《${book.name}》详情`} aria-haspopup="dialog">详情</button>
             {open !== null && <Modal open={open} afterClose={() => setOpen(null)} onCancel={() => setOpen(false)} centered destroyOnClose
                 wrapClassName="book-dialog" title="图书详情" width={650}

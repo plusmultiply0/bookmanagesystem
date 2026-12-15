@@ -84,7 +84,7 @@ class Interaction(BaseModel):
     event_id: Identifier
     session_id: Identifier
     action: Literal["search", "impression", "view"]
-    source: Literal["catalog", "keyword", "semantic", "hybrid"]
+    source: Literal["catalog", "keyword", "semantic", "hybrid", "recommend"]
     book_ids: list[BookID] = Field(max_length=100)
 
 
@@ -92,7 +92,7 @@ def _receive(reader, data):
     ids = data.book_ids
     if (len(set(ids)) != len(ids) or (data.action == "view" and len(ids) != 1)
             or (data.action == "impression" and not ids)
-            or (data.action == "search" and (ids or data.source == "catalog"))):
+            or (data.action == "search" and (ids or data.source in {"catalog", "recommend"}))):
         return jsonify(msg="事件与书目不匹配"), 400
 
     # 不采集关键词、对话文本、账号名或客户端时间。只解析本次展示的正式书目。

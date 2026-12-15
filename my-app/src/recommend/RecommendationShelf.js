@@ -5,6 +5,7 @@ import { getRecommendations } from '../api/profile';
 import useBookStock from '../hooks/useBookStock';
 import BookItem from '../preview/BookItem';
 import SectionState from '../profile/SectionState';
+import { ReadingActivity, useReadingActivity } from './ReadingActivity';
 import './RecommendationShelf.css';
 
 function useRecommendations(tags) {
@@ -37,9 +38,10 @@ function useRecommendations(tags) {
 }
 
 export default function RecommendationShelf({ tags, categories }) {
-    const { renderActions } = useOutletContext();
+    const { renderActions, username } = useOutletContext();
     const { items, loading, failed, same, refresh } = useRecommendations(tags);
     const books = useBookStock(items);
+    const trackView = useReadingActivity(username, items, 'recommend', books);
 
     return (
         <section className="taste-shelf" aria-labelledby="shelf-title">
@@ -55,6 +57,7 @@ export default function RecommendationShelf({ tags, categories }) {
             {same && <p role="status">这次推荐与上一批相同，可以再换一批。</p>}
             {items?.length === 0 && <p>暂无匹配的图书，请稍后再试。</p>}
             <div className="taste-books" aria-busy={Boolean(loading)}>
+                <ReadingActivity.Provider value={trackView}>
                 {books?.map(book => {
                     const match = categories.find(item => item.type === book.type);
                     return (
@@ -65,6 +68,7 @@ export default function RecommendationShelf({ tags, categories }) {
                         </BookItem>
                     );
                 })}
+                </ReadingActivity.Provider>
             </div>
         </section>
     );

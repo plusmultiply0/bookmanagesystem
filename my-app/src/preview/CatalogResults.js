@@ -6,7 +6,9 @@ import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import BookItem from './BookItem';
 import useBookStock from '../hooks/useBookStock';
 
-export default function CatalogResults({ search, renderActions, personal }) {
+import { ReadingActivity, useReadingActivity } from '../recommend/ReadingActivity';
+
+export default function CatalogResults({ search, username, renderActions, personal }) {
     const books = useBookStock(search.books);
     const { current: requestedPage, pageSize, loading, error, keyword, awaitingSubmit, handlePageChange, retry } = search;
     const list = useRef(null);
@@ -24,6 +26,8 @@ export default function CatalogResults({ search, renderActions, personal }) {
     const current = Math.min(requestedPage, Math.max(1, Math.ceil(results.length / pageSize)));
     const start = (current - 1) * pageSize;
     const page = results.slice(start, start + pageSize);
+    const trackView = useReadingActivity(username, search.completed,
+        keyword.trim() ? search.mode : 'catalog', page);
     function changePage(next, size) {
         handlePageChange(next, size);
         list.current?.scrollIntoView?.({ block: 'start' });
@@ -65,7 +69,7 @@ export default function CatalogResults({ search, renderActions, personal }) {
                     </button>
                 </div>
             </Filters>
-            {content()}
+            <ReadingActivity.Provider value={trackView}>{content()}</ReadingActivity.Provider>
         </div>
     );
 }
