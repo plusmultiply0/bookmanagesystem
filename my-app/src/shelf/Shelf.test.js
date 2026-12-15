@@ -114,3 +114,57 @@ test('未知库存不会被计入已借完，空结果可恢复，缺封面时�
     fireEvent.click(button('重置筛选'));
     expect(screen.getByText('库存未知')).toBeVisible();
 });
+
+test('分类、在借筛选与排序相互独立，视图和顺序保留在当前账号', async () => {
+    visit([book, { ...other, type: '历史' }], [{ name: other.name, isreturnbook: 0 }]);
+    await screen.findByText(book.name, {}, { timeout: 10000 });
+    fireEvent.click(button('在借'));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(card(other.name).getByText('已借完')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('图书分类'), { target: { value: '文学' } });
+    fireEvent.click(button('重置筛选'));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText('收藏排序'), { target: { value: 'title' } });
+    fireEvent.click(button('列表'));
+    expect(screen.getAllByRole('article')[0]).toHaveTextContent('春山');
+    expect(JSON.parse(localStorage.getItem('shelf.view.林知秋'))).toEqual({ grid: false, order: 'title' });
+});
+
+test('筛选范围改变时清空已选项，批量取消需确认，失败不丢失选择', async () => {
+    visit([book, other]);
+    await screen.findByText(book.name);
+    fireEvent.click(button('批量管理'));
+    fireEvent.click(screen.getByLabelText('本页全选'));
+    fireEvent.click(button('可借'));
+    expect(screen.getByLabelText('本页全选')).not.toBeChecked();
+    expect(button('导出所选')).toBeDisabled();
+    fireEvent.click(button('全部'));
+    fireEvent.click(screen.getByLabelText('选择《春山》'));
+    expect(screen.getByLabelText('本页全选')).toBePartiallyChecked();
+    fireEvent.click(button('列表'));
+    expect(screen.getByLabelText('选择《春山》')).toBeChecked();
+    fireEvent.click(button('取消所选收藏'));
+    expect(axios.post).not.toHaveBeenCalled();
+    axios.post.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(await screen.findByRole('button', { name: '确认取消' }));
+    expect(await screen.findByText('收藏状态更新失败，请重试')).toBeVisible();
+    expect(screen.getByLabelText('选择《春山》')).toBeChecked();
+    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '林知秋', isbns: ['456'], isCollect: true });
+});
+
+test('批量取消最后一批后可撤销，恢复原日期和未知日期，不重复读取收藏', async () => {
+    visit([book, other]);
+    await screen.findByText(book.name);
+    axios.post.mockResolvedValueOnce({ data: { undoToken: 'receipt' } })
+        .mockResolvedValueOnce({ data: { restored: { '123': book.savedOn, '456': null } } });
+    fireEvent.click(button('批量管理'));
+    fireEvent.click(screen.getByLabelText('本页全选'));
+    fireEvent.click(button('取消所选收藏'));
+    fireEvent.click(await screen.findByRole('button', { name: '确认取消' }));
+    await screen.findByText('书架还是空的');
+    fireEvent.click(button('撤销'));
+    expect(await screen.findByText('收藏日期未知')).toBeVisible();
+    expect(card(book.name).getByText(/2026-03-15 收藏/)).toBeVisible();
+    expect(axios.post).toHaveBeenLastCalledWith('/tocollect', { username: '林知秋', undoToken: 'receipt' });
+    expect(axios.get.mock.calls.filter(([url]) => url === '/collectdata')).toHaveLength(1);
+});
