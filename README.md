@@ -506,9 +506,15 @@ python -m flask --app libraryms migrate-loans
 
 [列表视图](screenshot/collection-list.png) · [按文学分类筛选](screenshot/collection-filter.png) · [批量管理](screenshot/collection-batch.png) · [手机端收藏](screenshot/collection-mobile.png)
 
-借阅页面，归还图书需要申请，等待管理员批准
+#### 我的借阅
 
-![](screenshot/borrow.png)
+在「我的借阅」`/home/borrowList` 点击「3 天内到期」或「已逾期」，可以直接找到需要处理的图书。展开「应还日历」，选择标有册数的日期，即可查看当天要还的书。
+
+![我的借阅概览、临期提醒和每册图书的应还日期](screenshot/loan-overview.png)
+
+单册归还时，点击「申请归还」核对书名和应还日期。一次还多本书时，点击「批量归还」勾选记录，每笔申请归还 1 册。待审核的册数单独显示，不再计入应还日历。
+
+[应还日历](screenshot/loan-calendar.png) · [单册归还确认](screenshot/loan-return.png) · [批量归还](screenshot/loan-batch.png) · [手机端借阅](screenshot/loan-mobile.png)
 
 ![](screenshot/borrowhistory.png)
 
