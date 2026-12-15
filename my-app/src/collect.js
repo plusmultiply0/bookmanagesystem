@@ -1,6 +1,6 @@
 import { Button, Input, message, Select } from 'antd'
 import React, { useState, useEffect } from 'react';
-import { memberApi as axios } from './api/session'
+import { SaveButton } from './member/Collections';
 
 import XLSX from 'xlsx'
 import { useOutletContext } from 'react-router-dom';
@@ -12,41 +12,6 @@ import ShelfHeader from './shelf/ShelfHeader';
 
 const { Search } = Input;
 
-// 通用post函数
-const uniPost = async (url, res) => {
-    const response = await axios.post(url, res)
-    // console.log('response.data:',response.data)
-    return response.data
-}
-
-const CancelCollect = (props)=>{
-    const data = props.data
-
-    const [isCollect, setCollect] = useState(true)
-    const [messageApi, contextHolder] = message.useMessage();
-    const info = async() => {
-        const self = window.localStorage.getItem('loggedUser')
-        const newValue = {
-            username: self,
-            isbn: data.isbn,
-            isCollect:isCollect
-        }
-        const res1 = await uniPost('http://127.0.0.1:5000/tocollect', newValue)
-        messageApi.info(isCollect ? '取消成功！' : '收藏成功！');
-        setCollect(!isCollect)
-        setTimeout(() => { window.location.reload() }, 2000)
-    };
-
-    return (
-        <>
-            {contextHolder}
-            <Button type="primary" onClick={info} >
-                {isCollect ?'取消收藏':'收藏'}
-            </Button>
-        </>
-    );
-}
-
 const CollectList = ()=>{
     const [grid, setGrid] = useState(true);
     const [collectdata ,setcollectdata] = useState([])
@@ -56,7 +21,7 @@ const CollectList = ()=>{
 
     const [selectdata, setSelectData] = useState('name')
     
-    const { collections } = useOutletContext();
+    const { collections, personal } = useOutletContext();
     const books = useBookStock(collections.items);
     useEffect(() => {
         setcollectdata(books || []);
@@ -145,7 +110,8 @@ const CollectList = ()=>{
             <Button type="primary" className="exportBook" ghost onClick={handleexport}>导出图书</Button>
                 <ShelfViews grid={grid} onChange={setGrid} />
             </div>
-            <ShelfResults grid={grid} books={collectdata} actions={book => <CancelCollect data={book} />} />
+            <ShelfResults grid={grid} books={collectdata} borrowed={personal.borrowed}
+                actions={book => <SaveButton book={book} collections={collections} />} />
             </div>
         </>
     );
