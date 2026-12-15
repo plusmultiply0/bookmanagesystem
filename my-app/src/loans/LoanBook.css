@@ -1,0 +1,36 @@
+.ledger-pages { scroll-margin-top: 16px; }
+.loan-card, .history-entry, .fee-card {
+    display: grid;
+    align-items: center;
+    background: var(--paper);
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 3px 9px #24422c04;
+    gap: 24px;
+    margin-bottom: 14px;
+}
+.loan-card { grid-template-columns: 82px minmax(0, 1fr) minmax(225px, 32%) auto; }
+.ledger-cover {
+    height: 114px;
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.ledger-cover .book-jacket { height: 100%; max-width: 100%; }
+.ledger-cover .jacket-placeholder { font-size: 13px; }
+.ledger-title, .loan-copy { min-width: 0; overflow-wrap: anywhere; }
+.ledger-title h3 { margin: 0; color: var(--ink); font: 700 21px/1.4 var(--serif); }
+.ledger-title p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.loan-counts, .ledger-actions, .ledger-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+}
+.ledger-actions { justify-content: flex-end; }
+.loan-counts { margin-top: 12px; font-size: 14px; }
+.loan-term { font-size: 14px; line-height: 1.8; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ledger-heading { justify-content: space-between; margin: 0 0 14px; }
+.ledger-heading small { font: 14px/1.5 sans-serif; color: var(--muted); margin-left: 10px; }
+.ledger-heading a { color: var(--green); font-size: 14px; }

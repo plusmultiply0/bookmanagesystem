@@ -443,37 +443,38 @@ def toborrow():
         db.session.commit()
         return jsonify({"msg": "borrow book ok！", "number": remaining})
 
+def _with_book_details(records):
+    # 旧借阅只记录书名。同名多书或书目已删除时保留原借阅，不猜测 ISBN。
+    names = {row["name"] for row in records if row["name"]}
+    if not names:
+        return records
+    books = {}
+    for book in bookitem.query.filter(bookitem.name.in_(names)).all():
+        books[book.name] = None if book.name in books else {
+            "key": book.bid, "name": book.name, "isbn": book.isbn, "author": book.author,
+            "type": book.type, "publish": book.publish, "pubdate": book.pubdate,
+            "intro": book.intro, "price": book.price, "number": book.number,
+        }
+    for row in records:
+        row["book"] = books.get(row["name"])
+    return records
+
+
 @app.route('/borrowdata', methods=["GET"])
 @cross_origin()
 def borrowdata():
-    sth = request.args
-    # print(sth)
-    username = sth['username']
-    history = sth['history']
-    tag = False
-    if history=='false':
-        tag = False
-    elif history=='true':
-        tag = True
-    # print(tag)
-    if tag:
-        res1 = bookBorrowHistory.query.filter(bookBorrowHistory.borrowusr == username).all()
-        # print(res1)
-        # print(1)
-        response = []
-        for x in res1:
-            item = {"id":x.id,"key":x.id,"name":x.name,"borrowusr":x.borrowusr,"borrowdate":x.borrowdate,"returndate":x.returndate}
-            response.append(item)
-        return response
-    else:
-        res1 = bookBorrow.query.filter(bookBorrow.borrowusr == username).all()
-        # print(res1)
-        # print(2)
-        response = []
-        for x in res1:
-            item = {"id":x.id,"key":x.id,"name":x.name,"borrowusr":x.borrowusr,"borrowdate":x.borrowdate,"borrownum":x.borrownum,"shouldreturndate":x.shouldreturndate,"ischecking":x.ischecking,"returnnum":x.returnnum}
-            response.append(item)
-        return response
+    history = request.args.get("history") == "true"
+    model = bookBorrowHistory if history else bookBorrow
+    records = []
+    for row in model.query.filter_by(borrowusr=g.account.username).order_by(model.id.desc()).all():
+        item = dict(id=row.id, key=row.id, name=row.name, borrowusr=row.borrowusr, borrowdate=row.borrowdate)
+        if history:
+            item.update(returndate=row.returndate)
+        else:
+            item.update(borrownum=row.borrownum, shouldreturndate=row.shouldreturndate,
+                        ischecking=row.ischecking, returnnum=row.returnnum)
+        records.append(item)
+    return _with_book_details(records)
 
 @app.route('/toreturn', methods=["POST"])
 @cross_origin()
@@ -572,15 +573,14 @@ def toaddnewbook():
 @app.route('/defaultdata', methods=["GET"])
 @cross_origin()
 def defaultdata():
-    sth = request.args
-    # print(sth)
-    username = sth['username']
-    res1 = bookDefaultRecord.query.filter(bookDefaultRecord.borrowusr == username).all()
-    response = []
-    for x in res1:
-        item = {"key":random.random(),"name":x.name,"borrowusr":x.borrowusr,"borrowdate":x.borrowdate,"shouldreturndate":x.shouldreturndate,"number":x.number,"borrowtimestamp":x.borrowtimestamp,"returntimestamp":x.returntimestamp,"ispayfine":x.ispayfine,"isreturnbook":x.isreturnbook}
-        response.append(item)
-    return response
+    records = bookDefaultRecord.query.filter_by(borrowusr=g.account.username).order_by(bookDefaultRecord.id.desc())
+    return _with_book_details([
+        dict(id=row.id, key=row.id, name=row.name, borrowusr=row.borrowusr,
+             borrowdate=row.borrowdate, shouldreturndate=row.shouldreturndate, number=row.number,
+             borrowtimestamp=row.borrowtimestamp, returntimestamp=row.returntimestamp,
+             ispayfine=row.ispayfine, isreturnbook=row.isreturnbook)
+        for row in records.all()
+    ])
 
 @app.route('/defaultpay', methods=["POST"])
 @cross_origin()

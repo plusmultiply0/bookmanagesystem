@@ -3,88 +3,15 @@ import { getLoans } from './api/profile';
 import useReaderList from './member/useReaderList';
 import { Summary, useClock } from './loans/Summary';
 import { localDate, loanStatus } from './loans/loanDates';
-import { Space, notification, Button, Table, Empty, ConfigProvider, Typography, Modal } from 'antd'
+import Pages from './loans/Pages';
+import { LoanBook } from './loans/LoanBook';
+import { Space, notification, Button, Table, Typography, Modal } from 'antd'
 import { LaptopOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import React, { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { memberApi as axios } from './api/session'
 
 const { Title } = Typography;
-
-const borrowColumns = [
-    {
-        title:'序号',
-        dataIndex:'id',
-        key:'id',
-    },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '借阅人',
-        dataIndex: 'borrowusr',
-        key: 'borrowusr',
-    },
-    {
-        title: '借阅数量',
-        dataIndex: 'borrownum',
-        key: 'borrownum',
-    },
-    {
-        title: '借阅日期',
-        dataIndex: 'borrowdate',
-        key: 'borrowdate',
-    },
-    {
-        title: '应还日期',
-        dataIndex: 'shouldreturndate',
-        key: 'shouldreturndate',
-    },
-    {
-        title: '操作',
-        key: 'action',
-        render: (_, record) => (
-            <Space size="middle">
-                <Return data={record}/>
-            </Space>
-        )
-    },
-]
-
-const applyBorrowColumns = [
-    {
-        title: '序号',
-        dataIndex: 'id',
-        key: 'id',
-    },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '借阅人',
-        dataIndex: 'borrowusr',
-        key: 'borrowusr',
-    },
-    {
-        title: '归还数量',
-        dataIndex: 'returnnum',
-        key: 'returnnum',
-    },
-    {
-        title: '借阅日期',
-        dataIndex: 'borrowdate',
-        key: 'borrowdate',
-    },
-    // {
-    //     title: '归还日期',
-    //     dataIndex: 'shouldreturndate',
-    //     key: 'shouldreturndate',
-    // },
-]
 
 const { confirm } = Modal;
 
@@ -213,7 +140,6 @@ const BorrowList = ({ username }) => {
     const records = (source.items || []).map(row => ({ ...row, state: loanStatus(row, today) }));
     const visible = records.filter(row => filter === 'all' || (filter === 'pending'
         ? row.state.pending > 0 : row.state.count > 0 && row.state.kind === filter));
-    const pending = visible.filter(row => row.state.pending);
     const count = key => source.items && records.reduce((sum, { state }) =>
         sum + (key === 'pending' ? state.pending : key === 'all' || key === state.kind ? state.count : 0), 0);
     return (
@@ -224,9 +150,17 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
-            <Table columns={borrowColumns} dataSource={visible} />
-            <Title>归还图书申请</Title>
-            <Table columns={applyBorrowColumns} dataSource={pending} />
+            <div className="ledger-heading">
+                <h2>在借书目<small>{visible.length} 种</small></h2>
+                <Link to="/home/bookList">浏览馆藏 →</Link>
+            </div>
+            <Pages key={filter} rows={visible}>
+                {rows => rows.map(row => (
+                    <LoanBook key={row.id} row={row}>
+                        {row.state.count > 0 && <Return data={row} />}
+                    </LoanBook>
+                ))}
+            </Pages>
         </>
     );
 };
