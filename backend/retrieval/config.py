@@ -1,12 +1,16 @@
+import os
 from typing import Literal
 
 from pydantic import Field, model_validator
+from dotenv import dotenv_values
 
 from embeddings.config import BACKEND_DIR
 from services.rag_config import EnvConfig
 
 
-INDEX_PATH = BACKEND_DIR / "data/retrieval/bm25.json"
+INDEX_PATH = BACKEND_DIR / (os.getenv("BM25_INDEX_PATH") or
+                            dotenv_values(BACKEND_DIR / ".env").get("BM25_INDEX_PATH") or
+                            "data/retrieval/bm25.json")
 RERANKER_REVISION = "2cfc18c9415c912f9d8155881c133215df768a70"
 
 

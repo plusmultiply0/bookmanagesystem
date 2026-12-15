@@ -27,9 +27,14 @@ def tokenize(text):
     return tokens
 
 
+def exact_term(text):
+    return normalize("NFKC", text or "").casefold().strip()
+
+
 def document(book):
     tokens = []
-    for text, weight in ((book.name, 4), (book.author, 3), (book.type, 2),
-                         (book.publish, 1), (book.intro, 1)):
+    fields = ((book.name, 4), (book.author, 3), (book.type, 2), (book.publish, 1), (book.intro, 1))
+    for text, weight in fields:
         tokens.extend(tokenize(text) * weight)
-    return tokens
+    # 仅有单字书名等情况会被常规分词全部过滤，不应阻塞其他书目的发布。
+    return tokens or [term for text, _ in fields if (term := exact_term(text))]

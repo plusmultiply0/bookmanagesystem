@@ -11,7 +11,7 @@ from rank_bm25 import BM25Okapi
 
 from embeddings.index import text_hash
 from retrieval.config import INDEX_PATH
-from retrieval.tokenizer import document, tokenize
+from retrieval.tokenizer import document, exact_term, tokenize
 
 
 FORMAT = "jieba-0.42.1-v1"
@@ -44,8 +44,16 @@ class BM25Index:
         self.version = sha256(self._data()).hexdigest()
 
     @classmethod
-    def build(cls, books):
-        return cls([[b.bid, text_hash(b.text), tokens] for b in books if (tokens := document(b))])
+    def build(cls, books, previous=None):
+        # 相同文本沿用原分词，仍以当前全部文档重新计算 IDF 和平均长度。
+        cached = {(bid, digest): tokens for bid, digest, tokens in previous.rows} if previous else {}
+        rows = []
+        for book in books:
+            digest = text_hash(book.text)
+            tokens = cached.get((book.bid, digest)) or document(book)
+            if tokens:
+                rows.append([book.bid, digest, tokens])
+        return cls(rows)
 
     def _data(self):
         return json.dumps([FORMAT, self.rows], ensure_ascii=False, separators=(",", ":")).encode()
@@ -70,7 +78,7 @@ class BM25Index:
     def rank(self, query, books):
         if self.model is None:
             return []
-        scores = self.model.get_scores(list(dict.fromkeys(tokenize(query))))
+        scores = self.model.get_scores(list(dict.fromkeys(tokenize(query))) or [exact_term(query)])
         # 先跳过已下架、编号复用或文本有变化的书，再截断候选。
         hits = [(bid, float(score)) for bid, score in zip(self.hashes, scores)
                 if score > 0 and bid in books and text_hash(books[bid].text) == self.hashes[bid]]

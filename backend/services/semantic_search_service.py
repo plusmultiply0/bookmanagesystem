@@ -26,6 +26,11 @@ class SemanticSearchService:
         self._index: BookIndex | None = None
         self._signature: tuple[int, int, int] | None = None
 
+    def encode_documents(self, texts):
+        """后台增量更新复用查询模型，推理和设备回退共用一把锁。"""
+        with self._inference_lock:
+            return self.encoder.encode(texts)
+
     def _get_index(self) -> BookIndex:
         path = self.config.index_path
         try:

@@ -1,4 +1,5 @@
 import click
+from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 from libraryms import book_seed
 from libraryms.chat_models import create_chat_tables
@@ -42,11 +43,14 @@ def initdb(drop):
 @app.cli.command()
 @click.option("--skip-extra-books", is_flag=True, help="跳过本地 books.json。")
 @click.option("--with-readers", is_flag=True, help="同时导入第二阶段的 500 名模拟读者、行为和库存变化。")
-def build(skip_extra_books, with_readers):
+@click.option("--with-indexes", is_flag=True, help="数据提交成功后同步正式馆藏的向量和 BM25 索引。")
+def build(skip_extra_books, with_readers, with_indexes):
     """空库写入预置数据，存在本地 books.json 时再补充馆藏。"""
     if skip_extra_books and with_readers:
         raise click.UsageError("--with-readers 需要完整馆藏，不能同时使用 --skip-extra-books。")
-    _initialize(seed_demo=True, skip_extra_books=skip_extra_books, with_readers=with_readers)
+    changed = _initialize(seed_demo=True, skip_extra_books=skip_extra_books, with_readers=with_readers)
+    if with_indexes or (changed and current_app.config.get("INDEX_AUTO_SYNC")):
+        _sync_indexes(automatic=not with_indexes)
     click.echo("初始化完成。")
 
 
@@ -54,10 +58,27 @@ def build(skip_extra_books, with_readers):
 @click.option("--dry-run", is_flag=True, help="仅校验数据并统计预计新增数量。")
 def import_books(dry_run):
     """从 data/book_import/books.json 增量导入图书。"""
-    _initialize(dry_run=dry_run)
+    if _initialize(dry_run=dry_run) and current_app.config.get("INDEX_AUTO_SYNC"):
+        _sync_indexes(automatic=True)
+
+
+def _sync_indexes(*, automatic):
+    try:
+        from services.index_maintenance import maintain
+
+        maintain(emit=click.echo, automatic=automatic)
+    except (ImportError, OSError, RuntimeError, ValueError, SQLAlchemyError) as exc:
+        detail = "请检查数据库连接。" if isinstance(exc, SQLAlchemyError) else str(exc)
+        if isinstance(exc, ImportError):
+            detail = "请安装 requirements-ai.txt 和 requirements-retrieval.txt。" + detail
+        raise click.ClickException(
+            f"数据库已提交，索引更新失败。{detail} 修复后运行 python -m scripts.rebuild_indexes 重试。"
+        ) from exc
 
 
 def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_readers=False):
+    seeded = False
+    db.session.info["batch_index_sync"] = True
     try:
         if with_readers:
             from libraryms.reader_seed import apply_batch
@@ -77,6 +98,7 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_
                 click.echo("库中已有数据，跳过预置账号、行为和示例馆藏。")
             else:
                 _add_demo_rows()
+                seeded = True
                 db.session.flush()
         added = book_seed.add_missing_books(books, dry_run=dry_run) if books else 0
         if with_readers:
@@ -91,6 +113,8 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_
     except SQLAlchemyError as exc:
         db.session.rollback()
         raise click.ClickException("初始化失败，已回滚。请检查数据库连接、表结构和权限。") from exc
+    finally:
+        db.session.info.pop("batch_index_sync", None)
     if include_books:
         action = "预计新增" if dry_run else "新增"
         click.echo(f"books.json 共 {len(books)} 条，{action} {added} 条，跳过重复 {len(books) - added} 条。")
@@ -101,6 +125,7 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_
                        f"模拟期末可借 {batch.summary['available']} 册。")
         else:
             click.echo("同一批次已导入，跳过模拟记录和库存扣减。")
+    return not dry_run and (seeded or added > 0)
 
 
 def _add_demo_rows():

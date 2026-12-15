@@ -86,6 +86,19 @@ class BookImportCommandTests(TestCase):
         self.command("build")
         self.assertTrue(self.books.query.count())
 
+    def test_auto_sync_only_after_real_import(self):
+        self.runner.app.config["INDEX_AUTO_SYNC"] = True
+        self.prepare(row())
+        with patch("libraryms.commands._sync_indexes") as sync:
+            self.command("import-books", "--dry-run")
+            sync.assert_not_called()
+            self.command("import-books")
+            self.command("import-books")
+            sync.assert_called_once_with(automatic=True)
+            self.command("build", "--with-indexes")
+            self.assertEqual(sync.call_count, 2)
+            sync.assert_called_with(automatic=False)
+
     def test_invalid_file_or_missing_cover_writes_nothing(self):
         for change in (dict(bid=42), dict(number=-1), dict(number=True), dict(price="NaN"),
                        dict(isbn="9780306406151"), dict(pubdate="2026-02-29"), dict(intro="长" * 3001)):
