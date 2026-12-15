@@ -31,9 +31,6 @@
     background: #fffefa;
     box-shadow: 0 3px 10px #17392303;
 }
-@media (max-width: 900px) {
-    .board-layout { grid-template-columns: minmax(0, 1fr); }
-}
 
 .board-state {
     display: grid;

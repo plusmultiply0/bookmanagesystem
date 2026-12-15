@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRightOutlined, BarChartOutlined, BookOutlined, BulbOutlined, CommentOutlined,
+import { ArrowRightOutlined, BarChartOutlined, BookOutlined, BulbOutlined, CommentOutlined, DownOutlined,
     ReadOutlined, UserOutlined } from '@ant-design/icons';
 import './BoardAside.css';
 
 export default function BoardAside({ comments, username }) {
+    const [expanded, setExpanded] = useState(false);
     const counts = [
         ['全部留言', comments?.length],
         ['我的留言', comments?.filter(post => post.fromId === username).length],
@@ -11,6 +13,9 @@ export default function BoardAside({ comments, username }) {
     ];
     return (
         <aside className="board-side" aria-label="留言板信息">
+            <button className="board-side-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                留言须知与概览<DownOutlined aria-hidden="true" />
+            </button>
             <section className="board-panel board-guide">
                 <h2><ReadOutlined aria-hidden="true" />留言须知</h2>
                 <ul>

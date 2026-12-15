@@ -9,6 +9,7 @@ import BoardAside from './board/BoardAside';
 import FeedState from './board/FeedState';
 import './preview/Preview.css';
 import './board/Board.css';
+import './board/Responsive.css';
 
 function MessageBoard({ username, admin }) {
     const [comments, setComments] = useState(null);
