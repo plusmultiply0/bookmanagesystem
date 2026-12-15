@@ -33,9 +33,16 @@ def preview(data, vectors, uid, *, use_llm=False):
                       "reason": pick.reason, "reason_source": "llm" if pick.basis else "local",
                       "basis": pick.basis,
                       "ranks": {match.channel: match.rank for match in hit.matches}})
+    accepted = sum(p.basis is not None for p in result.items)
+    comparison = {
+        "model_reasons": accepted,
+        "local_reasons": len(items) - accepted,
+        "entered_top_k": sum(p.original_rank > len(items) for p in result.items),
+        "changed_positions": sum(rank != p.original_rank for rank, p in enumerate(result.items, 1)),
+    }
     return {"batch": data.batch_id, "cutoff": cutoff.isoformat(), "reader": uid,
             "cold_start": model.profiles[uid].cold_start, "matched_vectors": len(vectors),
-            "rerank_status": result.status, "items": items}
+            "rerank_status": result.status, "comparison": comparison, "items": items}
 
 
 def main():

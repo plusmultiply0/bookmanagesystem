@@ -24,6 +24,8 @@ class PreviewTests(unittest.TestCase):
     def test_preview_opt_in_and_verified_metadata(self, generate):
         initial = preview(self.data, {}, "sim_0001")
         self.assertEqual(initial["rerank_status"], "local")
+        self.assertEqual(initial["comparison"], dict(model_reasons=0, local_reasons=10,
+                                                     entered_top_k=0, changed_positions=0))
         generate.assert_not_called()
         generate.return_value = {"items": [choice(12, basis="category")]}
         output = io.StringIO()
@@ -38,6 +40,8 @@ class PreviewTests(unittest.TestCase):
         generate.assert_called_once()
         data = json.loads(output.getvalue())
         self.assertEqual(data["rerank_status"], "partial")
+        self.assertEqual(data["comparison"], dict(model_reasons=1, local_reasons=9,
+                                                  entered_top_k=1, changed_positions=10))
         picks = data["items"]
         self.assertEqual(len(picks), 10)
         self.assertEqual(picks[0]["original_rank"], 12)
