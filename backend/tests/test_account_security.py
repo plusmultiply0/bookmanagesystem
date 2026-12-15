@@ -185,3 +185,34 @@ class AccountTests(TestCase):
         self.assertEqual(bookCollect.query.count(), 3)
         self.assertEqual(remove(["123", "456", "123"]).get_json()["removed"], 2)
         self.assertEqual(bookCollect.query.one().username, "其他人")
+
+    def test_undo_collection_preserves_dates_and_session(self):
+        from datetime import date
+        from libraryms.collection_date import CollectionDate
+        from libraryms.models import bookCollect, bookitem
+        headers = self.register()
+        other = self.register("其他人")
+        old = bookCollect(username="书友", isbn="123")
+        old.date_record = CollectionDate(saved_on=date(2021, 6, 28))
+        self.db.session.add_all([old, bookCollect(username="书友", isbn="456"),
+                                 bookitem(name="春", isbn="123"), bookitem(name="雨", isbn="456")])
+        self.db.session.commit()
+
+        def change(**data):
+            return self.client.post("/tocollect", headers=headers, json={"username": "书友", **data})
+
+        token = change(isCollect=True, isbns=["123", "456"]).get_json()["undoToken"]
+        self.assertEqual(bookCollect.query.count(), 0)
+        self.assertEqual(self.client.post("/tocollect", headers=other, json={
+            "username": "其他人", "undoToken": token}).status_code, 403)
+        self.assertEqual(change(undoToken=token + "x").status_code, 410)
+        with patch("itsdangerous.timed.TimestampSigner.get_timestamp", return_value=9999999999):
+            self.assertEqual(change(undoToken=token).status_code, 410)
+        self.assertEqual(bookCollect.query.count(), 0)
+        self.assertEqual(change(undoToken=token).get_json()["restored"], {"123": "2021-06-28", "456": None})
+        self.assertEqual(change(undoToken=token).status_code, 409)
+        self.assertEqual(CollectionDate.query.one().saved_on, date(2021, 6, 28))
+        self.assertEqual(bookCollect.query.count(), 2)
+        single = change(isCollect=True, isbn="123").get_json()["undoToken"]
+        self.assertEqual(change(undoToken=single).status_code, 200)
+        self.assertEqual(CollectionDate.query.one().saved_on, date(2021, 6, 28))
