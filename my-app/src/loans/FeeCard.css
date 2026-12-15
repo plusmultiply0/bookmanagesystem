@@ -22,3 +22,6 @@
 .fee-total .ledger-actions { margin-top: 6px; }
 .fee-total a { color: var(--green); }
 .loan-center .fee-rule { color: var(--muted); margin: 0 0 16px; font-size: 14px; line-height: 1.7; }
+.fee-due { box-shadow: inset 4px 0 #bc5339; }
+.fee-open { box-shadow: inset 4px 0 #c99845; }
+.fee-open .fee-total strong, .fee-closed .fee-total strong { color: var(--muted); }

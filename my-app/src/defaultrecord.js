@@ -45,7 +45,7 @@ export function DefaultRecord({ username }) {
                 <Choice ledger={ledger} field="returned" label="归还状态"
                     options={{ '': '全部归还状态', no: '未归还', yes: '已归还' }} />
                 <Choice ledger={ledger} field="order" label="账单排序" options={{
-                    '': '默认排序', amount: '金额从高到低', low: '金额从低到高', days: '超期最长', shortest: '超期最短',
+                    '': '待处理优先', amount: '金额从高到低', low: '金额从低到高', days: '超期最长', shortest: '超期最短',
                 }} />
             </LedgerTools>}
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}

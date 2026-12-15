@@ -7,7 +7,7 @@ export default function FeeCard({ row, children }) {
     const { days, paid, amount, count } = row.bill;
     const returned = Number(row.isreturnbook) === 1;
     return (
-        <article className="fee-card">
+        <article className={'fee-card ' + (!paid ? 'fee-due' : returned ? 'fee-closed' : 'fee-open')}>
             <Cover row={row} />
             <div className="fee-copy">
                 <BookTitle row={row} />

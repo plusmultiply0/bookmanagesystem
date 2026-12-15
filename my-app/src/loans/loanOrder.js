@@ -22,5 +22,6 @@ export function orderBills(rows, order) {
         amount: (a, b) => b.bill.amount - a.bill.amount, low: (a, b) => a.bill.amount - b.bill.amount,
         days: (a, b) => b.bill.days - a.bill.days, shortest: (a, b) => a.bill.days - b.bill.days,
     };
-    return orders[order] ? [...rows].sort(orders[order]) : rows;
+    const priority = row => Number(row.bill.paid) * 2 + Number(row.isreturnbook);
+    return [...rows].sort(orders[order] || ((a, b) => priority(a) - priority(b)));
 }
