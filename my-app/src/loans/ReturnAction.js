@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { RelatedLink } from './LedgerTools';
 import { Modal, message } from 'antd';
 import { memberApi } from '../api/session';
 import { charge } from './loanDates';
@@ -41,12 +41,13 @@ export default function ReturnAction({ row, username, fees, source, now }) {
     }
 
     const unpaid = open && fees.items?.some(record => {
+        if (record.name !== row.name || record.borrowdate !== row.borrowdate) return false;
         const bill = charge(record, now);
         return bill?.days > 0 && !bill.paid;
     });
     return (
         <>
-            {kind === 'late' && <Link className="loan-fees-link" to="/home/defaultRecord">查看违约</Link>}
+            {kind === 'late' && <RelatedLink row={row} className="loan-fees-link" to="/home/defaultRecord">查看违约</RelatedLink>}
             <button className={'preview-action' + (review ? '' : ' primary')} type="button"
                 disabled={!pending && !count} aria-haspopup="dialog" onClick={() => setOpen(true)}>
                 {label}
@@ -60,7 +61,7 @@ export default function ReturnAction({ row, username, fees, source, now }) {
                 <p>{review ? '申请已提交，管理员审核通过后完成归还。' : '本次申请归还 1 册，审核通过后完成归还。'}</p>
                 {rejected && <p className="return-reminder">上次申请未通过，册数已退回在借清单。请核对书目后重新申请，如有疑问请联系管理员。</p>}
                 {pending > 0 && count > 0 && <p>另有 {pending} 册正在审核。本次提交后，还有 {count - 1} 册可申请。</p>}
-                {unpaid && <p className="return-reminder">有待处理的超期费用。<Link to="/home/defaultRecord">查看费用明细 →</Link></p>}
+                {unpaid && <p className="return-reminder">有待处理的超期费用。<RelatedLink row={row} to="/home/defaultRecord">查看费用明细 →</RelatedLink></p>}
                 {fees.failed && <p>暂时无法核对费用，<button onClick={fees.retry}>重新查询</button></p>}
             </Modal>}
         </>

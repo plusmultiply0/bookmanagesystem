@@ -21,3 +21,5 @@
 .ledger-reset:hover { text-decoration: underline; }
 .ledger-tools .ledger-search select { border: 0; padding: 0 6px 0 0; height: 30px; color: var(--green); }
 .ledger-search select + input { border-left: 1px solid var(--line); border-radius: 0; padding-left: 10px; }
+.ledger-target { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; background: #e9f1e6; border-radius: 8px; margin-bottom: 20px; color: var(--green); font-size: 14px; overflow-wrap: anywhere; }
+.ledger-target button { flex: none; color: inherit; background: transparent; border: 0; font-weight: bold; cursor: pointer; }

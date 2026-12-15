@@ -1,3 +1,4 @@
+import { RelatedLink } from './LedgerTools';
 import { Link } from 'react-router-dom';
 import { day } from './loanDates';
 import { Cover, BookTitle, Details } from './LoanBook';
@@ -33,7 +34,7 @@ function Entry({ row, compact }) {
                 <Details row={row} />
                 {returned && row.name && <Link className="preview-action"
                     to={'/home/bookList?q=' + encodeURIComponent(row.name)}>查看馆藏</Link>}
-                {!returned && <Link className="preview-action" to="/home/borrowList">查看在借</Link>}
+                {!returned && <RelatedLink row={row} className="preview-action" to="/home/borrowList">查看在借</RelatedLink>}
             </div>
         </article>
     );

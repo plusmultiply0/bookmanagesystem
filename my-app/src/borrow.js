@@ -1,7 +1,7 @@
 import BatchReturn from './loans/BatchReturn';
 import DueGuide from './loans/DueGuide';
 import { orderLoans } from './loans/loanOrder';
-import LedgerTools, { useLedger, matches, Choice, Categories, Period } from './loans/LedgerTools';
+import LedgerTools, { useLedger, matches, Choice, Categories, Period, TargetNote } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { CheckCircleOutlined, CalendarOutlined, ReadOutlined, ClockCircleOutlined, AuditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { getLoans, getHistory } from './api/profile';
@@ -41,6 +41,7 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
+            {source.items && <TargetNote ledger={ledger} rows={records} />}
             <DueGuide today={today} records={records} ledger={ledger} />
             {records.length > 0 && <LedgerTools ledger={ledger} fields>
                 <Categories rows={records} ledger={ledger} />
@@ -99,6 +100,7 @@ const BorrowHistory = ({ username }) => {
                 ['year', '本年借阅', CalendarOutlined, source.items && thisYear.length, '次', 'amber'],
                 ['average', '平均借阅时长', ClockCircleOutlined, average, '天', 'gray'],
             ]} />
+            {source.items && <TargetNote ledger={ledger} rows={rows} />}
             {rows.length > 0 && <HistoryCharts rows={rows} ledger={ledger} />}
             {rows.length > 0 && <LedgerTools ledger={ledger}>
                 <Period ledger={ledger} rows={rows} />

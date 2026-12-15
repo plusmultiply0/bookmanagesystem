@@ -1,5 +1,5 @@
 import { orderBills } from './loans/loanOrder';
-import LedgerTools, { useLedger, matches, Period, Choice } from './loans/LedgerTools';
+import LedgerTools, { useLedger, matches, Period, Choice, TargetNote } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { useRef, useState } from 'react';
 import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
@@ -39,6 +39,7 @@ export function DefaultRecord({ username }) {
                 ['paid', '已缴记录', CheckCircleOutlined, source.items && paid.length, '笔', 'green'],
                 ['all', '违约记录', FileTextOutlined, source.items && records.length, '条', 'blue'],
             ]} />
+            {source.items && <TargetNote ledger={ledger} rows={records} />}
             {records.length > 0 && <LedgerTools ledger={ledger}>
                 <Period ledger={ledger} rows={records} />
                 <Choice ledger={ledger} field="status" label="违约状态" options={{

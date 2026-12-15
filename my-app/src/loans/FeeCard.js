@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { RelatedLink } from './LedgerTools';
 import { localDate } from './loanDates';
 import { Cover, BookTitle } from './LoanBook';
 import { Badge } from './Summary';
@@ -33,7 +33,9 @@ export default function FeeCard({ row, children }) {
                 <span>{paid ? '计费参考' : '应缴罚金'}</span>
                 <strong>¥{amount.toFixed(2)}</strong>
                 <div className="ledger-actions">
-                    {!returned && <Link to="/home/borrowList">查看借阅</Link>}
+                    <RelatedLink row={row} to={returned ? '/home/borrowHistory' : '/home/borrowList'}>
+                        {returned ? '查看历史' : '查看借阅'}
+                    </RelatedLink>
                     {children}
                 </div>
             </div>

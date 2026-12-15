@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Link, useLocation } from 'react-router-dom';
 import { day } from './loanDates';
 import { searchShelf } from '../shelf/query';
 import './LedgerTools.css';
@@ -32,10 +33,16 @@ function restore(key, section) {
 
 export function useLedger(username, section) {
     const key = 'loans.v2.' + section + '.' + username;
-    const [q, set] = useState(() => restore(key, section));
+    const { state } = useLocation();
+    const [q, set] = useState(() => {
+        const saved = restore(key, section);
+        const target = state?.loanTarget;
+        return target?.name && target.reader === username
+            ? { status: 'all', page: 1, compact: saved.compact, target } : saved;
+    });
     useEffect(() => {
         try {
-            sessionStorage.setItem(key, JSON.stringify(q));
+            if (!q.target) sessionStorage.setItem(key, JSON.stringify(q));
             if (section === 'history') localStorage.setItem(key + '.compact', q.compact ? 'yes' : 'no');
         } catch {
             // 浏览器可能禁用存储。
@@ -51,6 +58,7 @@ export function useLedger(username, section) {
 }
 
 export function matches(rows, q) {
+    if (q.target) rows = related(rows, q.target);
     if (q.year || q.month) rows = rows.filter(row => {
         if (day(row.borrowdate) == null) return false;
         const [year, month] = row.borrowdate.split('-');
@@ -108,4 +116,31 @@ export function Period({ ledger, rows }) {
             options={new Map([['', '全部年份'], ...[...years].sort().reverse().map(y => [y, y + ' 年'])])} />
         <Choice field="month" label="借出月份" ledger={ledger} options={new Map([['', '全部月份'], ...months])} />
     </>;
+}
+
+function related(rows, target) {
+    const same = rows.filter(row => row.name === target.name);
+    const date = day(target.borrowdate);
+    const exact = date == null ? [] : same.filter(row => day(row.borrowdate) === date);
+    return exact.length ? exact : same;
+}
+
+export function RelatedLink({ to, row, children, className }) {
+    const loanTarget = { reader: localStorage.getItem('loggedUser'), name: row.name, borrowdate: row.borrowdate };
+    return <Link to={to} state={{ loanTarget }} className={className}>{children}</Link>;
+}
+
+export function TargetNote({ ledger, rows }) {
+    const target = ledger.q.target;
+    if (!target) return null;
+    const candidates = related(rows, target);
+    const date = day(target.borrowdate);
+    const sameDate = date != null && candidates.some(row => day(row.borrowdate) === date);
+    const info = candidates.length === 0 ? '暂无关联记录'
+        : !sameDate ? '仅匹配到同名记录，请核对借出日期'
+            : target.borrowdate + ' 借出' + (candidates.length > 1 ? ' · 多条匹配，请核对' : '');
+    return <div className="ledger-target">
+        <span>《{target.name}》 · {info}</span>
+        <button type="button" onClick={ledger.clear}>退出定位</button>
+    </div>;
 }
