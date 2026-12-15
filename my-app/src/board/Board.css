@@ -11,3 +11,27 @@
     mask-image: linear-gradient(to right, transparent, black 39%, black 91%, transparent);
 }
 .board-hero .library-copy > p { max-width: 53%; }
+
+.board-layout {
+    --board-gap: clamp(18px, 2vw, 28px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(265px, 28%);
+    align-items: start;
+    gap: var(--board-gap);
+    padding-block: 28px 56px;
+}
+.board-main, .board-side { display: grid; gap: var(--board-gap); min-width: 0; }
+.board-main > *, .board-side > * { min-width: 0; }
+.board-layout h2 { margin: 0; font: bold 22px/1.45 var(--serif); }
+.board-layout p { margin: 0; }
+.board-panel {
+    padding: 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: #fffefa;
+    box-shadow: 0 3px 10px #17392303;
+}
+.board-side p { margin-top: 12px; color: var(--muted); font-size: 14px; }
+@media (max-width: 900px) {
+    .board-layout { grid-template-columns: minmax(0, 1fr); }
+}

@@ -35,16 +35,6 @@
   margin-left: 20px;
 }
 
-.mbinput{
-  width: 500px;
-}
-
-.mbbutton{
-  margin-left: 450px;
-}
-.mblist{
-  width: 60%;
-}
 
 .header{
   display: flex;
@@ -63,7 +53,6 @@
 }
 .parentcomment{
   margin: 10px;
-  width: 50%;
 }
 
 .parentusr,.childusr{

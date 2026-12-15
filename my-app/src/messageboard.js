@@ -187,18 +187,32 @@ const MessageBoard = ()=>{
                     <p>推荐一本好书，或说说你对图书馆的建议。</p>
                 </div>
             </header>
-            <TextArea showCount maxLength={100} onChange={onChange} autoSize={{
-                minRows: 3,
-                maxRows: 5,
-            }} className="mbinput" value={text} />
-            {/* 表情组件 */}
-            <MyEmoji text={text} setText={setText}/>
-            {/* 结束 */}
-            <PicUpload text={text} setText={setText} fileList={fileList} setFileList={setFileList}/>
-            <br />
-            <Button type='primary' className='mbbutton' htmlType="submit" onClick={handleClick}>提交</Button>
-            <Title>过往留言</Title>
-            <MyComment item={comments} comments={comments} setComments={setComments}/>
+            <div className="library-width board-layout">
+                <div className="board-main">
+                    <section className="board-panel" aria-label="写留言">
+                        <TextArea showCount maxLength={100} onChange={onChange} autoSize={{
+                            minRows: 3,
+                            maxRows: 5,
+                        }} className="mbinput" value={text} />
+                        {/* 表情组件 */}
+                        <MyEmoji text={text} setText={setText}/>
+                        {/* 结束 */}
+                        <PicUpload text={text} setText={setText} fileList={fileList} setFileList={setFileList}/>
+                        <br />
+                        <Button type='primary' className='mbbutton' htmlType="submit" onClick={handleClick}>提交</Button>
+                    </section>
+                    <section aria-labelledby="board-title">
+                        <h2 id="board-title">全部留言</h2>
+                        <MyComment item={comments} comments={comments} setComments={setComments}/>
+                    </section>
+                </div>
+                <aside className="board-side" aria-label="留言板信息">
+                    <section className="board-panel">
+                        <h2>留言须知</h2>
+                        <p>欢迎分享阅读感受。推荐新书时，请写明书名和作者。</p>
+                    </section>
+                </aside>
+            </div>
         </>
     )
 }
