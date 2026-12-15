@@ -67,6 +67,15 @@ class EventTests(unittest.TestCase):
         self.assertEqual([e.action for e in self.events.query.order_by(self.events.id)],
                          ["collect", "uncollect", "collect"])
 
+    def test_reader_history_is_separate(self):
+        from recommendation.events import reader_history
+        self.assertEqual(self.post().status_code, 204)
+        self.assertEqual(self.flow.borrow().status_code, 200)
+        history, stats = reader_history(self.flow.user.nid)
+        self.assertEqual([e.action for e in history], ["search_click", "borrow"])
+        self.assertEqual(stats["output"], 2)
+        self.assertFalse(reader_history(self.flow.user.nid + 1)[0])
+
     def test_migration_and_opt_out(self):
         from libraryms.recommendation_events import init_recommendations
         self.events.__table__.drop(self.flow.db.engine)

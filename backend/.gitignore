@@ -9,4 +9,5 @@ __pycache__/
 /data/book_import/*
 !/data/book_import/books.json
 /data/reader_simulation/
+/data/recommendations/
 
