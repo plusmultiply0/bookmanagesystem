@@ -1,0 +1,58 @@
+.loan-center .green { --tone: #206551; --tint: #e6f1e7; }
+.loan-center .amber { --tone: #89540e; --tint: #fbefd5; }
+.loan-center .blue { --tone: #356480; --tint: #e7eff4; }
+.loan-center .red { --tone: #a63927; --tint: #fbe9e2; }
+.loan-center .gray { --tone: #556760; --tint: #edf0eb; }
+.loan-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--paper);
+    padding: 8px;
+    margin-bottom: 26px;
+}
+.loan-metric {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px auto;
+    justify-content: center;
+    text-align: left;
+    align-items: center;
+    gap: 3px 15px;
+    padding: 12px 0;
+    color: var(--muted);
+    border-radius: 9px;
+    font-size: 14px;
+}
+.loan-metric + .loan-metric::before {
+    content: "";
+    position: absolute;
+    inset: 18% auto 18% 0;
+    border-left: 1px solid var(--line);
+}
+.loan-metric .anticon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--tone);
+}
+.loan-metric strong { color: var(--ink); font: bold 27px/1.15 Georgia, serif; font-variant-numeric: tabular-nums; }
+.loan-metric small { margin-left: 6px; color: var(--muted); font: normal 13px/1.5 sans-serif; }
+button.loan-metric:hover, button.loan-metric[aria-pressed=true] { background: var(--tint); color: var(--tone); }
+button.loan-metric[aria-pressed=true] { box-shadow: inset 0 -2px var(--tone); }
+.loan-badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    color: var(--tone);
+    background: var(--tint);
+}
