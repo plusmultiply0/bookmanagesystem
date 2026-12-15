@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HeartFilled, HeartOutlined, LoadingOutlined } from '@ant-design/icons';
-import { getReaderCollections, setCollection } from '../api/books';
+import { getReaderCollections, removeCollections, setCollection } from '../api/books';
 import useReaderList from './useReaderList';
 import './Collections.css';
 
@@ -17,25 +17,40 @@ export function useCollections(username, message, onShelf) {
         if (onShelf && partial && !busy.size) retry();
     }, [onShelf, partial, busy, retry]);
 
-    async function toggle(isbn) {
-        if (!items || !isbn || pending.current.has(isbn)) return;
-        const collected = saved.has(isbn);
-        pending.current.add(isbn);
+    async function update(isbns, request, apply, success) {
+        if (!items || !isbns.length || isbns.some(id => !id || pending.current.has(id))) return false;
+        isbns.forEach(id => pending.current.add(id));
         setBusy(new Set(pending.current));
         try {
-            await setCollection(username, isbn, collected);
-            setItems(list => collected ? list.filter(item => item.isbn !== isbn) : [...list, { isbn, partial: true }]);
+            const { data } = await request();
+            setItems(apply);
             setRevision(value => value + 1);
-            message.success(collected ? '已取消收藏' : '已加入我的收藏');
-        } catch {
-            message.error('收藏状态更新失败，请重试');
+            success(data);
+            return true;
+        } catch (error) {
+            message.error(error.response?.data?.msg || '收藏状态更新失败，请重试');
+            return false;
         } finally {
-            pending.current.delete(isbn);
+            isbns.forEach(id => pending.current.delete(id));
             setBusy(new Set(pending.current));
         }
     }
 
-    return { items: partial ? null : items, saved, busy, toggle, failed, retry, ready: items !== null, revision };
+    function remove(isbns, batch = true) {
+        const ids = new Set(isbns);
+        return update(isbns,
+            () => batch ? removeCollections(username, isbns) : setCollection(username, isbns[0], true),
+            list => list.filter(book => !ids.has(book.isbn)),
+            () => message.success(batch ? '已取消 ' + ids.size + ' 本收藏' : '已取消收藏'));
+    }
+
+    function toggle(isbn) {
+        if (saved.has(isbn)) return remove([isbn], false);
+        return update([isbn], () => setCollection(username, isbn, false),
+            list => [...list, { isbn, partial: true }], () => message.success('已加入我的收藏'));
+    }
+
+    return { items: partial ? null : items, saved, busy, toggle, remove, failed, retry, ready: items !== null, revision };
 }
 
 export function SaveButton({ book, collections }) {

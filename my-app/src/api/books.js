@@ -60,6 +60,10 @@ export function setCollection(username, isbn, isCollect) {
     return memberApi.post('/tocollect', { username, isbn, isCollect });
 }
 
+export function removeCollections(username, isbns) {
+    return memberApi.post('/tocollect', { username, isbns, isCollect: true });
+}
+
 export function borrowBook(loan) {
     return memberApi.post('/toborrow', loan);
 }

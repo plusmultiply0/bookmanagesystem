@@ -16,7 +16,7 @@ function SavedOn({ date }) {
     );
 }
 
-export default function ShelfResults({ books, actions, grid, borrowed, term, managing }) {
+export default function ShelfResults({ books, actions, grid, borrowed, term, managing, onRemove }) {
     const [page, setPage] = useState(1);
     const results = useRef(null);
     const current = Math.min(page, Math.max(1, Math.ceil(books.length / pageSize)));
@@ -25,7 +25,7 @@ export default function ShelfResults({ books, actions, grid, borrowed, term, man
     const selection = useSelection(books, pageBooks, managing);
     return (
         <section className="shelf-results" ref={results} aria-label="收藏书目">
-            {managing && <SelectionBar selection={selection} total={books.length} multiple={books.length > pageSize} />}
+            {managing && <SelectionBar onRemove={onRemove} selection={selection} total={books.length} multiple={books.length > pageSize} />}
             <div className={grid ? 'catalog-grid' : 'catalog-rows'}>
                 {pageBooks.map(book => (
                     <BookItem key={book.isbn || book.key} book={book} compact={!grid} term={term}

@@ -49,7 +49,9 @@ export default function CollectList() {
                     </>
                 )}
                 {matches.length ? (
-                    <ShelfResults managing={managing} key={JSON.stringify([field, keyword, category, status, order])} grid={grid} books={matches} term={query.trim()}
+                    <ShelfResults managing={managing} onRemove={async ids => {
+                        if (await collections.remove(ids)) setManaging(false);
+                    }} key={JSON.stringify([field, keyword, category, status, order])} grid={grid} books={matches} term={query.trim()}
                         borrowed={personal.borrowed} actions={renderActions} />
                 ) : (
                     <ShelfState books={books} failed={collections.failed} retry={collections.retry}

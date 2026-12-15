@@ -61,3 +61,15 @@
     .shelf-selection { gap: 2px 11px; }
     .shelf-selection, .shelf-selection label { font-size: 13px; }
 }
+.shelf-selection .shelf-remove:enabled { color: #a13626; font-weight: 600; }
+.shelf-review {
+    list-style: none;
+    padding: 10px;
+    border-radius: 8px;
+    background: #f6f6ef;
+    color: #274e41;
+    max-height: min(290px, 42vh);
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+.shelf-review li + li { padding-top: 6px; }
