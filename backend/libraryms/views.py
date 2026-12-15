@@ -9,6 +9,7 @@ from libraryms import db
 from libraryms.account_security import authenticate, hash_password
 from libraryms import account_access
 from libraryms.avatar import avatar_url
+from libraryms import loan_service
 from libraryms.collection_actions import change_collections
 from libraryms.collection_date import CollectionDate
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
@@ -391,172 +392,33 @@ def collectdata():
 @app.route('/toborrow', methods=["POST"])
 @cross_origin()
 def toborrow():
-    sth = request.json
-    # print('json msg:', sth)
-    borrowusr = sth['borrowusr']
-    name = sth['name']
-    borrownum = sth['borrownum']
-    borrowdate = sth['borrowdate']
-    shouldreturndate = sth['shouldreturndate']
-    timestamp = sth['timestamp']
-
-    # 余量检查和扣减在同一条语句内完成，与借阅记录一起提交。
-    book = bookitem.query.filter_by(name=name).first()
-    if book is None:
-        return jsonify({"msg": "book not found"}), 404
-    changed = bookitem.query.filter(bookitem.bid == book.bid, bookitem.number > 0).update(
-        {bookitem.number: bookitem.number - 1}, synchronize_session=False)
-    if not changed:
-        db.session.rollback()
-        return jsonify({"msg": "out of stock", "number": 0}), 409
-    db.session.refresh(book)
-    remaining = book.number
-
-    hasborrow = False
-    borrowitem = ''
-    res1 = bookBorrow.query.filter(bookBorrow.borrowusr == borrowusr).all()
-    for x in res1:
-        if x.name == name:
-            hasborrow = True
-            borrowitem = x
-
-    # db里查询到借阅过相关书
-    if hasborrow:
-        # print(borrowitem.name)
-        borrowitem.borrownum = borrowitem.borrownum+1
-        # 违约记录中数量+1
-        res3 = bookDefaultRecord.query.filter(bookDefaultRecord.name == name).all()
-        for x in res3:
-            if x.borrowusr == borrowusr:
-                item = x
-        item.number = item.number+1
-        db.session.commit()
-        return jsonify({"msg": "add book num ok！", "number": remaining})
-    # 第一次借书
-    else:
-        newborrow = bookBorrow(borrowusr=borrowusr,name=name,borrownum=borrownum,borrowdate=borrowdate,shouldreturndate=shouldreturndate,ischecking=0,returnnum=0)
-        newhistory = bookBorrowHistory(name=name,borrowusr=borrowusr,borrowdate=borrowdate,returndate='')
-        db.session.add(newborrow)
-        db.session.add(newhistory)
-        newdefault = bookDefaultRecord(name=name,borrowusr=borrowusr,borrowdate=borrowdate,shouldreturndate=shouldreturndate,number=borrownum,borrowtimestamp=timestamp,ispayfine=0,isreturnbook=0)
-        db.session.add(newdefault)
-        db.session.commit()
-        return jsonify({"msg": "borrow book ok！", "number": remaining})
-
-def _with_book_details(records):
-    # 旧借阅只记录书名。同名多书或书目已删除时保留原借阅，不猜测 ISBN。
-    names = {row["name"] for row in records if row["name"]}
-    if not names:
-        return records
-    books = {}
-    for book in bookitem.query.filter(bookitem.name.in_(names)).all():
-        books[book.name] = None if book.name in books else {
-            "key": book.bid, "name": book.name, "isbn": book.isbn, "author": book.author,
-            "type": book.type, "publish": book.publish, "pubdate": book.pubdate,
-            "intro": book.intro, "price": book.price, "number": book.number,
-        }
-    for row in records:
-        row["book"] = books.get(row["name"])
-    return records
+    return loan_service.transact(loan_service.checkout)
 
 
 @app.route('/borrowdata', methods=["GET"])
 @cross_origin()
 def borrowdata():
     history = request.args.get("history") == "true"
-    model = bookBorrowHistory if history else bookBorrow
-    records = []
-    for row in model.query.filter_by(borrowusr=g.account.username).order_by(model.id.desc()).all():
-        item = dict(id=row.id, key=row.id, name=row.name, borrowusr=row.borrowusr, borrowdate=row.borrowdate)
-        if history:
-            item.update(returndate=row.returndate)
-        else:
-            item.update(borrownum=row.borrownum, shouldreturndate=row.shouldreturndate,
-                        ischecking=row.ischecking, returnnum=row.returnnum)
-        records.append(item)
-    return _with_book_details(records)
+    return loan_service.listings(bookBorrowHistory if history else bookBorrow)
+
 
 @app.route('/toreturn', methods=["POST"])
 @cross_origin()
 def toreturn():
-    sth = request.json
-    # print('json msg:', sth)
-    borrowusr = sth['borrowusr']
-    name = sth['name']
-    returndate = sth['returndate']
-    timestamp = sth['timestamp']
-    returnnum = sth['returnnum']
-    res1 = bookBorrow.query.filter(bookBorrow.borrowusr == borrowusr).all()
-    for x in res1:
-        if x.name == name:
-            if x.borrownum >= 1:
-                x.returnnum = 0
-                x.ischecking = 0
-                # x.borrownum = x.borrownum-1
-            else:
-                db.session.delete(x)
-                # 当书尽数归还，记录已还书和最后的时间戳
-                res3 = bookDefaultRecord.query.filter(bookDefaultRecord.name == name).all()
-                for x in res3:
-                    if x.borrowusr == borrowusr:
-                        item = x
-                item.isreturnbook = 1
-                item.returntimestamp = timestamp
+    return loan_service.transact(lambda data, now: loan_service.review(data, now, True))
 
-    db.session.commit()
-    res2 = bookBorrowHistory.query.filter(bookBorrowHistory.borrowusr == borrowusr).all()
-    for x in res2:
-        if x.name == name:
-            x.returndate = returndate
-    db.session.commit()
-    # 库存图书数量+returnnum
-    res3 = bookitem.query.filter(bookitem.name == name).first()
-    res3.number = res3.number+returnnum
-    db.session.commit()
-    return jsonify({"msg": "return ok！"})
 
-# 归还前需要先审批
 @app.route('/beforetoreturn', methods=["POST"])
 @cross_origin()
 def beforetoreturn():
-    data = request.get_json()
-    query = bookBorrow.query.filter_by(borrowusr=g.account.username, name=data.get("name"))
-    if "id" in data:
-        query = query.filter_by(id=data["id"])
-    row = query.with_for_update().first()
-    if (not row or not row.borrownum or row.borrownum < 1
-            or data.get("expectedCount", row.borrownum) != row.borrownum
-            or data.get("expectedPending", row.returnnum or 0) != (row.returnnum or 0)):
-        db.session.rollback()
-        return jsonify(msg="借阅状态已变化，请核对后再操作"), 409
+    return loan_service.transact(loan_service.apply_return)
 
-    # 使用读者确认时的册数作为更新条件，重复提交不会扣减下一册。
-    remaining, pending = row.borrownum - 1, (row.returnnum or 0) + 1
-    changed = query.filter_by(id=row.id, borrownum=row.borrownum, returnnum=row.returnnum).update(
-        {bookBorrow.borrownum: remaining, bookBorrow.returnnum: pending,
-         bookBorrow.ischecking: 1}, synchronize_session=False)
-    if not changed:
-        db.session.rollback()
-        return jsonify(msg="申请已处理，请核对最新状态"), 409
-    db.session.commit()
-    return jsonify(msg="apply return ok！", borrownum=remaining, returnnum=pending, ischecking=1)
 
 @app.route('/denyreturn', methods=["POST"])
 @cross_origin()
 def denyreturn():
-    sth = request.json
-    borrowusr = sth['borrowusr']
-    name = sth['name']
-    res1 = bookBorrow.query.filter(bookBorrow.borrowusr == borrowusr).all()
-    for x in res1:
-        if x.name == name:
-            x.borrownum = x.borrownum + x.returnnum
-            x.ischecking = -1
-            x.returnnum = 0
+    return loan_service.transact(lambda data, now: loan_service.review(data, now, False))
 
-    db.session.commit()
-
-    return jsonify({"msg": "apply return ok！"})
 
 @app.route('/toaddnewbook', methods=["POST"])
 @cross_origin()
@@ -581,34 +443,14 @@ def toaddnewbook():
 @app.route('/defaultdata', methods=["GET"])
 @cross_origin()
 def defaultdata():
-    records = bookDefaultRecord.query.filter_by(borrowusr=g.account.username).order_by(bookDefaultRecord.id.desc())
-    return _with_book_details([
-        dict(id=row.id, key=row.id, name=row.name, borrowusr=row.borrowusr,
-             borrowdate=row.borrowdate, shouldreturndate=row.shouldreturndate, number=row.number,
-             borrowtimestamp=row.borrowtimestamp, returntimestamp=row.returntimestamp,
-             ispayfine=row.ispayfine, isreturnbook=row.isreturnbook)
-        for row in records.all()
-    ])
+    return loan_service.listings(bookDefaultRecord)
+
 
 @app.route('/defaultpay', methods=["POST"])
 @cross_origin()
 def defaultpay():
-    data = request.get_json()
-    query = bookDefaultRecord.query.filter_by(borrowusr=g.account.username, name=data.get("name"))
-    if "id" in data:
-        query = query.filter_by(id=data["id"])
-    rows = query.limit(2).all()
-    if len(rows) != 1:
-        return jsonify(msg="记录已变化，请刷新后核对"), 409
+    return loan_service.transact(loan_service.pay)
 
-    # 模拟缴费只修改这一笔的状态，不能把同名图书的其他借阅一起标为已缴。
-    changed = query.filter_by(id=rows[0].id, ispayfine=0).update(
-        {bookDefaultRecord.ispayfine: 1}, synchronize_session=False)
-    if not changed:
-        db.session.rollback()
-        return jsonify(msg="记录已处理，请核对最新状态"), 409
-    db.session.commit()
-    return jsonify(msg="pay default ok！", ispayfine=1)
 
 # 留言板评论功能
 @app.route('/mbcommentdata', methods=["GET"])
@@ -950,29 +792,14 @@ def getnum(e):
 @app.route('/usrborrowlistdata', methods=["GET"])
 @cross_origin()
 def usrborrowlistdata():
-    res1 = bookBorrow.query.all()
-    response = []
-    for x in res1:
-        res2 = bookDefaultRecord.query.filter(bookDefaultRecord.borrowusr == x.borrowusr).all()
-        for y in res2:
-            if y.name == x.name:
-                item = {"id":x.id,"key":x.id,"name":x.name,"borrowusr":x.borrowusr,"borrowdate":x.borrowdate,"borrownum":x.borrownum,
-                        "shouldreturndate":x.shouldreturndate,"ischecking":x.ischecking,"returnnum":x.returnnum,
-                        "ispayfine":y.ispayfine,"borrowtimestamp":y.borrowtimestamp}
-                response.append(item)
-    # print(response)
-    return response
+    return loan_service.listings(bookBorrow, admin=True)
+
 
 @app.route('/usrborrowdata', methods=["GET"])
 @cross_origin()
 def usrborrowdata():
-    res1 = bookBorrowHistory.query.all()
-    response = []
-    for x in res1:
-        item = {"key":x.id,"borrowusr":x.borrowusr,"name":x.name,"borrowdate":x.borrowdate,"returndate":x.returndate}
-        response.append(item)
-    # print(response)
-    return response
+    return loan_service.listings(bookBorrowHistory, admin=True)
+
 
 @app.route('/usrborrowanalysisdata', methods=["GET"])
 @cross_origin()

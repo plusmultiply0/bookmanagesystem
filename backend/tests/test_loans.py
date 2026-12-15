@@ -151,3 +151,76 @@ class LoanTests(unittest.TestCase):
             self.issue(book=book)
         with self.assertRaisesRegex(self.ledger.LoanError, "5 册"):
             check_eligibility(self.user, other, self.now)
+
+    def headers(self, account):
+        from libraryms.account_security import AccountSecurity, account_key
+        from libraryms.views import issue_token
+        role, uid = account_key(account)
+        state = AccountSecurity(role=role, account_id=uid, password_hash="test", version="v1")
+        self.db.session.add(state)
+        self.db.session.commit()
+        return {"Authorization": "Bearer " + issue_token(account, state)}
+
+    def clients(self):
+        self.admin = self.m.adminusr(username="馆员")
+        self.db.session.add(self.admin)
+        self.db.session.commit()
+        self.staff = self.headers(self.admin)
+        self.reader = self.headers(self.user)
+
+    def post(self, path, admin=False, **data):
+        return self.client.post(path, json=data, headers=self.staff if admin else self.reader)
+
+    def borrow(self, key="first", **overrides):
+        data = dict(borrowusr=self.user.username, name=self.book.name, book_id=self.book.bid,
+                    request_id=key, borrownum=1, timestamp=-50, shouldreturndate="2099-01-01")
+        return self.post("/toborrow", **{**data, **overrides})
+
+    def pending(self, loan):
+        params = dict(id=loan.active_id, loan_id=loan.loan_id, name=loan.title, borrowusr=loan.reader_name,
+                      expectedCount=1, expectedPending=0, version=loan.version)
+        self.assertEqual(self.post("/beforetoreturn", **params).status_code, 200)
+        return dict(params, version=loan.version, returnnum=1)
+
+    def test_checkout_rollback_on_failure_after_writing_history(self):
+        from libraryms import loan_service
+        from sqlalchemy.exc import SQLAlchemyError
+        self.clients()
+        def broken(*args):
+            self.ledger.issue_one(*args)
+            raise SQLAlchemyError("模拟故障")
+        with patch.object(loan_service, "issue_one", broken):
+            self.assertEqual(self.borrow().status_code, 503)
+        self.assertEqual(self.book.number, 3)
+        for model in (*self.ledger.LINKS, self.ledger.LoanRecord):
+            self.assertEqual(model.query.count(), 0)
+
+    def test_admin_review_is_atomic_and_only_closes_one_copy(self):
+        self.clients()
+        with patch("libraryms.loan_policy.clock", return_value=self.now):
+            first = self.borrow()
+            self.assertEqual(first.status_code, 200)
+            self.assertEqual(first.json["loan"]["shouldreturndate"], "2026-03-02")
+            self.assertEqual(self.borrow("second").status_code, 200)
+            loan = self.db.session.get(self.ledger.LoanRecord, first.json["loan_id"])
+            args = self.pending(loan)
+        self.assertEqual(self.book.number, 1)
+        self.assertEqual(self.post("/toreturn", **args).status_code, 403)
+        self.assertEqual(self.post("/toreturn", True, **dict(args, returnnum=5)).status_code, 409)
+        # 让最后一步更新库存失败，之前已刷新的历史、在借和账单也必须回滚。
+        self.book.number = None
+        self.db.session.commit()
+        self.assertEqual(self.post("/toreturn", True, **args).status_code, 409)
+        self.assertEqual(self.m.bookBorrow.query.count(), 2)
+        self.assertTrue(all(not r.returndate for r in self.m.bookBorrowHistory.query.all()))
+        self.assertEqual(self.m.bookDefaultRecord.query.filter_by(isreturnbook=1).count(), 0)
+        self.book.number = 1
+        self.db.session.commit()
+        with patch("libraryms.loan_policy.clock", return_value=self.now + timedelta(days=34)):
+            self.assertEqual(self.post("/toreturn", True, **args).status_code, 200)
+        self.assertEqual(self.book.number, 2)
+        self.assertEqual(self.m.bookBorrow.query.count(), 1)
+        self.assertEqual(self.m.bookBorrowHistory.query.filter_by(returndate="").count(), 1)
+        self.assertEqual(self.m.bookDefaultRecord.query.filter_by(isreturnbook=1).one().id, loan.bill_id)
+        self.assertEqual(self.post("/toreturn", True, **args).status_code, 409)
+        self.assertEqual(self.book.number, 2)

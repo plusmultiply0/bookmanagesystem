@@ -26,6 +26,7 @@ class LoanRecord(db.Model):
     pending_on = db.Column(db.Date)
     legacy_batch = db.Column(db.String(32), index=True)
     issue = db.Column(db.String(100))
+    request_key = db.Column(db.String(64), unique=True)
     version = db.Column(db.Integer, nullable=False, default=0)
     copies = db.Column(db.Integer, nullable=False, default=1)
     # 只有全部审核通过才解除当前借阅关联，旧库多册合并记录不能虚构出借时间。

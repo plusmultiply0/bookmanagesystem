@@ -91,7 +91,9 @@ function PayFine({ row, username, source, onPaid }) {
         lock.current = true;
         setBusy(true);
         try {
-            await memberApi.post('/defaultpay', { username, id: row.id, name: row.name });
+            await memberApi.post('/defaultpay', {
+                username, id: row.id, name: row.name, ...(row.loan_id && { loan_id: row.loan_id }),
+            });
             source.setItems(items => items.map(item => item.id === row.id ? { ...item, ispayfine: 1 } : item));
             onPaid({ name: row.name, amount: row.bill.amount });
         } catch (error) {

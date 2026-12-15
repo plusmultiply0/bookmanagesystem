@@ -98,6 +98,7 @@ const newbookcolumns = [
     },
 ]
 const applyBorrowColumns = [
+    { title: '借阅流水', dataIndex: 'loan_id', key: 'loan_id', width: 155, ellipsis: true },
     {
         title: '序号',
         dataIndex: 'id',
@@ -146,42 +147,11 @@ const applyBorrowColumns = [
         key: 'action',
         render: (_, record) => (
             <Space size="middle">
-                <OkReturn data={record} />
-                <DenyReturn data={record} />
+                <ReturnReview data={record} />
             </Space>
         )
     },
 ]
-
-// 获取设置时间的函数
-function zeroFill(i) {
-    if (i >= 0 && i <= 9) {
-        return "0" + i;
-    } else {
-        return i;
-    }
-}
-function getCurrentTime(more) {
-
-    if (!more) {
-        var date = new Date();//当前时间
-        var month = zeroFill(date.getMonth() + 1);//月
-        var day = zeroFill(date.getDate());//日
-        //当前时间
-        var curTime = date.getFullYear() + "-" + month + "-" + day
-    } else {
-        var date = new Date();//当前时间
-        var month = zeroFill(date.getMonth() + 2);//月
-        let year = date.getFullYear()
-        let day = zeroFill(date.getDate());//日
-        if (month > 12) {
-            year = date.getFullYear() + 1
-            month = zeroFill(1)
-        }
-        var curTime = year + "-" + month + "-" + day
-    }
-    return curTime;
-}
 
 // 信息审核组件
 const InfoCheck = () => {
@@ -214,22 +184,6 @@ const InfoCheck = () => {
             const data = response.data
             let filterdata = data.filter((item) => item.ischecking == 1)
             // console.log('new book data:', data)
-
-            // 计算是否超期
-            const nowtime = new Date().getTime()
-
-            filterdata = filterdata.map(item => {
-                // 判断是否还书
-                let diff;
-
-                diff = nowtime - item.borrowtimestamp
-
-                const diffdays = Math.round(diff / 3600 / 1000 / 24) - 31
-
-                const isoverdue = diffdays > 0 ? true : false 
-                
-                return { isoverdue, overduedays: diffdays, ...item }
-            })
 
             setApplyBorrowData(filterdata)
             // console.log(filterdata);
@@ -338,86 +292,30 @@ const InfoCheck = () => {
     );
 }
 
-const OkReturn = (props) => {
-    const data = props.data
+function ReturnReview({ data }) {
+    const [busy, setBusy] = useState(false);
+    const lock = React.useRef(false);
+    if (data.issue || !data.loan_id) return <span>待核对 · {data.issue || '未关联流水'}</span>;
 
-    const [api, contextHolder] = notification.useNotification();
-
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '审核成功！已通过该申请！',
-        });
-    };
-
-    const handleCilck = async () => {
-        // const self = window.localStorage.getItem('loggedUser')
-        const newValue = {
-            borrowusr: data.borrowusr,
-            name: data.name,
-            returnnum: data.returnnum,
-            borrownum: 1,
-            returndate: getCurrentTime(false),
-            timestamp: new Date().getTime()
+    async function review(approve) {
+        if (lock.current) return;
+        lock.current = true;
+        setBusy(true);
+        const { id, loan_id, version, borrowusr, name, returnnum } = data;
+        try {
+            await axios.post(approve ? '/toreturn' : '/denyreturn', { id, loan_id, version, borrowusr, name, returnnum });
+            message.success(approve ? '已确认归还，库存已更新' : '申请已驳回，待审册数已恢复');
+            setTimeout(() => window.location.reload(), 800);
+        } catch (error) {
+            message.error(error.response?.data?.msg || '结果未确认，请刷新后核对');
+            setBusy(false);
+            lock.current = false;
         }
-        // console.log('new value', values)
-
-        const res1 = await uniPost('http://127.0.0.1:5000/toreturn', newValue)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon('success')
-
-        setTimeout(() => { window.location.reload() }, 2000)
     }
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={handleCilck} type="primary" ghost>通过</Button>
-            </Space>
-        </>
-    )
-}
-
-const DenyReturn = (props) => {
-    const data = props.data
-
-    const [api, contextHolder] = notification.useNotification();
-
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '审核成功！已拒绝该申请！',
-        });
-    };
-
-    const handleCilck = async () => {
-
-        // const self = window.localStorage.getItem('loggedUser')
-        const newValue = {
-            borrowusr: data.borrowusr,
-            name: data.name,
-            returnnum: data.returnnum,
-        }
-        // console.log('new value', values)
-
-        const res1 = await uniPost('http://127.0.0.1:5000/denyreturn', newValue)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon('error')
-
-        setTimeout(() => { window.location.reload() }, 2000)
-    }
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={handleCilck}>拒绝</Button>
-            </Space>
-        </>
-    )
+    return <>
+        <Button disabled={busy} onClick={() => review(true)} type="primary" ghost>通过</Button>
+        <Button disabled={busy} onClick={() => review(false)}>拒绝</Button>
+    </>;
 }
 
 

@@ -10,8 +10,9 @@ export async function requestReturn(row, username) {
     const { count, pending } = row.state;
     const { data } = await memberApi.post('/beforetoreturn', {
         id: row.id, name: row.name, borrowusr: username, expectedCount: count, expectedPending: pending,
+        ...(row.loan_id && { loan_id: row.loan_id, version: row.version }),
     });
-    return { ischecking: 1, borrownum: data.borrownum ?? count - 1, returnnum: data.returnnum ?? pending + 1 };
+    return { version: data.version, ischecking: 1, borrownum: data.borrownum ?? count - 1, returnnum: data.returnnum ?? pending + 1 };
 }
 
 export default function ReturnAction({ row, username, fees, source, now }) {
