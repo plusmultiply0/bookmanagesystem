@@ -1,0 +1,11 @@
+.history-charts { display: grid; gap: 16px; margin: -6px 0 22px; }
+.history-plot { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 17px 22px; min-width: 0; }
+.history-plot header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; color: var(--muted); font-size: 13px; gap: 6px; }
+.loan-center .history-plot h2 { font-size: 18px; }
+.month-bars { display: flex; height: 129px; margin-top: 8px; background: repeating-linear-gradient(transparent 0 25px,#edefe8 25px 26px) left bottom 22px / 100% 104px no-repeat; }
+.month-bars button { flex: 1 1 0; padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; min-width: 0; color: var(--green); font: bold 14px/1.4 Georgia,serif; }
+.month-bars i { background: linear-gradient(#43876f,#9dbca2); width: 48%; max-width: 30px; border-radius: 5px 5px 0 0; }
+.month-bars button:disabled { cursor: default; }
+.month-bars button:disabled i { background: #dfe7db; }
+.month-bars button:is(:hover:enabled,[aria-pressed=true]) i { background: #b68240; }
+.month-bars small { color: var(--muted); font: 12px/22px sans-serif; white-space: nowrap; }

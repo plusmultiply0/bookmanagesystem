@@ -10,6 +10,7 @@ import { Summary, useClock } from './loans/Summary';
 import { elapsed, day, localDate, loanStatus } from './loans/loanDates';
 import Pages from './loans/Pages';
 import { LoanBook } from './loans/LoanBook';
+import HistoryCharts from './loans/HistoryCharts';
 import Timeline from './loans/Timeline';
 import { Link } from 'react-router-dom';
 import ReturnAction from './loans/ReturnAction';
@@ -96,6 +97,7 @@ const BorrowHistory = ({ username }) => {
                 ['year', '本年借阅', CalendarOutlined, source.items && thisYear.length, '次', 'amber'],
                 ['average', '平均借阅时长', ClockCircleOutlined, average, '天', 'gray'],
             ]} />
+            {rows.length > 0 && <HistoryCharts rows={rows} ledger={ledger} />}
             {rows.length > 0 && <LedgerTools ledger={ledger}>
                 <Period ledger={ledger} rows={rows} />
                 <Categories ledger={ledger} rows={rows} />
