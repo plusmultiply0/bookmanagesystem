@@ -12,24 +12,30 @@ from recommendation.evaluation import snapshot
 from recommendation.events import ZONE
 from recommendation.signals import ProfileConfig
 from recommendation.recall_evaluation import evaluate_recall
+from recommendation.rerank import personalized_list
 from recommendation.vectors import snapshot_vectors
 from scripts.reader_simulation.inputs import seed_catalog
 
 
-def preview(data, vectors, uid):
+def preview(data, vectors, uid, *, use_llm=False):
     history = snapshot(data, VALIDATION)
     if uid not in history.borrowed:
         raise ValueError("请选择验证切点时已注册的模拟读者")
     cutoff = datetime.combine(VALIDATION, datetime.min.time(), tzinfo=ZONE)
     model = Recommender.fit(data.books, history.borrowed, data.events, cutoff, vectors, ProfileConfig())
+    result = personalized_list(model, uid, history.available, data.books, use_llm=use_llm)
     items = []
-    for hit in model.recommend(uid, history.available):
+    for pick in result.items:
+        hit = pick.hit
         book = data.books[hit.isbn]
         items.append({"isbn": hit.isbn, "name": book.name, "author": book.author,
-                      "score": round(hit.score, 6), "reason": hit.reason,
+                      "score": round(hit.score, 6), "original_rank": pick.original_rank,
+                      "reason": pick.reason, "reason_source": "llm" if pick.basis else "local",
+                      "basis": pick.basis,
                       "ranks": {match.channel: match.rank for match in hit.matches}})
     return {"batch": data.batch_id, "cutoff": cutoff.isoformat(), "reader": uid,
-            "cold_start": model.profiles[uid].cold_start, "matched_vectors": len(vectors), "items": items}
+            "cold_start": model.profiles[uid].cold_start, "matched_vectors": len(vectors),
+            "rerank_status": result.status, "items": items}
 
 
 def main():
@@ -37,7 +43,11 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--output", type=Path, help="写入新的汇总 JSON，已有文件不会覆盖")
     mode.add_argument("--preview", metavar="模拟读者编号", help="在验证切点预览单个模拟读者的前十本书")
+    parser.add_argument("--llm", action="store_true",
+                        help="仅在单人预览时请求模型重排，可能产生模型调用费用")
     args = parser.parse_args()
+    if args.llm and args.preview is None:
+        parser.error("--llm 仅可与 --preview 一起使用")
     try:
         data = load_stage2()
         cfg = EmbeddingConfig.from_env()
@@ -46,7 +56,7 @@ def main():
             index = BookIndex.load(cfg.index_path, cfg.model_key)
             vectors = snapshot_vectors(data.books, seed_catalog(include_details=True), index)
         if args.preview is not None:
-            print(json.dumps(preview(data, vectors, args.preview), ensure_ascii=False, indent=2))
+            print(json.dumps(preview(data, vectors, args.preview, use_llm=args.llm), ensure_ascii=False, indent=2))
             return
         if not vectors:
             raise ValueError("模拟馆藏未匹配任何图书向量，请核对初始化文件与索引")
