@@ -73,3 +73,46 @@ class LoanTests(unittest.TestCase):
             self.assertEqual(self.ledger.owned(model, self.user).count(), 1)
             self.assertEqual(self.ledger.owned(model, replacement).count(), 0)
             self.assertEqual(self.ledger.owned(model, admin).count(), 0)
+
+    def test_migration_dry_run_repeat_and_undo(self):
+        from libraryms.loan_migration import migrate
+        record = self.ledger.LoanRecord
+        record.__table__.drop(self.db.engine)
+        old = dict(name=self.book.name, borrowusr=self.user.username, borrowdate="2024-01-01")
+        due = "2024-02-01"
+        self.db.session.add_all([
+            self.m.bookBorrowHistory(**old, returndate=""),
+            self.m.bookBorrow(**old, shouldreturndate=due, borrownum=2, returnnum=0, ischecking=0),
+            self.m.bookDefaultRecord(**old, shouldreturndate=due, number=2, isreturnbook=0),
+            self.m.bookBorrowHistory(name="未知", borrowusr="已注销"),
+            self.m.bookBorrowHistory(name="未知", borrowusr="已注销"),
+        ])
+        self.db.session.commit()
+        self.assertIn("仅预演", migrate())
+        from sqlalchemy import inspect
+        self.assertFalse(inspect(self.db.engine).has_table("loan_records"))
+        self.assertIn("待核对 2 条", migrate(apply=True))
+        self.assertIn("待新增 0 条", migrate(apply=True))
+        entry = record.query.filter_by(issue=None).one()
+        self.assertEqual((entry.reader_id, entry.book_id, entry.copies), (self.user.nid, self.book.bid, 2))
+        self.assertEqual(entry.due_on.isoformat(), due)
+        self.assertEqual(record.query.count(), 3)
+        migrate(undo=entry.legacy_batch)
+        self.assertFalse(record.query.count())
+        self.assertEqual(self.m.bookBorrowHistory.query.count(), 3)
+        self.assertEqual(self.book.number, 3)
+
+    def test_migration_marks_ambiguous_and_refuses_undo_after_update(self):
+        from click import ClickException
+        from libraryms.loan_migration import migrate
+        self.db.session.add_all([self.m.bookitem(name=self.book.name), self.m.bookBorrowHistory(
+            name=self.book.name, borrowusr=self.user.username, borrowdate="2025-01-01")])
+        self.db.session.commit()
+        migrate(apply=True)
+        entry = self.ledger.LoanRecord.query.one()
+        self.assertIsNone(entry.book_id)
+        self.assertIn("重名", entry.issue)
+        entry.version = 1
+        self.db.session.commit()
+        with self.assertRaises(ClickException):
+            migrate(undo=entry.legacy_batch)

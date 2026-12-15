@@ -23,6 +23,9 @@ class LoanRecord(db.Model):
     borrowed_on = db.Column(db.Date)
     due_on = db.Column(db.Date)
     returned_on = db.Column(db.Date)
+    legacy_batch = db.Column(db.String(32), index=True)
+    issue = db.Column(db.String(100))
+    version = db.Column(db.Integer, nullable=False, default=0)
     copies = db.Column(db.Integer, nullable=False, default=1)
     # 只有全部审核通过才解除当前借阅关联，旧库多册合并记录不能虚构出借时间。
     active_id = db.Column(db.Integer, db.ForeignKey(bookBorrow.id, ondelete="SET NULL"), unique=True)
