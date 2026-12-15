@@ -7,12 +7,14 @@ import useBoardActions from './board/useBoardActions';
 import Composer from './board/Composer';
 import MessageCard from './board/MessageCard';
 import BoardAside from './board/BoardAside';
+import FeedToolbar from './board/FeedToolbar';
 import FeedState from './board/FeedState';
 import './preview/Preview.css';
 import './board/Board.css';
 import './board/Responsive.css';
 
 function MessageBoard({ username, admin }) {
+    const [mine, setMine] = useState(false);
     const [comments, setComments] = useState(null);
     const [failed, setFailed] = useState(false);
     const [revision, setRevision] = useState(0);
@@ -37,7 +39,9 @@ function MessageBoard({ username, admin }) {
         setRevision(n => n + 1);
     }
 
-    const ordered = (comments || []).slice().sort((a, b) => b.settop - a.settop || b.createTime - a.createTime);
+    const own = comments?.filter(post => post.fromId === username);
+    const filtered = mine ? own : comments;
+    const ordered = (filtered || []).slice().sort((a, b) => b.settop - a.settop || b.createTime - a.createTime);
 
     return (
         <>
@@ -51,9 +55,9 @@ function MessageBoard({ username, admin }) {
             <div className="library-width board-layout">
                 <div className="board-main">
                     <Composer username={username} onPublished={published} />
-                    <section aria-labelledby="board-title" className="board-feed">
-                        <h2 id="board-title">全部留言 {comments && <small>{comments.length}</small>}</h2>
-                        {(failed || !ordered.length) && <FeedState failed={failed} empty={comments?.length === 0}
+                    <section aria-label="读者留言列表" className="board-feed">
+                        <FeedToolbar mine={mine} onScope={setMine} total={comments?.length} own={own?.length} />
+                        {(failed || !ordered.length) && <FeedState failed={failed} mine={mine} empty={filtered?.length === 0}
                             onRetry={() => setRevision(n => n + 1)} />}
                         {ordered.map(post => <MessageCard key={post.id} post={post} username={username}
                             admin={admin} actions={actions} onPublished={published} />)}

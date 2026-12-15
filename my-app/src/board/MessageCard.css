@@ -1,7 +1,4 @@
 .board-feed { display: grid; gap: 16px; }
-.board-feed > h2 { display: flex; align-items: center; gap: 10px; }
-.board-feed > h2::before { content: ""; width: 4px; height: 21px; background: var(--green); border-radius: 2px; }
-.board-feed > h2 small { font: 15px/1.5 Georgia, serif; color: var(--muted); }
 .board-post { min-width: 0; overflow-wrap: anywhere; }
 .board-post > header, .board-author, .board-actions, .board-actions button {
     display: flex;

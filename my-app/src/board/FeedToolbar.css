@@ -1,0 +1,21 @@
+.board-toolbar, .board-scopes, .board-scopes button {
+    display: flex;
+    align-items: center;
+}
+.board-toolbar { justify-content: space-between; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.board-scopes { gap: clamp(12px, 2vw, 28px); }
+.board-scopes button {
+    gap: 7px;
+    font: bold 19px/1.6 var(--serif);
+    color: var(--muted);
+    padding: 7px 1px 12px;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+}
+.board-scopes small { font: 15px Georgia, serif; }
+.board-scopes button[aria-pressed="true"] { color: var(--green); border-bottom-color: currentColor; }
+.board-scopes button:hover { color: var(--green); }
+@media (max-width: 640px) {
+    .board-scopes button { font-size: 16px; gap: 4px; }
+    .board-scopes small { font-size: 13px; }
+}
