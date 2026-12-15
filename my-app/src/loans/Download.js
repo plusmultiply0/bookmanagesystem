@@ -5,7 +5,9 @@ import { localDate } from './loanDates';
 function cell(value) {
     // 保留换行和引号，避免表格软件把书名等外部文本识别成公式。
     const raw = String(value ?? '');
-    const text = /^[\s\u0000-\u001f]*[=+@-]/.test(raw) ? "'" + raw : raw;
+    let first = 0;
+    while (first < raw.length && (raw.charCodeAt(first) < 32 || !raw[first].trim())) first++;
+    const text = /[=+@-]/.test(raw.charAt(first)) ? "'" + raw : raw;
     return '"' + text.replace(/"/g, '""') + '"';
 }
 
@@ -20,7 +22,7 @@ function billRows(rows) {
     const header = ['书名', '借出日期', '应还日期', '归还状态', '超期天数', '册数', '缴费状态', '待缴金额（元）', '已缴计费参考（元）'];
     const records = rows.map(({ name, borrowdate, shouldreturndate, isreturnbook, bill }) => [
         name, borrowdate, shouldreturndate, Number(isreturnbook) === 1 ? '已归还' : '未归还',
-        bill.days, bill.count, bill.paid ? '已模拟缴费' : '待缴纳',
+        bill.days, bill.count, bill.paid ? '已缴纳' : '待缴纳',
         bill.paid ? '' : bill.amount.toFixed(2), bill.paid ? bill.amount.toFixed(2) : '',
     ]);
     return [header, ...records];

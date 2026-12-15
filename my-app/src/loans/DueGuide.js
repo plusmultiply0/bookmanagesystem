@@ -14,7 +14,7 @@ export default function DueGuide({ records, ledger, today }) {
         <section className="due-guide" aria-label="近期应还">
             {first && <div className="due-note">
                 <BellOutlined aria-hidden="true" />
-                <span>《{first.name}》{first.state.left ? first.state.left + ' 天后到期' : '今天应还'}，3 天内共需归还 {copies} 册</span>
+                <span>《{first.name}》{first.state.left ? first.state.left + ' 天后到期' : '今天应还'}，<span className="due-total">3 天内应还 {copies} 册</span></span>
                 <button type="button" onClick={() => ledger.show({ status: 'soon', order: 'due' })}>查看临期 →</button>
             </div>}
             <details className="due-calendar" open={Boolean(ledger.q.date)}>

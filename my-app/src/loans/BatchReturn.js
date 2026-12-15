@@ -77,9 +77,8 @@ export default function BatchReturn({ rows, username, source, children }) {
             <button type="button" className="preview-action" onClick={() => select([])}>批量归还</button> })}
         {open && <Modal title={results ? '申请结果' : '确认批量归还'} open centered
             onCancel={close} keyboard={!busy} maskClosable={!busy} closable={!busy}
-            confirmLoading={busy} cancelButtonProps={{ disabled: busy }}
-            onOk={results ? close : apply} okText={results ? '完成' : '确认批量申请'} cancelText="取消"
-            {...(results && { cancelButtonProps: { hidden: true } })}>
+            confirmLoading={busy} cancelButtonProps={{ disabled: busy, hidden: Boolean(results) }}
+            onOk={results ? close : apply} okText={results ? '完成' : '确认批量申请'} cancelText="取消">
             {results ? <p>已提交 {results.filter(item => item.patch).length} / {results.length} 册</p>
                 : <p>每种申请归还 1 册，共 {selected.length} 册。审核通过后完成归还，超期费用请在图书违约页核对。</p>}
             <ul className="batch-list">

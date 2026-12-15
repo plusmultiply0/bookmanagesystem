@@ -18,3 +18,4 @@
 .due-nav button { width: 42px; background: transparent; }
 .due-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
 .due-grid > span { padding: 6px 0; }
+.due-total { white-space: nowrap; }
