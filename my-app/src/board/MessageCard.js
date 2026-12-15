@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { CommentOutlined, DeleteOutlined, LikeFilled, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
 import { Modal } from 'antd';
 import Picture from './Picture';
-import { memberApi } from '../api/session';
 import Composer from './Composer';
 import Monogram from './Monogram';
 import './MessageCard.css';
@@ -28,48 +27,19 @@ function PostBody({ content }) {
     </>;
 }
 
-export default function MessageCard({ post, username, admin, notice, onPublished, onChange }) {
+export default function MessageCard({ post, username, admin, actions, onPublished }) {
     const [replying, setReplying] = useState(false);
-    const [liked, setLiked] = useState(false);
-    const [busy, setBusy] = useState(false);
+    const liked = actions.likes.has(post.id);
+    const busy = actions.busy.has(post.id);
     const [modal, holder] = Modal.useModal();
     const pinned = Number(post.settop) === 1;
     const replies = post.child || [];
 
-    async function change(url, payload, apply) {
-        setBusy(true);
-        try {
-            await memberApi.post(url, payload);
-            apply();
-        } catch {
-            notice.error('操作失败，请稍后重试');
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    function like() {
-        change('/mbcommentlike', { id: post.id, type: liked ? 'unlike' : 'like' }, () => {
-            onChange({ ...post, likeNum: Math.max(0, Number(post.likeNum) + (liked ? -1 : 1)) });
-            setLiked(!liked);
-        });
-    }
-
-    function pin() {
-        const settop = pinned ? 0 : 1;
-        change('/settopmbcomment', {
-            id: post.id, fromId: post.fromId, createTime: String(post.createTime), settop,
-        }, () => onChange({ ...post, settop }));
-    }
-
     function remove(reply) {
-        const item = reply || post;
         modal.confirm({
             title: reply ? '删除这条回复？' : '删除这条留言及其全部回复？',
             content: '删除后无法恢复。', okText: '删除', cancelText: '取消', okButtonProps: { danger: true },
-            onOk: () => change('/deletembcomment', {
-                type: reply ? 'child' : 'parent', id: item.id, fromId: item.fromId, createTime: String(item.createTime),
-            }, () => onChange(reply ? { ...post, child: replies.filter(r => r.id !== reply.id) } : null)),
+            onOk: () => actions.remove(post, reply),
         });
     }
 
@@ -88,15 +58,15 @@ export default function MessageCard({ post, username, admin, notice, onPublished
             <div className="board-body">
                 <PostBody content={post.content} />
                 <div className="board-actions">
-                    <button aria-pressed={liked} disabled={busy} onClick={like}>
+                    <button aria-pressed={liked} disabled={busy} onClick={() => actions.like(post.id)}>
                         {liked ? <LikeFilled /> : <LikeOutlined />}
-                        {liked ? '已赞' : '点赞'} {post.likeNum}
+                        <span key={post.likeNum} className="board-like-count">{liked ? '已赞' : '点赞'} {post.likeNum}</span>
                     </button>
                     <button aria-expanded={replying} onClick={() => setReplying(!replying)}>
                         <CommentOutlined />回复 {replies.length}
                     </button>
                     {admin && <>
-                        <button className="board-pin" disabled={busy} onClick={pin}>
+                        <button className="board-pin" disabled={busy} onClick={() => actions.pin(post)}>
                             <PushpinOutlined />{pinned ? '取消置顶' : '置顶'}
                         </button>
                         <button className="board-delete" disabled={busy} onClick={() => remove()}>

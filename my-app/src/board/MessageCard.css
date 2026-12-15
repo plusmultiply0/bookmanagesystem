@@ -58,3 +58,9 @@
 .board-reply-meta time { flex-basis: auto; }
 .board-reply-meta button { margin-left: auto; color: var(--muted); gap: 4px; font-size: 13px; }
 .board-replies .board-text { margin-top: 3px; font-size: 15px; }
+
+.board-like-count { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+    .board-actions [aria-pressed="true"] .board-like-count { animation: board-like .26s ease-out; }
+    @keyframes board-like { 50% { transform: translateY(-2px) scale(1.07); } }
+}

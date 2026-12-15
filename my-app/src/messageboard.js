@@ -3,6 +3,7 @@ import { message } from 'antd';
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
 import { memberApi } from './api/session';
+import useBoardActions from './board/useBoardActions';
 import Composer from './board/Composer';
 import MessageCard from './board/MessageCard';
 import BoardAside from './board/BoardAside';
@@ -16,6 +17,7 @@ function MessageBoard({ username, admin }) {
     const [failed, setFailed] = useState(false);
     const [revision, setRevision] = useState(0);
     const [notice, holder] = message.useMessage();
+    const actions = useBoardActions(setComments, notice);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -33,11 +35,6 @@ function MessageBoard({ username, admin }) {
     function published() {
         notice.success('发布成功');
         setRevision(n => n + 1);
-    }
-
-    function change(post, updated) {
-        setComments(list => updated ? list.map(item => item.id === post.id ? updated : item)
-            : list.filter(item => item.id !== post.id));
     }
 
     const ordered = (comments || []).slice().sort((a, b) => b.settop - a.settop || b.createTime - a.createTime);
@@ -59,8 +56,7 @@ function MessageBoard({ username, admin }) {
                         {(failed || !ordered.length) && <FeedState failed={failed} empty={comments?.length === 0}
                             onRetry={() => setRevision(n => n + 1)} />}
                         {ordered.map(post => <MessageCard key={post.id} post={post} username={username}
-                            admin={admin} onChange={updated => change(post, updated)}
-                            notice={notice} onPublished={published} />)}
+                            admin={admin} actions={actions} onPublished={published} />)}
                     </section>
                 </div>
                 <BoardAside comments={comments} username={username} />
