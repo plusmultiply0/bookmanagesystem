@@ -44,3 +44,14 @@
 .board-state strong { font: bold 20px/1.5 var(--serif); color: var(--ink); }
 .board-state > .anticon { font-size: 32px; color: var(--gold); }
 .board-state button { margin-top: 8px; }
+.board-paging {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+.board-paging .board-tool .anticon { font-size: 15px; }

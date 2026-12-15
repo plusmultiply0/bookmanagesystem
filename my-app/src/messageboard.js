@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ArrowUpOutlined, DownOutlined } from '@ant-design/icons';
 import { message } from 'antd';
 import CollectionFrame from './components/CollectionFrame';
 import ReaderHeader from './member/ReaderHeader';
@@ -13,7 +14,10 @@ import './preview/Preview.css';
 import './board/Board.css';
 import './board/Responsive.css';
 
+const pageSize = 10;
+
 function MessageBoard({ username, admin }) {
+    const [visible, setVisible] = useState(pageSize);
     const [sort, setSort] = useState('latest');
     const [mine, setMine] = useState(false);
     const [comments, setComments] = useState(null);
@@ -46,6 +50,8 @@ function MessageBoard({ username, admin }) {
         b.settop - a.settop || (sort === 'likes' ? b.likeNum - a.likeNum : 0)
         || b.createTime - a.createTime || b.id - a.id);
 
+    const remaining = ordered.length - visible;
+
     return (
         <>
             {holder}
@@ -59,12 +65,27 @@ function MessageBoard({ username, admin }) {
                 <div className="board-main">
                     <Composer username={username} onPublished={published} />
                     <section aria-label="读者留言列表" className="board-feed">
-                        <FeedToolbar mine={mine} onScope={setMine} sort={sort} onSort={setSort}
+                        <FeedToolbar mine={mine} onScope={value => {
+                            if (mine !== value) setVisible(pageSize);
+                            setMine(value);
+                        }} sort={sort} onSort={value => { setVisible(pageSize); setSort(value); }}
                             total={comments?.length} own={own?.length} />
                         {(failed || !ordered.length) && <FeedState failed={failed} mine={mine} empty={filtered?.length === 0}
                             onRetry={() => setRevision(n => n + 1)} />}
-                        {ordered.map(post => <MessageCard key={post.id} post={post} username={username}
+                        {ordered.slice(0, visible).map(post => <MessageCard key={post.id} post={post} username={username}
                             admin={admin} actions={actions} onPublished={published} />)}
+                        {ordered.length > 4 && (
+                            <div className="board-paging">
+                                {remaining > 0 ? (
+                                    <button className="preview-action" onClick={() => setVisible(n => n + pageSize)}>
+                                        <DownOutlined aria-hidden="true" />加载更多（剩余 {remaining} 条）
+                                    </button>
+                                ) : <span role="status">已显示全部 {ordered.length} 条留言</span>}
+                                <button className="board-tool" onClick={() => window.scrollTo({ top: 0 })}>
+                                    <ArrowUpOutlined aria-hidden="true" />返回顶部
+                                </button>
+                            </div>
+                        )}
                     </section>
                 </div>
                 <BoardAside comments={comments} username={username} />
