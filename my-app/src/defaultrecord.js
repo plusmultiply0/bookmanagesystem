@@ -27,9 +27,13 @@ export function DefaultRecord({ username }) {
     const open = records.filter(row => Number(row.isreturnbook) === 0);
     const paid = records.filter(row => row.bill.paid);
     const sum = unpaid.reduce((total, row) => total + row.bill.amount, 0);
-    const selected = matches({ all: records, unpaid, open, paid }[filter], ledger.q);
-    const filtered = selected.filter(row => !ledger.q.returned
-        || (ledger.q.returned === 'yes') === (Number(row.isreturnbook) === 1));
+    const selected = matches(records, ledger.q);
+    const filtered = selected.filter(row => {
+        if (filter === 'paid' && !row.bill.paid) return false;
+        if (filter === 'unpaid' && row.bill.paid) return false;
+        if (filter === 'open' && Number(row.isreturnbook) !== 0) return false;
+        return !ledger.q.returned || (ledger.q.returned === 'yes') === (Number(row.isreturnbook) === 1);
+    });
     const visible = orderBills(filtered, ledger.q.order);
     return (
         <>
