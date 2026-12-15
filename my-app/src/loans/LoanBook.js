@@ -20,6 +20,26 @@ export function BookTitle({ row }) {
     );
 }
 
+function LoanTerm({ row }) {
+    const { kind, count, text, progress } = row.state;
+    const tone = { late: 'red', soon: 'amber', normal: 'green', unknown: 'gray' }[kind];
+    return (
+        <div className={'loan-term ' + tone}>
+            <div className="loan-deadline">
+                <strong>应还 {row.shouldreturndate || '未知'}</strong>
+                {count > 0 && <Badge tone={tone}>{text}</Badge>}
+            </div>
+            {count > 0 && progress != null && (
+                <div className="loan-track" role="progressbar" aria-label="已用借期"
+                    aria-valuenow={Math.round(progress)} aria-valuetext={text}>
+                    <span style={{ width: progress + '%' }} />
+                </div>
+            )}
+            <span>借出 {row.borrowdate || '日期未知'}</span>
+        </div>
+    );
+}
+
 export function LoanBook({ row, children }) {
     const { state } = row;
     return (
@@ -33,10 +53,7 @@ export function LoanBook({ row, children }) {
                     {state.rejected && <Badge tone="red">审核未通过</Badge>}
                 </div>
             </div>
-            <div className="loan-term">
-                <div>借阅日期 {row.borrowdate || '未知'}</div>
-                <div>应还日期 {row.shouldreturndate || '未知'}</div>
-            </div>
+            <LoanTerm row={row} />
             <div className="ledger-actions">
                 <Details row={row} />
                 {children}

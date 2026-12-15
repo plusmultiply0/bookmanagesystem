@@ -34,3 +34,9 @@
 .ledger-heading { justify-content: space-between; margin: 0 0 14px; }
 .ledger-heading small { font: 14px/1.5 sans-serif; color: var(--muted); margin-left: 10px; }
 .ledger-heading a { color: var(--green); font-size: 14px; }
+.loan-deadline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; justify-content: space-between; }
+.loan-deadline strong { color: var(--ink); font-size: 15px; }
+.loan-deadline .loan-badge { line-height: 1.5; }
+.loan-track { height: 6px; margin: 10px 0 6px; border-radius: 4px; background: #e9ede6; overflow: hidden; }
+.loan-track span { display: block; height: 100%; background: var(--tone); border-radius: inherit; }
+.loan-term.amber .loan-track span { background: #cd8c32; }
