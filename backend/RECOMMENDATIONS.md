@@ -174,3 +174,53 @@ python -m unittest discover -s tests -p "test_recommend*.py"
 | 365 天、按 2∶2∶1 融合 | 19.23% | 0.1222 | 34.07% | 15.12% |
 
 对比 365 天和不衰减两种画像，每种比较 6 组权重。按 NDCG@10 最高选取默认方案，同分再看 Recall@10 和覆盖率。最终采用 365 天，ItemCF、语义、热门权重分别为 2、2、1。不衰减等权组在 Recall@10 上更高，但书目覆盖率较低。默认方案三路各取 100 本后，并集平均 221.13 本，按读者平均可召回 75.05% 的目标。候选并集长度大于 10，不能直接与最终书单的 Recall@10 比较。以上结果仅反映本批模拟数据。详见[完整实验报告](evaluation/recommendation_recall.json)。
+
+## 12.4　大模型重排和个性化推荐理由
+
+在 12.3 的书单上增加一次可选重排。默认使用原融合结果。网页书架和既有接口保持不变，当前可通过 Python 服务和模拟读者预览使用。无需迁移数据库。
+
+### 体验单人重排
+
+在 `backend` 目录运行。模型客户端沿用问答模块的 `requirements-llm.txt` 和本机 `.env` 配置。只有第二条预览命令会尝试使用模型，可能产生一次调用费用。
+
+```powershell
+.\lmsenv\Scripts\Activate.ps1
+python -m scripts.evaluate_recall --preview sim_0001
+python -m scripts.evaluate_recall --preview sim_0001 --llm
+```
+
+两次预览使用相同的验证切点和模拟馆藏。结果数组按最终名次排列。每本书的 `original_rank` 是本地融合名次，`score` 和 `ranks` 仍是原始融合分和各路排名。展示时按数组顺序读取。模型采纳项的 `reason_source` 为 `llm`，`basis` 表示支持理由的兴趣信号。补位项保留本地理由，`reason_source` 为 `local`。
+
+`comparison` 给出采用模型理由的数量、使用本地理由的数量、从前 K 名以外进入书单的数量和名次变化的数量。一次模拟预览中，10 本书有 9 本采用了模型理由，1 本由本地补位，原排名第 13、14、18 的书进入前十。模型输出可能变化。这些数据用来检查重排是否生效，无法证明推荐准确率提高。
+
+### 调用与配置
+
+Python 侧使用 `recommendation.rerank.personalized_list(model, uid, available, books, k=10, use_llm=True)`。调用方提供已训练的 `Recommender`、已注册读者、当前可借 ISBN 集合和书目映射。省略 `use_llm` 时只走本地流程。批量评测禁止使用 `--llm`。
+
+复用 `LLM_PROVIDER`、`LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`、`LLM_MAX_TOKENS`、`LLM_TIMEOUT` 和 `RAG_ENABLED`。密钥只放在后端本地环境中。以下三项为可选默认值。
+
+```dotenv
+RECOMMEND_LLM_ENABLED=true
+RECOMMEND_LLM_CANDIDATES=20
+RECOMMEND_LLM_TIMEOUT=12
+```
+
+- 开关仅决定是否允许显式调用。设置 `RECOMMEND_LLM_ENABLED=false` 可单独关闭推荐重排，不影响问答。设置 `RAG_ENABLED=false` 也会停用推荐模型。
+- 候选数范围为 2 至 40。默认从本地前 20 本选择 10 本。模型请求温度为 0，连接和读取超时取全局与推荐配置中的较小值，推荐超时单位为秒，须大于 0 且不超过 60。每次最多请求一次，不自动重试。
+- 外发数据只包含临时名次编号、候选书名、类别、署名、召回排名及匹配信号。不会发送账号、读者编号、ISBN、原始历史、查询词、完整画像或向量。匹配信号仍可能透露阅读偏好，接入真实读者前需说明外部处理范围。
+
+### 校验与回退
+
+模型只选择本地已过滤候选。模型选取的依据必须属于该书，主题词须连续出现在书名或分类中，也须出现在阅读建议中。服务端用实际匹配信号补充个性化说明，并拦截部分未核实的库存、价格、借阅断言和外链。规则校验不能保证自然语言中的所有推断都正确。
+
+| `rerank_status` | 结果 |
+|---|---|
+| `local` | 未请求模型 |
+| `reranked` | 全部采用经过校验的模型结果 |
+| `partial` | 采用合格条目，缺额按本地顺序去重补齐 |
+| `cold_start`、`insufficient_candidates` | 缺少兴趣信号或不足两本候选，跳过请求 |
+| `disabled`、`missing_key`、`invalid_config` | 已停用、缺少密钥或配置无效，使用本地结果 |
+| `timeout`、`unavailable` | 超时、客户端不可用、供应商报错或输出截断，使用本地结果 |
+| `invalid_response` | 候选编号越界、重复、结构错误或没有合格条目，整批使用本地结果 |
+
+运行 `python -m unittest discover -s tests -p "test_recommend*.py"` 可离线验证候选限制、隐私字段、理由依据、异常回退和单人预览。测试模拟供应商响应，不需要真实密钥。
