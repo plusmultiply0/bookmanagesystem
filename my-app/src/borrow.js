@@ -1,7 +1,7 @@
 import BatchReturn from './loans/BatchReturn';
 import DueGuide from './loans/DueGuide';
 import { orderLoans } from './loans/loanOrder';
-import LedgerTools, { useLedger, matches, Choice, Categories } from './loans/LedgerTools';
+import LedgerTools, { useLedger, matches, Choice, Categories, Period } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { CheckCircleOutlined, CalendarOutlined, ReadOutlined, ClockCircleOutlined, AuditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { getLoans, getHistory } from './api/profile';
@@ -95,8 +95,14 @@ const BorrowHistory = ({ username }) => {
                 ['year', '本年借阅', CalendarOutlined, source.items && thisYear.length, '次', 'amber'],
                 ['average', '平均借阅时长', ClockCircleOutlined, average, '天', 'gray'],
             ]} />
-            {rows.length > 0 && <LedgerTools ledger={ledger} />}
+            {rows.length > 0 && <LedgerTools ledger={ledger}>
+                <Period ledger={ledger} rows={rows} />
+                <Categories ledger={ledger} rows={rows} />
+            </LedgerTools>}
             <RecordState source={source} page="history" size={visible.length} clear={ledger.filtered ? ledger.clear : null}>
+                <div className="ledger-heading">
+                    <h2>阅读足迹<small>{visible.length} 条</small></h2>
+                </div>
                 <Timeline key={JSON.stringify(ledger.q)} rows={visible} />
             </RecordState>
         </>

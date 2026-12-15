@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { day } from './loanDates';
 import { searchShelf } from '../shelf/query';
 import './LedgerTools.css';
 
@@ -13,6 +14,11 @@ export function useLedger() {
 }
 
 export function matches(rows, q) {
+    if (q.year || q.month) rows = rows.filter(row => {
+        if (day(row.borrowdate) == null) return false;
+        const [year, month] = row.borrowdate.split('-');
+        return (!q.year || q.year === year) && (!q.month || Number(q.month) === Number(month));
+    });
     if (q.category) rows = rows.filter(row => row.book?.type?.trim() === q.category);
     const term = q.keyword?.normalize('NFKC').trim().toLowerCase();
     if (!term) return rows;
@@ -54,4 +60,15 @@ export default function LedgerTools({ ledger, children, fields }) {
             <button className="ledger-reset" type="button" onClick={clear}><ReloadOutlined />重置</button>
         </div>
     );
+}
+
+export function Period({ ledger, rows }) {
+    const years = new Set(rows.filter(row => day(row.borrowdate) != null).map(row => row.borrowdate.slice(0, 4)));
+    if (ledger.q.year) years.add(ledger.q.year);
+    const months = Array.from({ length: 12 }, (_, i) => [String(i + 1), i + 1 + ' 月']);
+    return <>
+        <Choice field="year" label="借出年份" ledger={ledger}
+            options={new Map([['', '全部年份'], ...[...years].sort().reverse().map(y => [y, y + ' 年'])])} />
+        <Choice field="month" label="借出月份" ledger={ledger} options={new Map([['', '全部月份'], ...months])} />
+    </>;
 }
