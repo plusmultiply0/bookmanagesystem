@@ -74,3 +74,19 @@ test('从馆藏新增后进入收藏书架，读取真实日期而非显示缺�
     expect(await screen.findByText(/2026-03-15 收藏/)).toBeVisible();
     expect(load).toHaveBeenCalledTimes(2);
 });
+
+test('按所选字段即时搜索，切换列表及取消收藏均保留条件', async () => {
+    visit([book, { ...other, author: null }]);
+    await screen.findByText(book.name);
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(screen.getByLabelText('搜索字段'), { target: { value: 'author' } });
+    fireEvent.change(search, { target: { value: ' 陈舟 ' } });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    fireEvent.click(button('列表'));
+    expect(screen.getByText(/ISBN 123/)).toBeVisible();
+    fireEvent.click(button('取消收藏'));
+    await waitFor(() => expect(screen.queryByRole('article')).toBeNull());
+    expect(search).toHaveValue(' 陈舟 ');
+    expect(button('导出结果')).toBeDisabled();
+    expect(screen.getByLabelText('收藏概览')).toHaveTextContent('全部收藏1本');
+});

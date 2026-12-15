@@ -1,0 +1,31 @@
+.shelf-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    font-size: 14px;
+}
+.shelf-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 1 430px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 14px 0 10px;
+    border-radius: 9px;
+    border: 1px solid #cdd9cc;
+    background: #fffefa;
+}
+.shelf-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px #18544112; }
+.shelf-search select, .shelf-search input { border: none; background: none; color: var(--ink); }
+.shelf-search select { padding: 0 5px; cursor: pointer; min-height: 34px; }
+.shelf-search input { min-width: 0; flex: 1; height: 100%; padding: 0; font-size: 15px; }
+.shelf-search input:focus-visible { outline: none; }
+.shelf-search input::placeholder { color: #69796f; }
+.shelf-search .anticon { padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font-size: 18px; }
+.shelf-matches { color: var(--muted); }
+.shelf-toolbar .catalog-views { margin-left: auto; }
+.shelf-toolbar .catalog-views button { min-height: 36px; padding-inline: 14px; }
+.shelf-toolbar .shelf-download { min-height: 42px; }
+.shelf-download .anticon { font-size: 17px; }
