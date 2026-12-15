@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { memberApi as axios } from './api/session'
 
 import XLSX from 'xlsx'
+import ShelfHeader from './shelf/ShelfHeader';
 
 const { Search } = Input;
 
@@ -233,11 +234,14 @@ const CollectList = ()=>{
     return (
         <>
             {contextHolder}
+            <ShelfHeader />
+            <div className="library-width shelf">
             <Select defaultValue="图书名称" style={{ width: 120, }} options={selectoptions} className='bookselector'
                 value={selectdata} onChange={handleSelectChange} />
             <Search placeholder="请输入..." onSearch={onSearch} onChange={handleChange} enterButton style={{ width: 200, }} />
             <Button type="primary" className="exportBook" ghost onClick={handleexport}>导出图书</Button>
             <Table columns={collectColumns} dataSource={collectdata} locale={{ emptyText: '暂无数据' }} />
+            </div>
         </>
     );
 }

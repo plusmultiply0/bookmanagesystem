@@ -1,0 +1,13 @@
+.preview-hero.shelf-hero { background: linear-gradient(110deg, #f8f5e9, #eef3e9); }
+.shelf-hero .library-copy { padding-block: 26px; }
+.shelf-hero .library-copy > p { max-width: 52%; }
+.shelf-hero::before {
+    top: 0;
+    transform: none;
+    width: min(53%, 695px);
+    height: 100%;
+    background: url("../images/reading-pavilion.webp") center 62% / cover no-repeat;
+    mask-image: linear-gradient(to right, transparent, black 31%, black 90%, transparent);
+    opacity: .88;
+}
+.shelf { padding-block: 24px 52px; }
