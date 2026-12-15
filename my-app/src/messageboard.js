@@ -6,24 +6,28 @@ import { memberApi } from './api/session';
 import Composer from './board/Composer';
 import MessageCard from './board/MessageCard';
 import BoardAside from './board/BoardAside';
+import FeedState from './board/FeedState';
 import './preview/Preview.css';
 import './board/Board.css';
 
 function MessageBoard({ username, admin }) {
-    const [comments, setComments] = useState([]);
+    const [comments, setComments] = useState(null);
+    const [failed, setFailed] = useState(false);
     const [revision, setRevision] = useState(0);
     const [notice, holder] = message.useMessage();
 
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
+        setFailed(false);
         memberApi.get('/mbcommentdata', { signal }).then(({ data }) => {
+            if (!Array.isArray(data)) throw new Error('留言格式异常');
             if (!signal.aborted) setComments(data);
         }).catch(() => {
-            if (!signal.aborted) notice.error('留言加载失败，请稍后重试');
+            if (!signal.aborted) setFailed(true);
         });
         return () => controller.abort();
-    }, [revision, notice]);
+    }, [revision]);
 
     function published() {
         notice.success('发布成功');
@@ -35,7 +39,7 @@ function MessageBoard({ username, admin }) {
             : list.filter(item => item.id !== post.id));
     }
 
-    const ordered = [...comments].sort((a, b) => b.settop - a.settop || b.createTime - a.createTime);
+    const ordered = (comments || []).slice().sort((a, b) => b.settop - a.settop || b.createTime - a.createTime);
 
     return (
         <>
@@ -50,7 +54,9 @@ function MessageBoard({ username, admin }) {
                 <div className="board-main">
                     <Composer username={username} onPublished={published} />
                     <section aria-labelledby="board-title" className="board-feed">
-                        <h2 id="board-title">全部留言 <small>{comments.length}</small></h2>
+                        <h2 id="board-title">全部留言 {comments && <small>{comments.length}</small>}</h2>
+                        {(failed || !ordered.length) && <FeedState failed={failed} empty={comments?.length === 0}
+                            onRetry={() => setRevision(n => n + 1)} />}
                         {ordered.map(post => <MessageCard key={post.id} post={post} username={username}
                             admin={admin} onChange={updated => change(post, updated)}
                             notice={notice} onPublished={published} />)}
