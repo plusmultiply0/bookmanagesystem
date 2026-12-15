@@ -1,0 +1,24 @@
+.fee-card { grid-template-columns: 82px minmax(0, 1fr) minmax(280px, 34%) auto; }
+.fee-copy { min-width: 0; }
+.fee-breakdown {
+    font-size: 14px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+}
+.fee-breakdown strong { flex-basis: 100%; color: var(--ink); }
+.fee-total {
+    padding-left: 22px;
+    border-left: 1px dashed #d9dccc;
+    text-align: right;
+    min-width: 198px;
+    color: var(--muted);
+    font-size: 14px;
+}
+.fee-total strong { display: block; font: 700 26px/1.5 Georgia, serif; color: #9e3b27; }
+.fee-total .ledger-actions { margin-top: 6px; }
+.fee-total a { color: var(--green); }
+.loan-center .fee-rule { color: var(--muted); margin: 0 0 16px; font-size: 14px; line-height: 1.7; }

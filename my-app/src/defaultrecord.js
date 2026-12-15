@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
-import { Button, Modal, message, Form, Input, Select, Table } from 'antd';
+import { Button, Modal, message, Form, Input, Select } from 'antd';
 import { memberApi as axios } from './api/session';
 import { getReaderLoans } from './api/books';
 import useReaderList from './member/useReaderList';
+import Pages from './loans/Pages';
+import FeeCard from './loans/FeeCard';
 import { charge } from './loans/loanDates';
 import { Summary, useClock } from './loans/Summary';
 
@@ -30,65 +32,17 @@ export function DefaultRecord({ username }) {
                 ['all', '违约记录', FileTextOutlined, source.items && records.length, '条', 'blue'],
             ]} />
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
-            <Table columns={defaultColumns} dataSource={visible.map(row => ({
-                ...row, fine: row.bill.amount, overduedays: row.bill.days,
-            }))} />
+            <p className="fee-rule">每册每天 1 元。借出至归还或当前的天数按四舍五入计算，超过 31 天的部分计费。已缴记录显示计费参考。</p>
+            <Pages rows={visible} key={filter}>
+                {page => page.map(row => (
+                    <FeeCard key={row.id} row={row}>
+                        {!row.bill.paid && <PayFine data={{ ...row, fine: row.bill.amount }} />}
+                    </FeeCard>
+                ))}
+            </Pages>
         </>
     );
 }
-
-const defaultColumns = [
-    // {
-    //     title: '序号',
-    //     dataIndex: 'id',
-    //     key: 'id',
-    // },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '借阅人',
-        dataIndex: 'borrowusr',
-        key: 'borrowusr',
-    },
-    {
-        title: '借阅日期',
-        dataIndex: 'borrowdate',
-        key: 'borrowdate',
-    },
-    {
-        title: '借阅数量',
-        dataIndex: 'number',
-        key: 'number',
-    },
-    {
-        title: '超期天数',
-        dataIndex: 'overduedays',
-        key: 'overduedays',
-    },
-    {
-        title: '应还日期',
-        dataIndex: 'shouldreturndate',
-        key: 'shouldreturndate',
-    },
-    {
-        title: '应缴罚金',
-        dataIndex: 'fine',
-        key: 'fine',
-        render: (fine) => <p>{fine}元</p>
-    },
-    {
-        title: '操作',
-        key: 'action',
-        render: (_, record) => (
-            <Space size="middle">
-                <PayFine data={record} />
-            </Space>
-        )
-    },
-]
 
 const PayFine = (props) => {
     let data = props.data
