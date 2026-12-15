@@ -6,6 +6,7 @@ import { HotRanking } from './hotRanking';
 import ReaderFrame from './member/ReaderFrame';
 import './preview/Responsive.css';
 
+const LoanCenter = lazy(() => import('./loans/LoanCenter'));
 const Self = lazy(() => import('./self'));
 const CollectList = lazy(() => import('./collect'));
 const MessageBoard = lazy(() => import('./messageboard'));
@@ -21,6 +22,9 @@ export default function LibraryRoutes() {
         <Route path="/home/collectList" element={<CollectList />} />
         <Route path="/home/userProfile" element={<UserProfile />} />
       </Route>
+      <Route path="/home/borrowList" element={<ProtectedRoute><LoanCenter page="borrowList" /></ProtectedRoute>} />
+      <Route path="/home/borrowHistory" element={<ProtectedRoute><LoanCenter page="borrowHistory" /></ProtectedRoute>} />
+      <Route path="/home/defaultRecord" element={<ProtectedRoute><LoanCenter page="defaultRecord" /></ProtectedRoute>} />
       <Route path="/home/self" element={<ProtectedRoute><Self /></ProtectedRoute>} />
       <Route path="/home/messageBoard" element={<ProtectedRoute><MessageBoard /></ProtectedRoute>} />
       <Route path="*" element={<AccountRoutes />} />

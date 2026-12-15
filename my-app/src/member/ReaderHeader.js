@@ -12,7 +12,7 @@ function entry(path, label, icon) {
     return { key: path, icon, label: <Link to={'/home/' + path}>{label}</Link> };
 }
 
-export default function ReaderHeader({ avatar }) {
+export default function ReaderHeader({ avatar, inLoans }) {
     const navigate = useNavigate();
     const username = localStorage.getItem('loggedUser');
     const admin = localStorage.getItem('admin') === 'true';
@@ -40,7 +40,8 @@ export default function ReaderHeader({ avatar }) {
                 <nav aria-label="读者导航">
                     <NavLink to="/home/bookList">馆藏浏览</NavLink>
                     <NavLink to="/home/hotRanking">热门排行</NavLink>
-                    <NavLink to="/home/borrowList">我的借阅</NavLink>
+                    {inLoans ? <Link to="/home/borrowList" aria-current="location">我的借阅</Link>
+                        : <NavLink to="/home/borrowList">我的借阅</NavLink>}
                     <NavLink to="/home/collectList">我的收藏</NavLink>
                 </nav>
                 <Dropdown trigger={['click']} placement="bottomRight" menu={{ items }}>
