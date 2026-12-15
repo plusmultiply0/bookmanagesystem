@@ -31,6 +31,8 @@ function Entry({ row, compact }) {
             <Badge tone={returned ? 'gray' : 'green'}>{returned ? '已归还' : '尚未归还'}</Badge>
             <div className="ledger-actions">
                 <Details row={row} />
+                {returned && row.name && <Link className="preview-action"
+                    to={'/home/bookList?q=' + encodeURIComponent(row.name)}>查看馆藏</Link>}
                 {!returned && <Link className="preview-action" to="/home/borrowList">查看在借</Link>}
             </div>
         </article>
