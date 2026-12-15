@@ -1,0 +1,183 @@
+{
+  "dataset": {
+    "batch": "stage2-v1-20261214-98d439baabae",
+    "books": 840,
+    "users": 500,
+    "inactive": 25,
+    "cleaning": {
+      "input": 113490,
+      "ignored": 4582,
+      "other_rejection": 95,
+      "output": 108813
+    },
+    "partitions": {
+      "train": {
+        "search": 11515,
+        "impression": 17766,
+        "search_click": 23077,
+        "borrow": 3432,
+        "view": 16645,
+        "collect": 2417,
+        "return_approved": 3296,
+        "uncollect": 459,
+        "borrow_rejected": 91
+      },
+      "validation": {
+        "return_approved": 615,
+        "search": 2224,
+        "impression": 3349,
+        "search_click": 4351,
+        "collect": 434,
+        "borrow": 622,
+        "view": 3019,
+        "uncollect": 139,
+        "borrow_rejected": 10
+      },
+      "test": {
+        "return_approved": 665,
+        "search": 2206,
+        "impression": 3429,
+        "search_click": 4400,
+        "collect": 451,
+        "view": 3361,
+        "borrow": 664,
+        "uncollect": 146,
+        "borrow_rejected": 30
+      }
+    }
+  },
+  "k": 10,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "validation": {
+    "start": "2026-06-15",
+    "end_exclusive": "2026-09-15",
+    "available_books": 787,
+    "registered": 475,
+    "evaluated_users": 273,
+    "target_pairs": 591,
+    "excluded": {
+      "unavailable": 31
+    },
+    "baselines": {
+      "legacy": {
+        "recall": 0.019414,
+        "precision": 0.00315,
+        "hit_rate": 0.031502,
+        "ndcg": 0.014039,
+        "diversity": 0.974359,
+        "novelty_bits": 9.615534,
+        "list_size": 2.882784,
+        "coverage": 0.568234
+      },
+      "random": {
+        "recall": 0.010814,
+        "precision": 0.00293,
+        "hit_rate": 0.028571,
+        "ndcg": 0.006072,
+        "diversity": 0.908262,
+        "novelty_bits": 10.198902,
+        "list_size": 10,
+        "coverage": 0.966455
+      },
+      "popular": {
+        "recall": 0.151173,
+        "precision": 0.031868,
+        "hit_rate": 0.274725,
+        "ndcg": 0.095646,
+        "diversity": 0.951893,
+        "novelty_bits": 6.830136,
+        "list_size": 10,
+        "coverage": 0.02033
+      },
+      "category_random": {
+        "recall": 0.067603,
+        "precision": 0.012894,
+        "hit_rate": 0.120147,
+        "ndcg": 0.034148,
+        "diversity": 0.711974,
+        "novelty_bits": 9.83145,
+        "list_size": 10,
+        "coverage": 0.918424
+      },
+      "category_popular": {
+        "recall": 0.139238,
+        "precision": 0.028938,
+        "hit_rate": 0.267399,
+        "ndcg": 0.087996,
+        "diversity": 0.589906,
+        "novelty_bits": 8.056252,
+        "list_size": 10,
+        "coverage": 0.199492
+      }
+    }
+  },
+  "test": {
+    "start": "2026-09-15",
+    "end_exclusive": "2026-12-15",
+    "available_books": 795,
+    "registered": 475,
+    "evaluated_users": 285,
+    "target_pairs": 647,
+    "excluded": {
+      "unavailable": 17
+    },
+    "baselines": {
+      "legacy": {
+        "recall": 0.021974,
+        "precision": 0.004912,
+        "hit_rate": 0.049123,
+        "ndcg": 0.017622,
+        "diversity": 0.964912,
+        "novelty_bits": 9.763155,
+        "list_size": 2.887719,
+        "coverage": 0.563774
+      },
+      "random": {
+        "recall": 0.013895,
+        "precision": 0.003018,
+        "hit_rate": 0.029474,
+        "ndcg": 0.007324,
+        "diversity": 0.908335,
+        "novelty_bits": 10.267478,
+        "list_size": 10,
+        "coverage": 0.973836
+      },
+      "popular": {
+        "recall": 0.154217,
+        "precision": 0.032982,
+        "hit_rate": 0.280702,
+        "ndcg": 0.106583,
+        "diversity": 0.969045,
+        "novelty_bits": 6.730385,
+        "list_size": 10,
+        "coverage": 0.022642
+      },
+      "category_random": {
+        "recall": 0.060064,
+        "precision": 0.015228,
+        "hit_rate": 0.136842,
+        "ndcg": 0.035204,
+        "diversity": 0.703423,
+        "novelty_bits": 9.84652,
+        "list_size": 10,
+        "coverage": 0.909434
+      },
+      "category_popular": {
+        "recall": 0.10193,
+        "precision": 0.024211,
+        "hit_rate": 0.217544,
+        "ndcg": 0.06493,
+        "diversity": 0.595166,
+        "novelty_bits": 8.069751,
+        "list_size": 10,
+        "coverage": 0.215094
+      }
+    }
+  }
+}
