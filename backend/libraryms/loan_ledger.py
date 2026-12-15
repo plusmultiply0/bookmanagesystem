@@ -35,7 +35,7 @@ class LoanRecord(db.Model):
     bill_id = db.Column(db.Integer, db.ForeignKey(bookDefaultRecord.id, ondelete="SET NULL"), unique=True)
 
 
-def issue_one(reader, book, now, due):
+def issue_one(reader, book, now, due, request_key=None):
     """由调用者在同一笔库存事务内提交。"""
     common = dict(borrowusr=reader.username, name=book.name, borrowdate=now.date().isoformat())
     active = bookBorrow(**common, shouldreturndate=due.isoformat(), borrownum=1, returnnum=0, ischecking=0)
@@ -45,7 +45,8 @@ def issue_one(reader, book, now, due):
     db.session.add_all([active, history, bill])
     db.session.flush()
     role, uid = account_key(reader)
-    loan = LoanRecord(reader_role=role, reader_id=uid, book_id=book.bid, title=book.name, reader_name=reader.username, borrowed_on=now.date(),
+    loan = LoanRecord(request_key=request_key, reader_role=role, reader_id=uid, book_id=book.bid,
+                      title=book.name, reader_name=reader.username, borrowed_on=now.date(),
                       due_on=due, active_id=active.id, history_id=history.id, bill_id=bill.id)
     db.session.add(loan)
     db.session.flush()
@@ -117,7 +118,12 @@ def lock_reader(reader):
     # 同一账号的借入请求先串行检查限额，再按图书编号更新库存。
     role, uid = account_key(reader)
     model = type(reader)
-    row = model.query.filter_by(**{"aid" if role == "admin" else "nid": uid}).with_for_update().first()
+    key = model.aid if role == "admin" else model.nid
+    query = model.query.filter(key == uid)
+    if db.engine.dialect.name == "sqlite":
+        # SQLite 忽略 FOR UPDATE，先取得写锁，避免并行请求读到同一份可借额度。
+        query.update({key: key}, synchronize_session=False)
+    row = query.with_for_update().populate_existing().first()
     if not row or row.username != reader.username:
         raise LoanError("账号状态已变化，请重新登录", 401)
     return row

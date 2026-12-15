@@ -14,7 +14,12 @@ class LoanTests(unittest.TestCase):
             from libraryms import app, db, loan_ledger, models
             from libraryms.account_access import authorize_account
         self.app = Flask(__name__)
-        self.app.config.update(SQLALCHEMY_DATABASE_URI="sqlite://", JWT_SECRET_KEY="isolated-test-only")
+        import tempfile
+        from pathlib import Path
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        uri = "sqlite:///" + (Path(directory.name) / "loans.db").as_posix()
+        self.app.config.update(SQLALCHEMY_DATABASE_URI=uri, JWT_SECRET_KEY="isolated-test-only")
         db.init_app(self.app)
         JWTManager(self.app)
         self.app.before_request(authorize_account)
@@ -224,3 +229,64 @@ class LoanTests(unittest.TestCase):
         self.assertEqual(self.m.bookDefaultRecord.query.filter_by(isreturnbook=1).one().id, loan.bill_id)
         self.assertEqual(self.post("/toreturn", True, **args).status_code, 409)
         self.assertEqual(self.book.number, 2)
+
+    def test_idempotency_and_late_approval_after_rejection(self):
+        self.clients()
+        first, replay = self.borrow(), self.borrow()
+        self.assertEqual(first.json["loan_id"], replay.json["loan_id"])
+        self.assertTrue(replay.json["replayed"])
+        self.assertEqual(self.book.number, 2)
+        other = self.m.bookitem(name="其他", number=1)
+        self.db.session.add(other)
+        self.db.session.commit()
+        self.assertEqual(self.borrow(book_id=other.bid, name=other.name).status_code, 409)
+        self.assertEqual(other.number, 1)
+        loan = self.ledger.LoanRecord.query.one()
+        old = self.pending(loan)
+        self.assertEqual(self.post("/denyreturn", True, **old).status_code, 200)
+        new = self.pending(loan)
+        self.assertNotEqual(old["version"], new["version"])
+        self.assertEqual(self.post("/toreturn", True, **old).status_code, 409)
+        self.assertEqual(self.post("/toreturn", True, **new).status_code, 200)
+        self.assertEqual(self.book.number, 3)
+
+    def simultaneous(self, path, items):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        gate = Barrier(len(items))
+        self.db.session.remove()
+        def submit(item):
+            headers, payload = item
+            with self.app.test_client() as client:
+                gate.wait(timeout=10)
+                return client.post(path, json=payload, headers=headers)
+        with ThreadPoolExecutor(max_workers=len(items)) as pool:
+            return list(pool.map(submit, items))
+
+    def test_concurrent_checkout_and_approval(self):
+        self.clients()
+        payload = dict(borrowusr=self.user.username, book_id=self.book.bid, request_id="retry")
+        copies = self.simultaneous("/toborrow", [(self.reader, payload)] * 2)
+        self.assertEqual([res.status_code for res in copies], [200, 200])
+        self.assertEqual(copies[0].json["loan_id"], copies[1].json["loan_id"])
+        self.assertEqual(self.m.bookitem.query.one().number, 2)
+        args = self.pending(self.ledger.LoanRecord.query.one())
+        approvals = self.simultaneous("/toreturn", [(self.staff, args)] * 2)
+        self.assertEqual(sorted(r.status_code for r in approvals), [200, 409])
+        self.assertEqual(self.m.bookitem.query.one().number, 3)
+
+    def test_concurrent_readers_cannot_borrow_last_copy_twice(self):
+        self.clients()
+        self.book.number = 1
+        other = self.m.normalusr(username="乙")
+        self.db.session.add(other)
+        self.db.session.flush()
+        second = self.headers(other)
+        data = dict(book_id=self.book.bid, request_id="same-key")
+        responses = self.simultaneous("/toborrow", [
+            (self.reader, dict(data, borrowusr=self.user.username)),
+            (second, dict(data, borrowusr=other.username)),
+        ])
+        self.assertEqual(sorted(r.status_code for r in responses), [200, 409])
+        self.assertEqual(self.m.bookitem.query.one().number, 0)
+        self.assertEqual(self.ledger.LoanRecord.query.count(), 1)

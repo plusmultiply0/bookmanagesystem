@@ -70,7 +70,7 @@ test('确认借阅只写一次，使用接口库存，保留筛选并显示再�
     await waitFor(() => expect(getButton(firstCard(), '再借')).toBeEnabled());
     expect(axios.post).toHaveBeenCalledTimes(1);
     expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({
-        borrowusr: '读者甲', name: '云山', borrownum: 1, timestamp: expect.any(Number),
+        borrowusr: '读者甲', name: '云山', book_id: 7, borrownum: 1, request_id: expect.any(String),
     }));
     expect(within(firstCard()).getByText('仅剩 1 本')).toBeVisible();
     expect(screen.getByRole('button', { name: '散文' })).toHaveAttribute('aria-pressed', 'true');

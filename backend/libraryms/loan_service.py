@@ -1,5 +1,8 @@
 """集中处理借还事务。调用入口只从已验证的登录会话取账号。"""
+from hashlib import sha256
+
 from flask import g, jsonify, request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.exc import SQLAlchemyError
 
 from libraryms import db
@@ -20,6 +23,9 @@ def transact(operation):
     except LoanError as exc:
         db.session.rollback()
         return jsonify(msg=str(exc), **exc.details), exc.status
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(msg="记录已变化，请先核对借阅流水"), 409
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify(msg="借阅状态未确认，请刷新后核对"), 503
@@ -73,15 +79,33 @@ def checkout(data, now):
         raise LoanError("每笔只能借出一册", 400)
     reader = lock_reader(g.account)
     book = resolve_book(data)
+    key = data.get("request_id") or request.headers.get("Idempotency-Key")
+    if not key and not data.get("book_id") and type(data.get("timestamp")) is int:
+        key = f"legacy:{book.bid}:{data['timestamp']}"
+    if not isinstance(key, str) or not key.strip() or len(key) > 128:
+        raise LoanError("请提供有效的借阅请求编号", 400)
+    digest = sha256(f"{g.security.role}:{g.security.account_id}:{key}".encode()).hexdigest()
+    previous = LoanRecord.query.filter_by(request_key=digest).with_for_update().first()
+    if previous:
+        if previous.book_id != book.bid or previous.reader_name != reader.username:
+            raise LoanError("重复请求的书目或账号不同，请重新确认")
+        db.session.refresh(book)
+        return receipt(previous, book, now, replayed=True)
     policy.check_eligibility(reader, book, now)
     changed = bookitem.query.filter(bookitem.bid == book.bid, bookitem.number > 0).update(
         {bookitem.number: bookitem.number - 1}, synchronize_session=False)
     if not changed:
         raise LoanError("本书已借完", number=0, code="out_of_stock")
     db.session.refresh(book)
-    loan = issue_one(reader, book, now, policy.due_date(now))
+    loan = issue_one(reader, book, now, policy.due_date(now), digest)
+    return receipt(loan, book, now)
+
+
+def receipt(loan, book, now, replayed=False):
     bill = db.session.get(bookDefaultRecord, loan.bill_id)
-    return dict(msg="借阅成功", number=book.number, loan_id=loan.loan_id,
+    if not bill:
+        raise LoanError("该请求已处理，原账单已归档")
+    return dict(msg="借阅成功", number=book.number, loan_id=loan.loan_id, replayed=replayed,
                 loan=serialize(bill, loan, book, now))
 
 
@@ -89,6 +113,16 @@ def require_id(data):
     if type(data.get("id")) is not int or data["id"] < 1:
         raise LoanError("请指定借阅记录", 400)
     return data["id"]
+
+
+def claim(loan, version):
+    # 明确比较旧版本，拒绝驳回后重新提交时迟到的审核，也覆盖无行锁的数据库。
+    if type(version) is not int or version != loan.version:
+        raise LoanError("申请已变化，请刷新核对")
+    changed = LoanRecord.query.filter_by(loan_id=loan.loan_id, version=version).update(
+        {LoanRecord.version: version + 1}, synchronize_session="fetch")
+    if not changed:
+        raise LoanError("该操作已处理，请刷新核对")
 
 
 def current(data, admin=False):
@@ -104,6 +138,8 @@ def current(data, admin=False):
         raise LoanError("申请已变化，请刷新核对")
     if not loan and (admin or data.get("loan_id")):
         raise LoanError("请先核对旧记录并完成借阅迁移")
+    if loan:
+        claim(loan, data.get("version"))
     return row, loan
 
 
@@ -119,7 +155,6 @@ def apply_return(data, now):
         raise LoanError("申请已处理，请刷新核对")
     if loan:
         loan.pending_on = now.date()
-        loan.version += 1
     return dict(msg="归还申请已提交", borrownum=count - 1, returnnum=pending + 1, ischecking=1,
                 version=loan.version if loan else None)
 
@@ -133,7 +168,6 @@ def review(data, now, approve):
         row.borrownum += pending
         row.returnnum, row.ischecking = 0, -1
         loan.pending_on = None
-        loan.version += 1
         return dict(msg="归还申请已驳回")
 
     history = db.session.get(bookBorrowHistory, loan.history_id, with_for_update=True)
@@ -150,7 +184,6 @@ def review(data, now, approve):
         loan.returned_on = now.date()
         loan.active_id = None
         db.session.delete(row)
-    loan.version += 1
     db.session.flush()
     restored = bookitem.query.filter(bookitem.bid == loan.book_id, bookitem.number.isnot(None)).update(
         {bookitem.number: bookitem.number + pending}, synchronize_session=False)
@@ -174,5 +207,5 @@ def pay(data, now):
     if not changed:
         raise LoanError("账单已处理，请刷新核对")
     if loan:
-        loan.version += 1
+        claim(loan, loan.version)
     return dict(msg="已模拟缴费", ispayfine=1)

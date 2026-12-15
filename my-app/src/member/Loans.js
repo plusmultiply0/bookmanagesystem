@@ -8,6 +8,11 @@ import { BookCover } from '../preview/BookItem';
 import useReaderList from './useReaderList';
 import './Loans.css';
 
+function requestId() {
+    // 只用于标识一次确认操作，账号身份由后端登录会话确定。
+    return window.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2);
+}
+
 function localDate(date) {
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
         .map(value => String(value).padStart(2, '0')).join('-');
@@ -50,7 +55,7 @@ export function useLoans(username, message, onStock) {
         const dates = loanDates(new Date());
         // 再借是新流水，最终应还日由服务端确认。
         trigger.current = button;
-        setRequest({ book, previous, overdue, dates });
+        setRequest({ book, previous, overdue, dates, requestId: requestId() });
         setUncertain(false);
         setVisible(true);
     }
@@ -64,10 +69,12 @@ export function useLoans(username, message, onStock) {
         try {
             const { data } = await borrowBook({
                 borrowusr: username, name: book.name, book_id: Number(book.key), isbn: book.isbn,
+                request_id: request.requestId,
                 borrownum: 1, ...dates, timestamp,
             });
             onStock(book.key, data.number ?? book.number - 1);
-            setItems(list => [...list, { book_id: Number(book.key), name: book.name, number: 1,
+            if (data.replayed) retry();
+            else setItems(list => [...list, { book_id: Number(book.key), name: book.name, number: 1,
                 isreturnbook: 0, borrowtimestamp: timestamp, ...dates, ...data.loan }]);
             setRevision(value => value + 1);
             setVisible(false);
