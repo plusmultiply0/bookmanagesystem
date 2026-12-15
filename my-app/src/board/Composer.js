@@ -37,7 +37,21 @@ async function uploadImage(file, onProgress) {
 }
 
 export default function Composer({ username, parent, onPublished, onCancel }) {
-    const [text, setText] = useState('');
+    const draftKey = JSON.stringify(['board-draft', localStorage.getItem('admin') === 'true', username, parent?.id]);
+    const [text, setText] = useState(() => {
+        try { return sessionStorage.getItem(draftKey) || ''; }
+        catch { return ''; }
+    });
+    const sending = useRef(false);
+    function edit(value) {
+        setText(value);
+        try {
+            if (value) sessionStorage.setItem(draftKey, value);
+            else sessionStorage.removeItem(draftKey);
+        } catch {
+            // 禁用浏览器存储时，仍可在本页编辑和重试。
+        }
+    }
     const [image, setImage] = useState(null);
     const [progress, setProgress] = useState(null);
     const [uploadFailed, setUploadFailed] = useState(false);
@@ -70,7 +84,8 @@ export default function Composer({ username, parent, onPublished, onCancel }) {
 
     async function submit(event) {
         event.preventDefault();
-        if (busy || (!text.trim() && !image) || text.length > limit) return;
+        if (sending.current || (!text.trim() && !image) || text.length > limit) return;
+        sending.current = true;
         setBusy(true);
         setError('');
         setUploadFailed(false);
@@ -93,30 +108,31 @@ export default function Composer({ username, parent, onPublished, onCancel }) {
             setError(failedImage ? '图片上传失败，请重试或移除图片。' : '发布失败，已保留内容，请稍后重试。');
             return;
         } finally {
+            sending.current = false;
             setBusy(false);
         }
-        setText('');
+        edit('');
         replaceImage(null);
         onPublished();
     }
 
     return (
         <form className={parent ? 'board-editor is-reply' : 'board-editor board-panel'}
-            aria-label={label} onSubmit={submit}>
+            aria-label={label} aria-busy={busy} onSubmit={submit}>
             {!parent && <div className="board-writer"><Monogram name={username} />
                 <h2><label htmlFor="board-draft">写留言</label></h2>
             </div>}
             <textarea ref={editor} id={parent ? undefined : 'board-draft'} aria-label={label} maxLength={limit}
                 rows={parent ? 2 : 3} autoFocus={Boolean(parent)} disabled={busy} value={text}
                 placeholder={parent ? '回复 ' + parent.fromId + '…' : '最近想读哪本书？写下书名、作者，或分享你的想法…'}
-                onChange={event => setText(event.target.value)} />
+                onChange={event => edit(event.target.value)} />
             {image && <Attachment file={image} disabled={busy} onRemove={() => replaceImage(null)} />}
             {progress !== null && <div role="status" className="board-progress">
                 <progress value={progress} max="100" aria-label="图片上传进度" />正在上传 {progress}%
             </div>}
             {error && <p role="alert">{error}</p>}
             <div className="board-tools">
-                <EmojiPicker editor={editor} text={text} onChange={setText} disabled={busy} />
+                <EmojiPicker editor={editor} text={text} onChange={edit} disabled={busy} />
                 {!parent && <>
                     <input ref={picker} type="file" hidden aria-label="选择留言图片"
                         accept="image/png,image/jpeg,image/webp,image/gif" onChange={chooseImage} />
@@ -126,7 +142,7 @@ export default function Composer({ username, parent, onPublished, onCancel }) {
                 </>}
                 <span className="board-count">{text.length} / {limit}</span>
                 {parent && <button type="button" className="board-tool" onClick={onCancel} disabled={busy}>取消</button>}
-                <button className="preview-action primary" type="submit" disabled={busy || (!text.trim() && !image)}>
+                <button className="preview-action primary" type="submit" disabled={busy || (!text.trim() && !image) || text.length > limit}>
                     <SendOutlined aria-hidden="true" />{busy ? '发布中…' : uploadFailed ? '重试发布' : parent ? '发布回复' : '发布留言'}
                 </button>
             </div>

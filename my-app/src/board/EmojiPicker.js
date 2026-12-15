@@ -20,7 +20,7 @@ export default function EmojiPicker({ editor, text, onChange, disabled }) {
         onChange(text.slice(0, start) + emoji + text.slice(end));
         setOpen(false);
         requestAnimationFrame(() => {
-            if (!input.isConnected) return;
+            if (!input?.isConnected) return;
             input.focus();
             input.setSelectionRange(start + emoji.length, start + emoji.length);
         });
