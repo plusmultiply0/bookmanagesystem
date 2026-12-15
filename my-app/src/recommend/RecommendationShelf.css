@@ -1,3 +1,6 @@
+.shelf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.shelf-page { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.taste-shelf .shelf-intro { border-inline-start: 3px solid var(--gold); padding-left: 12px; }
 .taste-shelf > p, .taste-shelf .study-empty {
     color: var(--muted);
     margin: 0 0 14px;
@@ -34,6 +37,7 @@
     margin: 8px 0 0;
     color: #8b5c22;
     font-size: 13px;
+    line-height: 1.65;
     white-space: normal;
     overflow-wrap: anywhere;
 }

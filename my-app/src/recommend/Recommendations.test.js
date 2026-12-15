@@ -10,6 +10,10 @@ jest.mock('axios', () => {
 });
 
 const book = { key: 1, name: '月下', type: '文学', number: 3, isbn: '123' };
+const endpoint = '/api/recommendations';
+const response = { items: [{ ...book, reason: '图书内容与你的阅读兴趣相近', reason_source: 'local' }],
+    cold_start: false, batch: 0, batches: 3, next_batch: 1, rerank_status: 'local' };
+const loadShelf = jest.fn();
 const counts = [
     { type: '推理', value: 3 }, { type: '文学', value: 4 }, { type: '科幻', value: 2 },
     { type: '历史', value: 1 }, { type: '文学', value: 1 }, { type: '传记', value: 1 },
@@ -28,13 +32,13 @@ beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('loggedUser', '读者甲');
     axios.get.mockReset();
-    axios.post.mockReset().mockImplementation(async url => ({
-        data: url === '/userrecommend' ? [book] : { number: 2 },
-    }));
+    loadShelf.mockReset().mockResolvedValue({ data: response });
+    axios.post.mockReset().mockResolvedValue({ data: { number: 2 } });
 });
 
 function visit(categories = counts) {
     axios.get.mockImplementation(async url => {
+        if (url === endpoint) return loadShelf();
         if (url === '/userprofilealldata') {
             return { data: typeof categories === 'function' ? categories() : categories };
         }
@@ -43,25 +47,29 @@ function visit(categories = counts) {
     return render(<MemoryRouter initialEntries={['/home/userProfile']}><LibraryRoutes /></MemoryRouter>);
 }
 
-test('画像、图表和推荐共享一次统计，去掉空类别，排序取前三并显示推荐依据', async () => {
+test('阅读统计独立加载，推荐接口只传分页参数并展示后端理由', async () => {
     visit();
-    expect(await screen.findByText('你在「文学」有 5 条记录')).toBeVisible();
+    expect(await screen.findByText('图书内容与你的阅读兴趣相近')).toBeVisible();
     expect(await screen.findByText('借阅与收藏共 13 次')).toBeVisible();
     expect(screen.getByText('38.5%')).toBeVisible();
     expect(within(screen.getByLabelText('偏好类别')).getAllByRole('listitem')
         .map(node => node.textContent)).toEqual(['文学', '推理', '科幻']);
-    expect(calls('/userrecommend')[0][1]).toEqual({ tagarray: ['文学', '推理', '科幻'] });
+    expect(calls(endpoint)[0][1].params).toEqual({ limit: 6, batch: 0 });
+    expect(calls('/userrecommend')).toHaveLength(0);
     expect(calls('/userprofilealldata')).toHaveLength(1);
     expect(calls('/userprofile')).toHaveLength(0);
     fireEvent.click(button('查看全部 6 类'));
     expect(button('收起类别')).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(button('重新生成'));
-    await waitFor(() => expect(calls('/userrecommend')).toHaveLength(2));
+    await waitFor(() => expect(calls(endpoint)).toHaveLength(2));
     expect(calls('/userprofilealldata')).toHaveLength(2);
 });
 
-test('新读者直接去馆藏或排行，不请求空书单', async () => {
+test('新读者可查看热门书架和馆藏入口', async () => {
+    loadShelf.mockResolvedValueOnce({ data: { ...response, cold_start: true } });
     visit([]);
+    expect(await screen.findByText(/先看看馆里/)).toBeVisible();
+    expect(screen.getByText(book.name)).toBeVisible();
     expect(await screen.findByText('浏览馆藏')).toHaveAttribute('href', '/home/bookList');
     expect(screen.getAllByText('热门排行').at(-1)).toHaveAttribute('href', '/home/hotRanking');
     expect(screen.queryByText('阅读偏好词云')).not.toBeInTheDocument();
@@ -70,28 +78,29 @@ test('新读者直接去馆藏或排行，不请求空书单', async () => {
 
 test('类别加载失败可重试，推荐失败单独重试', async () => {
     const load = jest.fn().mockImplementationOnce(() => { throw new Error('offline'); }).mockReturnValue(counts);
-    axios.post.mockRejectedValueOnce(new Error('offline'));
+    loadShelf.mockRejectedValueOnce(new Error('offline'));
     visit(load);
     fireEvent.click(await screen.findByText('重新加载阅读画像'));
     fireEvent.click(await screen.findByText('重新加载推荐图书'));
     expect(await screen.findByText(book.name)).toBeVisible();
     expect(calls('/userprofilealldata')).toHaveLength(2);
-    expect(calls('/userrecommend')).toHaveLength(2);
+    expect(calls(endpoint)).toHaveLength(2);
 });
 
 test('换一批期间禁用按钮，失败保留原书单，重试只刷新书架', async () => {
     visit();
     await screen.findByText(book.name);
     let rejectRequest;
-    axios.post.mockImplementationOnce(() => new Promise((resolve, reject) => { rejectRequest = reject; }));
+    loadShelf.mockImplementationOnce(() => new Promise((resolve, reject) => { rejectRequest = reject; }));
     fireEvent.click(button('换一批'));
     expect(button('加载中')).toBeDisabled();
+    expect(calls(endpoint)[1][1].params.batch).toBe(1);
     rejectRequest(new Error('offline'));
     expect(await screen.findByText(/换一批失败/)).toBeVisible();
     expect(screen.getByText(book.name)).toBeVisible();
     fireEvent.click(button('换一批'));
     expect(await screen.findByText(/与上一批相同/)).toBeVisible();
-    axios.post.mockResolvedValueOnce({ data: [{ ...book, name: '春潮', key: 2 }] });
+    loadShelf.mockResolvedValueOnce({ data: { ...response, items: [{ ...response.items[0], name: '春潮', key: 2 }] } });
     fireEvent.click(button('换一批'));
     expect(await screen.findByText('春潮')).toBeVisible();
     expect(screen.queryByText(book.name)).not.toBeInTheDocument();
@@ -117,14 +126,14 @@ test('详情同步收藏和库存，Esc 优先关闭借阅确认，操作后不�
     expect(await card.findByText('可借 2 本')).toBeVisible();
     expect(card.getByText('再借')).toBeEnabled();
     expect(screen.getByText(/借阅或收藏有更新/)).toBeVisible();
-    expect(calls('/userrecommend')).toHaveLength(1);
+    expect(calls(endpoint)).toHaveLength(1);
 });
 
 test('离开页面时取消在途的推荐请求', async () => {
-    axios.post.mockImplementation(() => new Promise(() => {}));
+    loadShelf.mockImplementation(() => new Promise(() => {}));
     const { unmount } = visit();
-    await waitFor(() => expect(calls('/userrecommend')).toHaveLength(1));
-    const { signal } = calls('/userrecommend')[0][2];
+    await waitFor(() => expect(calls(endpoint)).toHaveLength(1));
+    const { signal } = calls(endpoint)[0][1];
     unmount();
     expect(signal.aborted).toBe(true);
 });

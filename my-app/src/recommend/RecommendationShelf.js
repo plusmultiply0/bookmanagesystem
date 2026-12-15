@@ -8,66 +8,68 @@ import SectionState from '../profile/SectionState';
 import { ReadingActivity, useReadingActivity } from './ReadingActivity';
 import './RecommendationShelf.css';
 
-function useRecommendations(tags) {
-    const [batch, setBatch] = useState(0);
-    const [result, setResult] = useState({ items: null, loading: true });
+function useRecommendations() {
+    const [request, setRequest] = useState({ batch: 0 });
+    const [result, setResult] = useState({ loading: true });
 
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
-        getRecommendations(tags, signal).then(({ data }) => {
+        getRecommendations(request.batch, signal).then(({ data }) => {
             if (signal.aborted) return;
-            if (!Array.isArray(data) || data.some(book => book?.key == null)) throw new Error();
-            setResult(({ items }) => ({
-                items: data,
-                same: data.length > 0 && items?.length === data.length &&
-                    data.every((book, index) => book.key === items[index].key),
+            if (!Array.isArray(data?.items) || !Number.isInteger(data.next_batch) ||
+                data.items.some(book => book?.key == null || typeof book.reason !== 'string')) throw new Error();
+            setResult(({ shelf }) => ({
+                shelf: data,
+                same: data.items.length > 0 && shelf?.items.length === data.items.length &&
+                    data.items.every((book, index) => book.key === shelf.items[index].key),
             }));
         }).catch(() => {
-            if (!signal.aborted) setResult(({ items }) => ({ items, failed: true }));
+            if (!signal.aborted) setResult(({ shelf }) => ({ shelf, failed: true }));
         });
         return () => controller.abort();
-    }, [tags, batch]);
+    }, [request]);
 
-    function refresh() {
-        setResult({ items: result.items, loading: true });
-        setBatch(n => n + 1);
+    function load(batch) {
+        setResult({ shelf: result.shelf, loading: true });
+        setRequest({ batch });
     }
 
-    return { ...result, refresh };
+    return { ...result, load };
 }
 
-export default function RecommendationShelf({ tags, categories }) {
+export default function RecommendationShelf() {
     const { renderActions, username } = useOutletContext();
-    const { items, loading, failed, same, refresh } = useRecommendations(tags);
-    const books = useBookStock(items);
-    const trackView = useReadingActivity(username, items, 'recommend', books);
+    const { shelf, loading, failed, same, load } = useRecommendations();
+    const books = useBookStock(shelf?.items);
+    const trackView = useReadingActivity(username, shelf, 'recommend', books);
 
     return (
         <section className="taste-shelf" aria-labelledby="shelf-title">
             <header className="taste-heading">
                 <h2 id="shelf-title"><ReadOutlined aria-hidden="true" />为你推荐</h2>
-                {items && <button className="preview-action" disabled={loading} onClick={refresh}>
-                    {loading ? <><LoadingOutlined aria-hidden="true" />加载中</>
-                        : <><SwapOutlined aria-hidden="true" />换一批</>}
-                </button>}
+                {shelf?.batches > 1 && <div className="shelf-controls">
+                    <span className="shelf-page">第 {shelf.batch + 1} / {shelf.batches} 批</span>
+                    <button className="preview-action" disabled={loading} onClick={() => load(shelf.next_batch)}>
+                        {loading ? <><LoadingOutlined aria-hidden="true" />加载中</>
+                            : <><SwapOutlined aria-hidden="true" />换一批</>}
+                    </button>
+                </div>}
             </header>
-            {!items && <SectionState title="推荐图书" failed={failed} retry={refresh} />}
-            {items && failed && <p role="alert">换一批失败，已保留上次结果，请稍后重试。</p>}
+            {!shelf && <SectionState title="推荐图书" failed={failed} retry={() => load(0)} />}
+            {shelf && failed && <p role="alert">换一批失败，已保留上次结果，请稍后重试。</p>}
             {same && <p role="status">这次推荐与上一批相同，可以再换一批。</p>}
-            {items?.length === 0 && <p>暂无匹配的图书，请稍后再试。</p>}
+            {shelf?.cold_start && books.length > 0 && (
+                <p className="shelf-intro">先看看馆里有哪些可借好书。浏览、收藏或借阅后，书单会逐渐贴近你的兴趣。</p>
+            )}
+            {books?.length === 0 && <p role="status">暂时没有新的可借图书，请稍后再来看看。</p>}
             <div className="taste-books" aria-busy={Boolean(loading)}>
                 <ReadingActivity.Provider value={trackView}>
-                {books?.map(book => {
-                    const match = categories.find(item => item.type === book.type);
-                    return (
+                    {books?.map(book => (
                         <BookItem key={book.key} book={book} actions={renderActions(book)}>
-                            {match && <p className="taste-reason">
-                                你在「{match.type}」有 {match.value} 条记录
-                            </p>}
+                            <p className="taste-reason">{book.reason}</p>
                         </BookItem>
-                    );
-                })}
+                    ))}
                 </ReadingActivity.Provider>
             </div>
         </section>

@@ -61,7 +61,7 @@ export async function getCategories(username, signal) {
     // 接口按集合返回类别，同次数的类别也要有稳定的次序。
     const counts = new Map();
     for (const row of data) {
-        // 推荐接口按类别原文精确查找，不能改变用于查询的有效名称。
+        // 图表与标签沿用类别原文。
         const type = typeof row?.type === 'string' && row.type.trim() ? row.type : '';
         const value = Number(row?.value);
         if (type && Number.isSafeInteger(value) && value > 0) {
@@ -73,6 +73,6 @@ export async function getCategories(username, signal) {
     return { data: categories };
 }
 
-export function getRecommendations(tags, signal) {
-    return api.post('/userrecommend', { tagarray: tags }, { signal });
+export function getRecommendations(batch, signal) {
+    return api.get('/api/recommendations', { params: { limit: 6, batch }, signal });
 }

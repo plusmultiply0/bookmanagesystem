@@ -14,7 +14,7 @@ function FirstRead() {
         <div className="taste-guide">
             <ReadOutlined aria-hidden="true" />
             <h3>从一本喜欢的书开始</h3>
-            <p>借阅或收藏图书后，回到这里查看阅读偏好和推荐书单。</p>
+            <p>借阅或收藏图书后，这里会展示你的阅读类别。</p>
             <div>
                 <Link className="preview-action primary" to="/home/bookList">
                     <BookOutlined aria-hidden="true" />浏览馆藏
@@ -29,6 +29,7 @@ function FirstRead() {
 
 export default function UserProfile() {
     const { username, revisions } = useOutletContext();
+    const [generation, setGeneration] = useState(0);
     const [baseline, setBaseline] = useState(revisions);
     const changed = revisions.borrow !== baseline.borrow || revisions.collect !== baseline.collect;
     const { items, failed, retry } = useReaderList(getCategories, username);
@@ -39,7 +40,7 @@ export default function UserProfile() {
             <header className="taste-banner">
                 <div className="library-width library-copy">
                     <h1>个性推荐<span aria-hidden="true">薦讀</span></h1>
-                    <p>从你的借阅与收藏中，<span>发现下一本好书。</span></p>
+                    <p>从你的阅读兴趣中，<span>发现下一本好书。</span></p>
                 </div>
             </header>
             <div className="library-width preview-content taste-content">
@@ -53,6 +54,7 @@ export default function UserProfile() {
                         )}
                         {items && <button className="preview-action" onClick={() => {
                             setBaseline(revisions);
+                            setGeneration(n => n + 1);
                             retry();
                         }}>
                             <ReloadOutlined aria-hidden="true" />重新生成
@@ -69,7 +71,7 @@ export default function UserProfile() {
                     )}
                     {items?.length === 0 && <FirstRead />}
                 </section>
-                {tags?.length > 0 && <RecommendationShelf tags={tags} categories={items} />}
+                <RecommendationShelf key={generation} />
             </div>
         </>
     );
