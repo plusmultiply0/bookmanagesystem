@@ -4,7 +4,6 @@ import { BorrowList, BorrowHistory } from './borrow';
 import { CollectList } from './collect'
 import { InfoCheck, ReaderManage } from './selfadmin'
 import { ProtectedRoute, ProtectResult, PageNotFound } from './other'
-import { MessageBoard } from './messageboard'
 import { DefaultRecord } from './defaultrecord'
 
 export default function AccountRoutes() {
@@ -13,7 +12,6 @@ export default function AccountRoutes() {
       <Routes>
         <Route path='/permissionerror' element={<ProtectResult/>}/>
         <Route path='/home' element={<ProtectedRoute><Home /></ProtectedRoute>}>
-          <Route path='/home/messageBoard' element={<MessageBoard />} />
           <Route path='/home/borrowList' element={<BorrowList/>}/>
           <Route path='/home/borrowHistory' element={<BorrowHistory />} />
           <Route path='/home/defaultRecord' element={<DefaultRecord />} />

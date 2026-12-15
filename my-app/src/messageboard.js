@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Descriptions, Button, Modal, Form, Input, Typography, List, Skeleton, message, Space, Row, Col, Tag, Upload, Image } from 'antd';
 import { LaptopOutlined, SmileOutlined, BookOutlined, PictureOutlined, LikeOutlined, LikeFilled, DeleteOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import axios from 'axios'
+import CollectionFrame from './components/CollectionFrame';
+import ReaderHeader from './member/ReaderHeader';
 
 const { TextArea } = Input;
 const { Title } = Typography;
@@ -645,4 +647,11 @@ const NewContent = (props) => {
     )
 }
 
-export { MessageBoard }
+export default function BoardPage() {
+    const username = localStorage.getItem('loggedUser');
+    return (
+        <CollectionFrame header={<ReaderHeader />}>
+            <MessageBoard key={username} />
+        </CollectionFrame>
+    );
+}
