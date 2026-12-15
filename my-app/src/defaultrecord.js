@@ -1,3 +1,4 @@
+import { orderBills } from './loans/loanOrder';
 import LedgerTools, { useLedger, matches, Period, Choice } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { useRef, useState } from 'react';
@@ -25,8 +26,9 @@ export function DefaultRecord({ username }) {
     const paid = records.filter(row => row.bill.paid);
     const sum = unpaid.reduce((total, row) => total + row.bill.amount, 0);
     const selected = matches({ all: records, unpaid, open, paid }[filter], ledger.q);
-    const visible = selected.filter(row => !ledger.q.returned
+    const filtered = selected.filter(row => !ledger.q.returned
         || (ledger.q.returned === 'yes') === (Number(row.isreturnbook) === 1));
+    const visible = orderBills(filtered, ledger.q.order);
     return (
         <>
             <Summary label="违约概览" active={filter} onSelect={status => ledger.change({ status })} metrics={[
@@ -42,6 +44,9 @@ export function DefaultRecord({ username }) {
                 }} />
                 <Choice ledger={ledger} field="returned" label="归还状态"
                     options={{ '': '全部归还状态', no: '未归还', yes: '已归还' }} />
+                <Choice ledger={ledger} field="order" label="账单排序" options={{
+                    '': '默认排序', amount: '金额从高到低', low: '金额从低到高', days: '超期最长', shortest: '超期最短',
+                }} />
             </LedgerTools>}
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
             <RecordState source={source} page="fees" size={visible.length}

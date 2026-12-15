@@ -16,3 +16,11 @@ export function orderLoans(rows, order) {
     }[order];
     return compare ? [...rows].sort(compare) : rows;
 }
+
+export function orderBills(rows, order) {
+    const orders = {
+        amount: (a, b) => b.bill.amount - a.bill.amount, low: (a, b) => a.bill.amount - b.bill.amount,
+        days: (a, b) => b.bill.days - a.bill.days, shortest: (a, b) => a.bill.days - b.bill.days,
+    };
+    return orders[order] ? [...rows].sort(orders[order]) : rows;
+}
