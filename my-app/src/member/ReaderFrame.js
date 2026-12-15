@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { message } from 'antd';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useMatch } from 'react-router-dom';
 import CollectionFrame from '../components/CollectionFrame';
 import { StockContext } from '../hooks/useBookStock';
 import BookDetail from '../preview/BookDetail';
@@ -21,7 +21,8 @@ function StatusError({ label, retry }) {
 function ReaderContent({ username }) {
     const [notice, holder] = message.useMessage();
     const [stock, setStock] = useState(new Map());
-    const collections = useCollections(username, notice);
+    const onShelf = Boolean(useMatch('/home/collectList'));
+    const collections = useCollections(username, notice, onShelf);
     const loans = useLoans(username, notice, (key, number) =>
         setStock(previous => new Map(previous).set(key, number)));
 

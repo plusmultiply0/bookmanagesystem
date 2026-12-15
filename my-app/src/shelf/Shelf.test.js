@@ -49,3 +49,28 @@ test('收藏从账号读取一次，详情借阅后封面、库存、统计和�
     expect(screen.getByLabelText('收藏概览')).toHaveTextContent('当前可借0本已借完2本');
     expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({ borrowusr: '林知秋', name: book.name }));
 });
+
+test('取消失败保留收藏，重试成功后原地移除并更新统计', async () => {
+    visit([book, other]);
+    await screen.findByText(book.name);
+    axios.post.mockRejectedValueOnce(new Error('offline'));
+    const remove = card(book.name).getByRole('button', { name: '取消收藏' });
+    fireEvent.click(remove);
+    await screen.findByText('收藏状态更新失败，请重试');
+    fireEvent.click(remove);
+    await waitFor(() => expect(screen.queryByText(book.name)).toBeNull());
+    expect(screen.getByLabelText('收藏概览')).toHaveTextContent('全部收藏1本');
+    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '林知秋', isbn: book.isbn, isCollect: true });
+    expect(axios.get.mock.calls.filter(([url]) => url === '/collectdata')).toHaveLength(1);
+});
+
+test('从馆藏新增后进入收藏书架，读取真实日期而非显示缺失书目', async () => {
+    const load = jest.fn().mockReturnValueOnce([]).mockReturnValue([book]);
+    visit(load, [], '/home/bookList');
+    await screen.findByText(book.name);
+    fireEvent.click(card(book.name).getByRole('button', { name: '收藏' }));
+    await screen.findByText('已加入我的收藏');
+    fireEvent.click(screen.getByRole('link', { name: '我的收藏' }));
+    expect(await screen.findByText(/2026-03-15 收藏/)).toBeVisible();
+    expect(load).toHaveBeenCalledTimes(2);
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function useReaderList(load, username) {
     const [items, setItems] = useState(null);
@@ -18,5 +18,6 @@ export default function useReaderList(load, username) {
         return () => controller.abort();
     }, [username, attempt, load]);
 
-    return { items, setItems, failed, retry: () => setAttempt(n => n + 1) };
+    const retry = useCallback(() => setAttempt(n => n + 1), []);
+    return { items, setItems, failed, retry };
 }
