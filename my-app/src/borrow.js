@@ -81,7 +81,8 @@ const BorrowHistory = ({ username }) => {
     const rows = (source.items || []).map(row => ({
         ...row, days: elapsed(row.borrowdate, row.returndate || today),
     })).sort((a, b) => (day(b.borrowdate) ?? -Infinity) - (day(a.borrowdate) ?? -Infinity));
-    const visible = matches(rows, ledger.q);
+    const visible = matches(rows, ledger.q).filter(row => ledger.q.status === 'all'
+        || Boolean(row.returndate) === (ledger.q.status === 'returned'));
     const completed = rows.filter(row => row.returndate);
     const valid = completed.filter(row => row.days != null);
     const average = valid.length
@@ -98,6 +99,8 @@ const BorrowHistory = ({ username }) => {
             {rows.length > 0 && <LedgerTools ledger={ledger}>
                 <Period ledger={ledger} rows={rows} />
                 <Categories ledger={ledger} rows={rows} />
+                <Choice field="status" label="归还状态" ledger={ledger}
+                    options={{ all: '全部状态', returned: '已归还', open: '未归还' }} />
             </LedgerTools>}
             <RecordState source={source} page="history" size={visible.length} clear={ledger.filtered ? ledger.clear : null}>
                 <div className="ledger-heading">
