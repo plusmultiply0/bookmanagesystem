@@ -57,6 +57,30 @@ class AccountTests(TestCase):
         response = verified_login(self.client, username=name, password="Secret7!")
         return {"Authorization": "Bearer " + response.get_json()["access_token"]}
 
+    def test_board_requests_use_current_session(self):
+        headers = self.register()
+        paths = ("/addmbcomment", "/mbcommentlike", "/mbuploadimages", "/settopmbcomment", "/deletembcomment")
+        for path in paths:
+            self.assertEqual(self.client.post(path).status_code, 401)
+        self.assertEqual(self.client.get("/mbcommentdata").status_code, 401)
+        self.assertEqual(self.client.delete("/deletembpic/sample.jpg").status_code, 401)
+        for path in ("/settopmbcomment", "/deletembcomment"):
+            self.assertEqual(self.client.post(path, headers=headers, json={}).status_code, 403)
+        item = dict(type="parent", fromId="书友", createTime="1777777777777",
+                    content="借阅建议", likeNum=0, settop=0)
+        for fields, code in (({"fromId": "其他"}, 403), ({"settop": 1}, 400), ({}, 200)):
+            result = self.client.post("/addmbcomment", json={**item, **fields}, headers=headers)
+            self.assertEqual(result.status_code, code)
+        posts = self.client.get("/mbcommentdata", headers=headers).get_json()
+        self.assertEqual([post["content"] for post in posts], ["借阅建议"])
+        reply = dict(type="child", fromId="书友", commentId=posts[0]["id"],
+                     createTime="1777777777778", content="补充")
+        self.assertEqual(self.client.post("/addmbcomment", headers=headers, json=reply).status_code, 200)
+        self.security.query.one().version = "rotated-test-version"
+        self.db.session.commit()
+        self.assertEqual(self.client.get("/mbcommentdata", headers=headers).status_code, 401)
+        self.assertEqual(self.client.post("/addmbcomment", headers=headers, json=reply).status_code, 401)
+
     def test_private_routes_require_matching_identity(self):
         headers = self.register()
         for path in ("/selfdata", "/selfidea", "/userprofilealldata", "/collectdata",

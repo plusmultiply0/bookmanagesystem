@@ -15,7 +15,9 @@ READER = {"collectdata", "tocollect", "borrowdata", "toborrow", "beforetoreturn"
 MANAGEMENT = {"usrdata", "usrsexdata", "usrcollectdata", "usrcollectanalysisdata",
               "usrborrowdata", "usrborrowanalysisdata", "usrborrowlistdata",
               "toeditusr", "todelusr", "toreturn", "denyreturn"}
-PRIVATE = PROFILE | READER | MANAGEMENT
+BOARD = {"messagebcdata", "addmbcomment", "mbcommentlike", "mbuploadimages"}
+BOARD_ADMIN = {"settopmbcomment", "deletembcomment", "delete_image"}
+PRIVATE = PROFILE | READER | MANAGEMENT | BOARD | BOARD_ADMIN
 
 
 def session_account(claims, lock=False):
@@ -44,11 +46,14 @@ def authorize_account():
     if not pair:
         return jsonify(msg="登录已失效，请重新登录"), 401
     g.account, g.security = pair
-    if endpoint in MANAGEMENT:
+    if endpoint in MANAGEMENT or endpoint in BOARD_ADMIN:
         if g.security.role != "admin":
             return jsonify(msg="需要管理员权限"), 403
         return
 
+    if endpoint == "mbuploadimages":
+        # 上传请求是 multipart，不解析为普通 JSON 表单。
+        return
     if endpoint == "selfavatar" and not request.is_json:
         # 文件大小先由头像处理器检查，再解析 multipart。
         data = {}
@@ -56,6 +61,11 @@ def authorize_account():
         data = request.args if request.method in ("GET", "HEAD") else request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify(msg="请求格式错误"), 400
+    if endpoint == "addmbcomment":
+        if data.get("fromId") != g.account.username:
+            return jsonify(msg="账号不匹配"), 403
+        if data.get("type") == "parent" and (data.get("settop") != 0 or data.get("likeNum") != 0):
+            return jsonify(msg="新留言不能预设置顶或点赞数"), 400
     # 兼容旧版借阅和收藏表单，但只允许使用令牌所属的账号。
     key = "borrowusr" if endpoint in {"toborrow", "beforetoreturn"} else "username"
     if (endpoint in READER or key in data) and data.get(key) != g.account.username:
