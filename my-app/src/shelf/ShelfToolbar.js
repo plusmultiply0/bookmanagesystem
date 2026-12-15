@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { DownloadOutlined, LoadingOutlined, SearchOutlined } from '@ant-design/icons';
 import { message } from 'antd';
 import ShelfViews from './ShelfViews';
+import { fields } from './query';
 import './ShelfToolbar.css';
-
-const fields = {
-    name: '书名', author: '作者', isbn: 'ISBN', type: '分类', publish: '出版社',
-};
 
 export default function ShelfToolbar({ field, setField, query, setQuery, books, grid, setGrid }) {
     const [exporting, setExporting] = useState(false);
@@ -34,7 +31,7 @@ export default function ShelfToolbar({ field, setField, query, setQuery, books, 
                     {Object.entries(fields).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </select>
                 <SearchOutlined aria-hidden="true" />
-                <input type="search" aria-label="搜索我的收藏" placeholder={'在收藏中搜索' + fields[field]}
+                <input type="search" aria-label="搜索我的收藏" placeholder={field === 'all' ? '书名、作者、ISBN 等' : '在收藏中搜索' + fields[field]}
                     value={query} onChange={event => setQuery(event.target.value)} />
             </div>
             {query.trim() && <span className="shelf-matches" role="status">找到 {books.length} 本</span>}
