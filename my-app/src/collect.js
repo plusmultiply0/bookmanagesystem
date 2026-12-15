@@ -6,6 +6,7 @@ import ShelfStats from './shelf/ShelfStats';
 import ShelfToolbar from './shelf/ShelfToolbar';
 import ShelfState from './shelf/ShelfState';
 import ShelfResults from './shelf/ShelfResults';
+import './shelf/Responsive.css';
 
 export default function CollectList() {
     const [grid, setGrid] = useState(true);
