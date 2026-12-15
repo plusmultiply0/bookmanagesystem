@@ -15,6 +15,8 @@ class Book:
     available_on: date = date.min
     copies: int = 0
     author: str | None = None
+    name: str | None = None
+    publish: str | None = None
 
 
 @dataclass(frozen=True)
