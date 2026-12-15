@@ -44,7 +44,7 @@ const BorrowList = ({ username }) => {
                 <Categories rows={records} ledger={ledger} />
                 <Choice field="status" ledger={ledger} label="借阅状态" options={{
                     all: '全部状态', normal: '借期充足', soon: '3 天内到期', late: '已逾期',
-                    pending: '归还待审', rejected: '审核未通过', unknown: '日期未知',
+                    pending: '归还待审', rejected: '未通过审核', unknown: '日期未知',
                 }} />
                 <Choice field="order" ledger={ledger} label="借阅排序" options={{
                     '': '默认排序', due: '应还日期从早到晚', remaining: '剩余天数最少优先',
