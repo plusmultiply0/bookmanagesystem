@@ -486,11 +486,15 @@ python -m flask --app libraryms migrate-loans
 
 [热门收藏榜](screenshot/reader-collect.png) · [新书速递](screenshot/reader-new.png) · [手机端排行](screenshot/reader-ranking-mobile.png)
 
-留言板
+#### 留言板
 
-![](screenshot/mb.png)
+从账号菜单打开「留言板」`/home/messageBoard`。在「写留言」里输入读书感想或荐书理由，可添加表情和一张图片。发布前可以预览或移除图片。
 
-![](screenshot/mb1.png)
+![读者留言板上的置顶共读话题、读者回复和留言概览](screenshot/board-overview.png)
+
+切换到「我的留言」可以找回自己发起的讨论。留言可按「最新发布」或「最多点赞」排序，置顶留言始终排在前面。点击「回复」即可在原留言下参与讨论。
+
+[图文留言预览](screenshot/board-compose.png) · [回复共读话题](screenshot/board-reply.png) · [手机端留言板](screenshot/board-mobile.png)
 
 收藏页
 
