@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ArrowUpOutlined, DownOutlined } from '@ant-design/icons';
 import { message } from 'antd';
 import CollectionFrame from './components/CollectionFrame';
@@ -24,17 +24,24 @@ function MessageBoard({ username, admin }) {
     const [failed, setFailed] = useState(false);
     const [revision, setRevision] = useState(0);
     const [notice, holder] = message.useMessage();
-    const actions = useBoardActions(setComments, notice);
+    const loading = useRef(false);
+    const actions = useBoardActions(setComments, notice, () => {
+        // 如果发布后的列表请求与点赞等操作重叠，再取一次最新状态。
+        if (loading.current) setRevision(n => n + 1);
+    });
 
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
+        loading.current = true;
         setFailed(false);
         memberApi.get('/mbcommentdata', { signal }).then(({ data }) => {
             if (!Array.isArray(data)) throw new Error('留言格式异常');
             if (!signal.aborted) setComments(data);
         }).catch(() => {
             if (!signal.aborted) setFailed(true);
+        }).finally(() => {
+            if (!signal.aborted) loading.current = false;
         });
         return () => controller.abort();
     }, [revision]);
@@ -63,7 +70,11 @@ function MessageBoard({ username, admin }) {
             </header>
             <div className="library-width board-layout">
                 <div className="board-main">
-                    <Composer username={username} onPublished={published} />
+                    <Composer username={username} onPublished={() => {
+                        setSort('latest');
+                        setVisible(pageSize);
+                        published();
+                    }} />
                     <section aria-label="读者留言列表" className="board-feed">
                         <FeedToolbar mine={mine} onScope={value => {
                             if (mine !== value) setVisible(pageSize);

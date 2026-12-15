@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { memberApi } from '../api/session';
 
 // 跨筛选和排序保留本页的点赞状态。现有接口只返回总数。
-export default function useBoardActions(setComments, notice) {
+export default function useBoardActions(setComments, notice, onChanged) {
     const pending = useRef(new Set());
     const [busy, setBusy] = useState(new Set());
     const [likes, setLikes] = useState(new Set());
@@ -16,9 +16,11 @@ export default function useBoardActions(setComments, notice) {
             setComments(list => update
                 ? list.map(item => item.id === id ? update(item) : item)
                 : list.filter(item => item.id !== id));
+            onChanged();
             return true;
-        } catch {
-            notice.error('操作失败，请稍后重试');
+        } catch (error) {
+            const status = error.response?.status;
+            if (status !== 401) notice.error(status === 403 ? '当前账号无权执行此操作' : '操作失败，请稍后重试');
             return false;
         } finally {
             pending.current.delete(id);

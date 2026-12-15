@@ -101,11 +101,13 @@ export default function Composer({ username, parent, onPublished, onCancel }) {
                 fromId: username, content: text.trim() + attachment, createTime: Date.now(),
                 ...(parent ? { type: 'child', commentId: parent.id } : { type: 'parent', likeNum: 0, settop: 0 }),
             });
-        } catch {
+        } catch (error) {
+            if (error.response?.status === 401) return;
             const failedImage = Boolean(image && !attachment);
             setUploadFailed(failedImage);
             setProgress(null);
-            setError(failedImage ? '图片上传失败，请重试或移除图片。' : '发布失败，已保留内容，请稍后重试。');
+            if (error.response?.status === 403) setError('登录账号已变化，请刷新后再发布。');
+            else setError(failedImage ? '图片上传失败，请重试或移除图片。' : '发布失败，已保留内容，请稍后重试。');
             return;
         } finally {
             sending.current = false;
