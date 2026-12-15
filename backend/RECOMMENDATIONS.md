@@ -224,3 +224,44 @@ RECOMMEND_LLM_TIMEOUT=12
 | `invalid_response` | 候选编号越界、重复、结构错误或没有合格条目，整批使用本地结果 |
 
 运行 `python -m unittest discover -s tests -p "test_recommend*.py"` 可离线验证候选限制、隐私字段、理由依据、异常回退和单人预览。测试模拟供应商响应，不需要真实密钥。
+
+## 12.5　读者推荐书架
+
+登录读者进入 `/home/userProfile` 即可查看「为你推荐」。原阅读类别图表仍按借阅和收藏统计，书架独立加载。没有偏好分类的新读者也可以查看可借图书。每批展示 6 本，最多轮换 5 批。借阅或收藏后，当前页面保留原书单和操作状态，点击「重新生成」读取最新结果。旧版 `/userrecommend` 保留兼容，新书架不向服务器提交兴趣标签。
+
+### 运行条件
+
+新书架使用 NumPy。已有环境在 `backend` 目录执行以下命令，既有的推荐事件表不会被覆盖。无需重新导入读者或模拟数据。
+
+```powershell
+.\lmsenv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m flask init-recommendations
+python -m uvicorn main:app --host 127.0.0.1 --port 5000
+```
+
+- 在线训练只使用正式读者的已清洗事件。旧流水用于已借过滤和全局热度。不会向读者画像补录历史，也不会读取模拟文件或 `sim_event`。重复书号、缺货和已借过的书不进入书单。
+- 建议使用本地向量索引，缺少索引时保留协同过滤与热门推荐。停用采集或尚未建表时不使用行为画像，仍可显示可借书目。
+- 需要 AI 精选时，安装 `requirements-llm.txt` 并沿用 12.4 的模型配置。普通打开页面、换批、刷新、返回常规推荐均不调用模型。仅当当前读者有画像、模型可用且候选足够时显示「AI 精选」。读者查看数据范围并点击「开始精选」后才请求本批重排，下一次换批回到常规推荐。
+- 请求失败时保留已显示的书单。模型超时或输出无效时，接口返回常规推荐和回退状态。部分重排只标记实际采用 AI 理由的条目。模型请求期间会释放数据库连接，响应前复核会话、书目、可借性和个人行为。如果数据发生影响书单的变化，返回 `changed` 和最新常规推荐，不二次请求模型。
+
+### API
+
+统一入口下的两个接口都需要读者 JWT，只接受查询参数 `limit`（1 至 10，默认 6）和 `batch`（0 至 4，默认 0）。不接受指定用户、额外参数或请求体。批次超过当前可用批次数时循环。以下示例假定 `$token` 已设置为本人的读者令牌，第二个请求可能产生模型费用。
+
+```powershell
+$headers = @{ Authorization = "Bearer $token" }
+$base = 'http://127.0.0.1:5000/api/recommendations'
+Invoke-RestMethod -Headers $headers -Uri "${base}?limit=6&batch=0"
+Invoke-RestMethod -Headers $headers -Method Post -Uri "${base}/rerank?limit=6&batch=0"
+```
+
+返回 `items`、`batch`、`batches`、`next_batch`、`cold_start`、`ai_available` 与 `rerank_status`。每本书沿用馆藏详情字段，另含 `reason` 与 `reason_source`。响应禁止浏览器缓存。参数错误、登录失效、非读者账号分别返回 400、401、403。AI 请求每位读者每分钟最多 5 次，最多同时执行 2 次，超限返回 429 和 `Retry-After`。命中已缓存的精选不占用新请求名额。
+
+### 缓存与验证
+
+书架复用 `REDIS_ENABLED`、连接设置、键前缀和 `REDIS_CACHE_TTL`，有效期上限为 300 秒。Redis 仅保存书目编号、顺序、理由及状态，不保存借阅明细、向量、书目全文或令牌。键按账号、登录版本、有效行为、馆藏、候选集合、批次和推荐模式隔离。个人行为变化会刷新自己的书单，其他读者的浏览不会直接清空本人的缓存。读取缓存时仍由数据库决定权限、可借书目、库存及价格。
+
+Redis 未启用或连接失败时直接计算书单。每个后端进程最多复用一份在线模型 5 分钟，相关行为、书目和索引更新可提前触发重建。不同工作进程不共享内存模型。推荐理由可能反映个人兴趣，应限制缓存访问。普通推荐不依赖外部模型。
+
+在 `backend` 目录运行 `python -m unittest discover -s tests -p "test_recommend*.py"`。如需实测本机 Redis，先设置 `$env:RUN_REDIS_TESTS='1'`。测试使用独立键前缀。前端在 `my-app` 目录运行 `npm test -- --watchAll=false --runInBand src/recommend`。
