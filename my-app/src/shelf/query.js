@@ -13,3 +13,13 @@ export function searchShelf(books, field, keyword) {
         return key === 'isbn' ? isbn && cleanISBN(value).includes(isbn) : value.includes(keyword);
     }));
 }
+
+export function filterShelf(books, status, category, borrowed) {
+    return books.filter(book => {
+        if (category && book.type?.trim() !== category) return false;
+        if (status === 'available') return book.number > 0;
+        if (status === 'empty') return book.number != null && book.number <= 0;
+        if (status === 'borrowed') return borrowed?.has(book.name);
+        return true;
+    });
+}

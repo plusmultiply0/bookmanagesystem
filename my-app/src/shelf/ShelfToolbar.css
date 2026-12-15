@@ -24,7 +24,6 @@
 .shelf-search input:focus-visible { outline: none; }
 .shelf-search input::placeholder { color: #69796f; }
 .shelf-search .anticon { padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font-size: 18px; }
-.shelf-matches { color: var(--muted); }
 .shelf-toolbar .catalog-views { margin-left: auto; }
 .shelf-toolbar .catalog-views button { min-height: 36px; padding-inline: 14px; }
 .shelf-toolbar .shelf-download { min-height: 42px; }

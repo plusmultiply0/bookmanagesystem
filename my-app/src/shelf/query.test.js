@@ -1,4 +1,4 @@
-import { searchShelf } from './query';
+import { filterShelf, searchShelf } from './query';
 
 const a = { name: '江南小记', type: '文学', publish: '秋山书社', isbn: '978-123-X', number: 0, savedOn: '2026-04-01' };
 const b = { name: '月色', author: '江南', isbn: '456', number: 3, savedOn: null };
@@ -13,4 +13,12 @@ test('综合搜索覆盖五个字段，单字段搜索不混入同名作者，�
     expect(searchShelf(books, 'isbn', '978 123x')).toEqual([a]);
     expect(searchShelf(books, 'isbn', '-')).toEqual([]);
     expect(searchShelf(books, 'author', 'null')).toEqual([]);
+});
+
+test('分类、库存和在借状态可与搜索组合，库存未知不算借完', () => {
+    const loans = new Map([['江南小记', {}]]);
+    expect(filterShelf(books, 'empty', '', loans)).toEqual([a]);
+    expect(filterShelf(books, 'available', '', loans)).toEqual([b]);
+    expect(filterShelf(books, 'available', '文学', loans)).toEqual([]);
+    expect(filterShelf(searchShelf(books, 'all', '江南'), 'borrowed', '文学', loans)).toEqual([a]);
 });

@@ -5,7 +5,7 @@ import ShelfViews from './ShelfViews';
 import { fields } from './query';
 import './ShelfToolbar.css';
 
-export default function ShelfToolbar({ field, setField, query, setQuery, books, grid, setGrid }) {
+export default function ShelfToolbar({ field, setField, query, setQuery, books, grid, setGrid, filtered, clear }) {
     const [exporting, setExporting] = useState(false);
     const [notice, holder] = message.useMessage();
 
@@ -34,13 +34,16 @@ export default function ShelfToolbar({ field, setField, query, setQuery, books, 
                 <input type="search" aria-label="搜索我的收藏" placeholder={field === 'all' ? '书名、作者、ISBN 等' : '在收藏中搜索' + fields[field]}
                     value={query} onChange={event => setQuery(event.target.value)} />
             </div>
-            {query.trim() && <span className="shelf-matches" role="status">找到 {books.length} 本</span>}
+            {filtered && <div className="shelf-matches">
+                <span role="status">找到 {books.length} 本</span>
+                {books.length > 0 && <button type="button" onClick={clear}>清空筛选</button>}
+            </div>}
             <ShelfViews grid={grid} onChange={setGrid} />
             <button type="button" className="preview-action shelf-download" onClick={download}
                 disabled={exporting || !books.length} aria-busy={exporting}
-                title={query.trim() ? '导出所有匹配的图书' : '导出全部收藏'}>
+                title={filtered ? '导出所有匹配的图书' : '导出全部收藏'}>
                 {exporting ? <LoadingOutlined /> : <DownloadOutlined aria-hidden="true" />}
-                {exporting ? '正在导出' : query.trim() ? '导出结果' : '导出收藏'}
+                {exporting ? '正在导出' : filtered ? '导出结果' : '导出收藏'}
             </button>
         </div>
     );
