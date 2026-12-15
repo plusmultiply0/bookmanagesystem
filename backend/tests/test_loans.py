@@ -59,3 +59,17 @@ class LoanTests(unittest.TestCase):
         loan = self.issue(book=selected)
         row = self.m.bookBorrowHistory.query.one()
         self.assertEqual(self.ledger.catalog_for([(row, loan), (row, None)]), [other, None])
+
+    def test_owner_key_ignores_changed_display_name_and_separates_roles(self):
+        self.issue()
+        name = self.user.username
+        self.user.username = "已更名"
+        replacement = self.m.normalusr(username=name)
+        admin = self.m.adminusr(username=name)
+        self.db.session.add_all([replacement, admin])
+        self.db.session.commit()
+        self.assertEqual(admin.aid, self.user.nid)
+        for model in self.ledger.LINKS:
+            self.assertEqual(self.ledger.owned(model, self.user).count(), 1)
+            self.assertEqual(self.ledger.owned(model, replacement).count(), 0)
+            self.assertEqual(self.ledger.owned(model, admin).count(), 0)

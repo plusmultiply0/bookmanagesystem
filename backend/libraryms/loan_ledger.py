@@ -2,6 +2,7 @@
 from uuid import uuid4
 
 from libraryms import db
+from libraryms.account_security import account_key
 from libraryms.models import bookitem, bookBorrow, bookBorrowHistory, bookDefaultRecord
 
 
@@ -15,6 +16,9 @@ class LoanRecord(db.Model):
     loan_id = db.Column(db.String(34), primary_key=True, default=new_number)
     book_id = db.Column(db.Integer, db.ForeignKey(bookitem.bid, ondelete="SET NULL"), index=True)
     title = db.Column(db.String(50))
+    __table_args__ = (db.Index("ix_loan_owner", "reader_role", "reader_id"),)
+    reader_role = db.Column(db.String(8))
+    reader_id = db.Column(db.Integer)
     reader_name = db.Column(db.String(30))
     borrowed_on = db.Column(db.Date)
     due_on = db.Column(db.Date)
@@ -35,7 +39,8 @@ def issue_one(reader, book, now, due):
                              borrowtimestamp=str(int(now.timestamp() * 1000)), isreturnbook=0, ispayfine=0)
     db.session.add_all([active, history, bill])
     db.session.flush()
-    loan = LoanRecord(book_id=book.bid, title=book.name, reader_name=reader.username, borrowed_on=now.date(),
+    role, uid = account_key(reader)
+    loan = LoanRecord(reader_role=role, reader_id=uid, book_id=book.bid, title=book.name, reader_name=reader.username, borrowed_on=now.date(),
                       due_on=due, active_id=active.id, history_id=history.id, bill_id=bill.id)
     db.session.add(loan)
     db.session.flush()
@@ -85,3 +90,29 @@ def catalog_for(pairs):
     by_id = {book.bid: book for book in books}
     by_name = unique_titles(books)
     return [by_id.get(loan.book_id) if loan else by_name.get(row.name) for row, loan in pairs]
+
+LINKS = {bookBorrow: LoanRecord.active_id, bookBorrowHistory: LoanRecord.history_id,
+         bookDefaultRecord: LoanRecord.bill_id}
+
+
+def linked(model):
+    return db.session.query(model, LoanRecord).outerjoin(LoanRecord, LINKS[model] == model.id)
+
+
+def owned(model, reader):
+    """流水按角色和账号主键隔离。只对尚未迁移的旧行按账号名兼容读取。"""
+    role, uid = account_key(reader)
+    return linked(model).filter(db.or_(
+        db.and_(LoanRecord.reader_role == role, LoanRecord.reader_id == uid),
+        db.and_(LoanRecord.loan_id.is_(None), model.borrowusr == reader.username),
+    ))
+
+
+def lock_reader(reader):
+    # 同一账号的借入请求先串行检查限额，再按图书编号更新库存。
+    role, uid = account_key(reader)
+    model = type(reader)
+    row = model.query.filter_by(**{"aid" if role == "admin" else "nid": uid}).with_for_update().first()
+    if not row or row.username != reader.username:
+        raise LoanError("账号状态已变化，请重新登录", 401)
+    return row
