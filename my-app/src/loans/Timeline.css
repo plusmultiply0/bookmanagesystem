@@ -50,5 +50,5 @@
 @media (max-width: 900px) {
     .history-compact .history-entry { grid-template-columns: minmax(0,1fr) auto; }
     .history-compact .history-entry > .loan-badge { grid-area: 1 / 2; }
-    .history-compact .ledger-actions { grid-column: 1 / -1; }
+    .history-compact .history-entry .ledger-actions { grid-area: 2 / 1 / 3 / -1; }
 }
