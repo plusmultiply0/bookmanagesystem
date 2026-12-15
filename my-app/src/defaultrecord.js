@@ -1,4 +1,4 @@
-import LedgerTools, { useLedger, matches } from './loans/LedgerTools';
+import LedgerTools, { useLedger, matches, Period, Choice } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { useRef, useState } from 'react';
 import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
@@ -24,7 +24,9 @@ export function DefaultRecord({ username }) {
     const open = records.filter(row => Number(row.isreturnbook) === 0);
     const paid = records.filter(row => row.bill.paid);
     const sum = unpaid.reduce((total, row) => total + row.bill.amount, 0);
-    const visible = matches({ all: records, unpaid, open, paid }[filter], ledger.q);
+    const selected = matches({ all: records, unpaid, open, paid }[filter], ledger.q);
+    const visible = selected.filter(row => !ledger.q.returned
+        || (ledger.q.returned === 'yes') === (Number(row.isreturnbook) === 1));
     return (
         <>
             <Summary label="违约概览" active={filter} onSelect={status => ledger.change({ status })} metrics={[
@@ -33,10 +35,20 @@ export function DefaultRecord({ username }) {
                 ['paid', '已缴记录', CheckCircleOutlined, source.items && paid.length, '笔', 'green'],
                 ['all', '违约记录', FileTextOutlined, source.items && records.length, '条', 'blue'],
             ]} />
-            {records.length > 0 && <LedgerTools ledger={ledger} />}
+            {records.length > 0 && <LedgerTools ledger={ledger}>
+                <Period ledger={ledger} rows={records} />
+                <Choice ledger={ledger} field="status" label="违约状态" options={{
+                    all: '全部账单', unpaid: '待缴纳', paid: '已缴记录', open: '逾期未还',
+                }} />
+                <Choice ledger={ledger} field="returned" label="归还状态"
+                    options={{ '': '全部归还状态', no: '未归还', yes: '已归还' }} />
+            </LedgerTools>}
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
             <RecordState source={source} page="fees" size={visible.length}
                 incomplete={unknown.length > 0} clear={ledger.filtered ? ledger.clear : null}>
+                <div className="ledger-heading">
+                    <h2>违约账单<small>{visible.length} 笔</small></h2>
+                </div>
                 <p className="fee-rule">借阅天数四舍五入后，超过 31 天的部分按每册每天 1 元计算。计费起点可能与应还日不同，已缴金额仅供参考。</p>
                 <Pages rows={visible} key={JSON.stringify(ledger.q)}>
                     {page => page.map(row => (
