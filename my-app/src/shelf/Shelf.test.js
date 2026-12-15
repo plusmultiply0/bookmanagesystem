@@ -1,0 +1,51 @@
+import '@testing-library/jest-dom';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import axios from 'axios';
+import LibraryRoutes from '../LibraryRoutes';
+
+jest.mock('axios', () => {
+    const client = { get: jest.fn(), post: jest.fn() };
+    return { ...client, create: () => client };
+});
+
+beforeAll(() => {
+    window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
+    const original = window.getComputedStyle;
+    window.getComputedStyle = element => original(element);
+});
+
+const book = { name: '一卷江南', author: '陈舟', isbn: '123', key: 8, type: '文学', number: 1,
+    publish: '云山出版社', savedOn: '2026-03-15', price: '28.00' };
+const other = { ...book, name: '春山', author: '林秋', isbn: '456', key: 9, number: 0, savedOn: null };
+const button = name => screen.getByRole('button', { name });
+const card = title => within(screen.getByRole('heading', { name: title }).closest('article'));
+
+function visit(books, loans = [], path = '/home/collectList') {
+    localStorage.clear();
+    localStorage.setItem('loggedUser', '林知秋');
+    axios.post.mockReset().mockResolvedValue({ data: { number: 0 } });
+    axios.get.mockReset().mockImplementation(async url => {
+        if (url === '/collectdata') return { data: typeof books === 'function' ? books() : books };
+        return { data: url === '/bookdata' ? [book] : loans };
+    });
+    render(<MemoryRouter initialEntries={[path]}><LibraryRoutes /></MemoryRouter>);
+}
+
+test('收藏从账号读取一次，详情借阅后封面、库存、统计和在借状态同步', async () => {
+    visit([book, other]);
+    await screen.findByText('一卷江南', {}, { timeout: 8000 });
+    expect(axios.get.mock.calls.filter(([path]) => path === '/collectdata')).toHaveLength(1);
+    expect(screen.getByText('收藏日期未知')).toBeVisible();
+    expect(screen.getByLabelText('收藏概览')).toHaveTextContent('全部收藏2本当前可借1本已借完1本图书分类1类');
+    expect(card('春山').getByRole('button', { name: '不可借' })).toBeDisabled();
+    fireEvent.click(button('查看《一卷江南》详情'));
+    const detail = within(await screen.findByRole('dialog'));
+    expect(detail.getByText('2026-03-15')).toBeVisible();
+    fireEvent.click(detail.getByRole('button', { name: '借阅' }));
+    fireEvent.click(await screen.findByRole('button', { name: '确认借阅' }));
+    await waitFor(() => expect(card('一卷江南').getByText('在借')).toBeVisible());
+    expect(card('一卷江南').getByText('已借完')).toBeVisible();
+    expect(screen.getByLabelText('收藏概览')).toHaveTextContent('当前可借0本已借完2本');
+    expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({ borrowusr: '林知秋', name: book.name }));
+});
