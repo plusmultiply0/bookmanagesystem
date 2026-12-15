@@ -1,3 +1,4 @@
+import LedgerTools, { useLedger, matches } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { CheckCircleOutlined, CalendarOutlined, ReadOutlined, ClockCircleOutlined, AuditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { getLoans, getHistory } from './api/profile';
@@ -7,7 +8,6 @@ import { elapsed, day, localDate, loanStatus } from './loans/loanDates';
 import Pages from './loans/Pages';
 import { LoanBook } from './loans/LoanBook';
 import Timeline from './loans/Timeline';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReturnAction from './loans/ReturnAction';
 import { getReaderLoans } from './api/books';
@@ -15,29 +15,31 @@ import { getReaderLoans } from './api/books';
 const BorrowList = ({ username }) => {
     const source = useReaderList(getLoans, username);
     const fees = useReaderList(getReaderLoans, username);
-    const [filter, setFilter] = useState('all');
+    const ledger = useLedger();
+    const filter = ledger.q.status;
     const now = useClock();
     const today = localDate(new Date(now));
     const records = (source.items || []).map(row => ({ ...row, state: loanStatus(row, today) }));
-    const visible = records.filter(row => filter === 'all' || (filter === 'pending'
+    const visible = matches(records, ledger.q).filter(row => filter === 'all' || (filter === 'pending'
         ? row.state.pending > 0 : row.state.count > 0 && row.state.kind === filter));
     const count = key => source.items && records.reduce((sum, { state }) =>
         sum + (key === 'pending' ? state.pending : key === 'all' || key === state.kind ? state.count : 0), 0);
     return (
         <>
-            <Summary label="借阅概览" active={filter} onSelect={setFilter} metrics={[
+            <Summary label="借阅概览" active={filter} onSelect={status => ledger.change({ status })} metrics={[
                 ['all', '当前在借', ReadOutlined, count('all'), '册', 'green'],
                 ['soon', '3 天内到期', ClockCircleOutlined, count('soon'), '册', 'amber'],
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
+            {records.length > 0 && <LedgerTools ledger={ledger} />}
             <RecordState source={source} page="loans" size={visible.length}
-                clear={filter !== 'all' ? () => setFilter('all') : null}>
+                clear={ledger.filtered ? ledger.clear : null}>
                 <div className="ledger-heading">
                     <h2>借阅书目<small>{visible.length} 种</small></h2>
                     <Link to="/home/bookList">浏览馆藏 →</Link>
                 </div>
-                <Pages key={filter} rows={visible}>
+                <Pages key={JSON.stringify(ledger.q)} rows={visible}>
                     {rows => rows.map(row => (
                         <LoanBook key={row.id} row={row}>
                             <ReturnAction row={row} username={username} fees={fees} source={source} now={now} />
@@ -51,11 +53,13 @@ const BorrowList = ({ username }) => {
 
 const BorrowHistory = ({ username }) => {
     const source = useReaderList(getHistory, username);
+    const ledger = useLedger();
     const now = useClock();
     const today = localDate(new Date(now));
     const rows = (source.items || []).map(row => ({
         ...row, days: elapsed(row.borrowdate, row.returndate || today),
     })).sort((a, b) => (day(b.borrowdate) ?? -Infinity) - (day(a.borrowdate) ?? -Infinity));
+    const visible = matches(rows, ledger.q);
     const completed = rows.filter(row => row.returndate);
     const valid = completed.filter(row => row.days != null);
     const average = valid.length
@@ -69,8 +73,9 @@ const BorrowHistory = ({ username }) => {
                 ['year', '本年借阅', CalendarOutlined, source.items && thisYear.length, '次', 'amber'],
                 ['average', '平均借阅时长', ClockCircleOutlined, average, '天', 'gray'],
             ]} />
-            <RecordState source={source} page="history" size={rows.length}>
-                <Timeline rows={rows} />
+            {rows.length > 0 && <LedgerTools ledger={ledger} />}
+            <RecordState source={source} page="history" size={visible.length} clear={ledger.filtered ? ledger.clear : null}>
+                <Timeline key={JSON.stringify(ledger.q)} rows={visible} />
             </RecordState>
         </>
     );

@@ -1,3 +1,4 @@
+import LedgerTools, { useLedger, matches } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { useRef, useState } from 'react';
 import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
@@ -14,7 +15,8 @@ import { Cover, BookTitle } from './loans/LoanBook';
 export function DefaultRecord({ username }) {
     const source = useReaderList(getReaderLoans, username);
     const now = useClock();
-    const [filter, setFilter] = useState('all');
+    const ledger = useLedger();
+    const filter = ledger.q.status;
     const rows = (source.items || []).map(row => ({ ...row, bill: charge(row, now) }));
     const unknown = rows.filter(row => !row.bill);
     const records = rows.filter(row => row.bill?.days > 0);
@@ -22,20 +24,21 @@ export function DefaultRecord({ username }) {
     const open = records.filter(row => Number(row.isreturnbook) === 0);
     const paid = records.filter(row => row.bill.paid);
     const sum = unpaid.reduce((total, row) => total + row.bill.amount, 0);
-    const visible = { all: records, unpaid, open, paid }[filter];
+    const visible = matches({ all: records, unpaid, open, paid }[filter], ledger.q);
     return (
         <>
-            <Summary label="违约概览" active={filter} onSelect={setFilter} metrics={[
+            <Summary label="违约概览" active={filter} onSelect={status => ledger.change({ status })} metrics={[
                 ['unpaid', '待缴罚金', WalletOutlined, source.items && sum.toFixed(2), '元', 'red'],
                 ['open', '逾期未还', ClockCircleOutlined, source.items && open.reduce((n, row) => n + row.bill.count, 0), '册', 'amber'],
                 ['paid', '已缴记录', CheckCircleOutlined, source.items && paid.length, '笔', 'green'],
                 ['all', '违约记录', FileTextOutlined, source.items && records.length, '条', 'blue'],
             ]} />
+            {records.length > 0 && <LedgerTools ledger={ledger} />}
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
             <RecordState source={source} page="fees" size={visible.length}
-                incomplete={unknown.length > 0} clear={filter !== 'all' ? () => setFilter('all') : null}>
+                incomplete={unknown.length > 0} clear={ledger.filtered ? ledger.clear : null}>
                 <p className="fee-rule">借阅天数四舍五入后，超过 31 天的部分按每册每天 1 元计算。计费起点可能与应还日不同，已缴金额仅供参考。</p>
-                <Pages rows={visible} key={filter}>
+                <Pages rows={visible} key={JSON.stringify(ledger.q)}>
                     {page => page.map(row => (
                         <FeeCard key={row.id} row={row}>
                             {!row.bill.paid && <PayFine username={username} row={row} source={source} />}

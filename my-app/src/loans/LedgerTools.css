@@ -1,0 +1,21 @@
+.ledger-tools, .ledger-search, .ledger-reset {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ledger-tools { flex-wrap: wrap; margin: 0 0 20px; color: var(--ink); font-size: 14px; }
+.ledger-search, .ledger-tools select {
+    background: var(--paper);
+    border-radius: 9px;
+    border: 1px solid #cfd9ce;
+    height: 42px;
+    padding-inline: 12px;
+    color: inherit;
+    font: inherit;
+    min-width: 0;
+}
+.ledger-search { flex: 1 1 230px; color: var(--muted); }
+.ledger-search input { border: 0; background: transparent; flex: 1; min-width: 0; color: var(--ink); font: inherit; outline: none; }
+.ledger-search:focus-within, .ledger-tools select:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.ledger-reset { color: var(--green); border: 0; padding: 10px 6px; cursor: pointer; background: transparent; font: inherit; gap: 6px; }
+.ledger-reset:hover { text-decoration: underline; }
