@@ -576,10 +576,6 @@ python -m flask --app libraryms migrate-loans
 
 [手机端个性推荐](screenshot/recommendations-mobile.png) · [首次使用引导](screenshot/recommendations-start.png)
 
-无权限访问管理员页面
-
-![](screenshot/self2.png)
-
 ### 管理员部分
 
 留言板，管理员可以置顶评论或者删除评论
@@ -616,15 +612,13 @@ python -m flask --app libraryms migrate-loans
 
 ![](screenshot/admin43.png)
 
-### 其他功能
+### 访问提示与返回入口
 
-未登录页面会有路由保护功能，自动跳转指定页面
-
-![](screenshot/other.png)
-
-路由错误或者找不到指定页面时
-
-![](screenshot/other2.png)
+| 访问场景 | 页面提示与操作 |
+| --- | --- |
+| 未登录时打开「我的借阅」等读者页面 | [请先登录](screenshot/access-sign-in.png)，点击「前往登录」进入登录页。 |
+| 使用读者账号进入管理中心 | [需要管理员权限](screenshot/access-reader.png)，点击「返回馆藏」继续浏览图书。 |
+| 打开的地址不存在 | [404 页面不存在](screenshot/access-404.png)，点击「前往主页」返回首页。 |
 
 ## 赞赏与支持
 
