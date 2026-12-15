@@ -9,6 +9,9 @@ from recommendation.profile import Profile
 from recommendation.vectors import semantic_scores
 
 
+CHANNEL_DEPTH = 100
+
+
 @dataclass(frozen=True)
 class Channels:
     itemcf: dict[str, float]
@@ -28,7 +31,7 @@ class RecallIndex:
     popularity: Mapping[str, int]
 
     def recall(self, profile: Profile, available: set[str], borrowed: set[str],
-               *, depth: int = 100) -> Channels:
+               *, depth: int = CHANNEL_DEPTH) -> Channels:
         """available 由调用方按当前馆藏和库存提供。收藏、浏览和缺货意愿不等于借过。"""
         if depth < 1:
             raise ValueError("每路召回深度必须为正数")

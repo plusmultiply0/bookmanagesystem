@@ -10,7 +10,7 @@ from recommendation.events import Event, ZONE
 from recommendation.fusion import Recommendation, Weights, fuse
 from recommendation.itemcf import ItemCF
 from recommendation.profile import Book, Profile, build_profile
-from recommendation.recall import Channels, RecallIndex
+from recommendation.recall import CHANNEL_DEPTH, Channels, RecallIndex
 from recommendation.signals import ProfileConfig
 
 
@@ -46,9 +46,9 @@ class Recommender:
         index = RecallIndex(ItemCF.fit(profiles), vectors, popularity)
         return cls(index, catalog, profiles, borrowed)
 
-    def channels(self, uid: str, available: set[str], *, depth: int = 100) -> Channels:
+    def channels(self, uid: str, available: set[str], *, depth: int = CHANNEL_DEPTH) -> Channels:
         return self.index.recall(self.profiles[uid], self.catalog & available, self.borrowed[uid], depth=depth)
 
     def recommend(self, uid: str, available: set[str], *, k: int = 10,
                   weights: Weights = Weights()) -> list[Recommendation]:
-        return fuse(self.channels(uid, available, depth=max(k, 100)), weights, k)
+        return fuse(self.channels(uid, available, depth=max(k, CHANNEL_DEPTH)), weights, k)

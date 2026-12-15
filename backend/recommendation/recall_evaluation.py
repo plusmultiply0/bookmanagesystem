@@ -8,11 +8,11 @@ from recommendation.engine import Recommender
 from recommendation.evaluation import measure, measure_rankings, snapshot, targets
 from recommendation.events import ZONE
 from recommendation.fusion import RRF_OFFSET, Weights, fuse
+from recommendation.recall import CHANNEL_DEPTH
 from recommendation.signals import ProfileConfig
 
 
 K = 10
-DEPTH = 100
 GRID = (Weights(1, 1, 1), Weights(2, 2, 1), Weights(2, 1, 2),
         Weights(1, 2, 2), Weights(1, 1, 2), Weights(1, 1, 4))
 
@@ -39,7 +39,7 @@ def evaluate_recall(data: Dataset, vectors):
         raise ValueError("验证窗口没有可评估的未来借阅")
     cutoff = datetime.combine(VALIDATION, datetime.min.time(), tzinfo=ZONE)
     report = {
-        "batch": data.batch_id, "k": K, "channel_depth": DEPTH, "rrf_offset": RRF_OFFSET,
+        "batch": data.batch_id, "k": K, "channel_depth": CHANNEL_DEPTH, "rrf_offset": RRF_OFFSET,
         "validation": {"start": VALIDATION.isoformat(), "end_exclusive": TEST.isoformat(),
                        "registered": len(history.borrowed), "available": len(history.available),
                        "available_with_vector": len(history.available.intersection(vectors)),
@@ -55,7 +55,7 @@ def evaluate_recall(data: Dataset, vectors):
                                 ProfileConfig(recommend_half_life_days=days))
         if model.borrowed != history.borrowed or model.index.popularity != history.popularity:
             raise ValueError("借阅历史与基线切点不一致")
-        channels = {uid: model.channels(uid, history.available, depth=DEPTH) for uid in sorted(relevant)}
+        channels = {uid: model.channels(uid, history.available, depth=CHANNEL_DEPTH) for uid in sorted(relevant)}
 
         def evaluate(rank):
             return _rounded(measure_rankings(history, relevant, K, rank))

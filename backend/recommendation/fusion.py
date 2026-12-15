@@ -3,8 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from math import isfinite
 
-from recommendation.profile import Profile
-from recommendation.recall import Channels, RecallIndex
+from recommendation.recall import Channels
 
 
 RRF_OFFSET = 20
@@ -12,8 +11,9 @@ RRF_OFFSET = 20
 
 @dataclass(frozen=True)
 class Weights:
-    itemcf: float = 1
-    semantic: float = 1
+    # 默认采用验证集 NDCG@10 最高的组合。对照实验始终显式传入权重。
+    itemcf: float = 2
+    semantic: float = 2
     popular: float = 1
 
     def __post_init__(self):
@@ -69,9 +69,3 @@ def fuse(channels: Channels, weights: Weights, k: int) -> list[Recommendation]:
                 if len(result) == k:
                     break
     return result
-
-
-def recommend(index: RecallIndex, profile: Profile, available: set[str], borrowed: set[str],
-              *, k: int = 10, weights: Weights = Weights()) -> list[Recommendation]:
-    channels = index.recall(profile, available, borrowed, depth=max(100, k))
-    return fuse(channels, weights, k)

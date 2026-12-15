@@ -1,6 +1,6 @@
 import unittest
 
-from recommendation.fusion import Weights, fuse, recommend
+from recommendation.fusion import Weights, fuse
 from recommendation.itemcf import ItemCF
 from recommendation.recall import Channels, RecallIndex
 from test_recommend_itemcf import profile
@@ -28,12 +28,13 @@ class FusionTests(unittest.TestCase):
 
     def test_short_pool_and_cold_start(self):
         index = RecallIndex(ItemCF({}), {}, {"b": 3, "a": 1})
-        result = recommend(index, profile(), {"a", "b", "c"}, {"a"})
+        channels = index.recall(profile(), {"a", "b", "c"}, {"a"})
+        result = fuse(channels, Weights(), 10)
         self.assertEqual([r.isbn for r in result], ["b", "c"])
         self.assertIn("热度", result[0].reason)
-        self.assertFalse(recommend(index, profile(), set(), set()))
+        self.assertFalse(fuse(index.recall(profile(), set(), set()), Weights(), 10))
         with self.assertRaises(ValueError):
-            recommend(index, profile(), set(), set(), k=0)
+            fuse(channels, Weights(), k=0)
         for value in (0, -1, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
                 Weights(popular=value)

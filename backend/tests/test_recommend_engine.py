@@ -33,6 +33,16 @@ class EngineTests(unittest.TestCase):
         self.assertEqual({r.isbn for r in mixed.recommend("u", pool)}, {"b", "c", "d"})
         self.assertEqual([r.isbn for r in mixed.recommend("cold", pool)], ["a", "c", "b", "d"])
 
+    def test_default_matches_selected_fusion_and_requested_size(self):
+        from recommendation.fusion import Weights, fuse
+        model = self.fit(self.rows)
+        available = set(self.books)
+        expected = fuse(model.channels("u", available), Weights(2, 2, 1), 2)
+        self.assertEqual(model.recommend("u", available, k=2), expected)
+        self.assertEqual(Weights(), Weights(2, 2, 1))
+        with self.assertRaises(ValueError):
+            model.recommend("u", available, k=0)
+
     def test_inventory_refreshed_and_borrow_filter_independent_of_weight(self):
         model = self.fit(self.rows, recommend_weight_borrow=0)
         self.assertFalse(model.recommend("u", {"a"}))
