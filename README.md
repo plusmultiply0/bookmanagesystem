@@ -496,9 +496,15 @@ python -m flask --app libraryms migrate-loans
 
 [图文留言预览](screenshot/board-compose.png) · [回复共读话题](screenshot/board-reply.png) · [手机端留言板](screenshot/board-mobile.png)
 
-收藏页
+#### 我的收藏
 
-![](screenshot/collect.png)
+打开「我的收藏」`/home/collectList`，在「书架」和「列表」之间切换。按书名、作者或 ISBN 搜索，再选「可借」「已借完」或「在借」，可以继续按分类筛选、按收藏时间或库存排序。
+
+![我的收藏书架显示可借数量、收藏日期和在借标记](screenshot/collection-overview.png)
+
+点击「批量管理」勾选图书，可导出所选书目或取消收藏。取消收藏不影响借阅记录，提示出现时可点击「撤销」。没有勾选图书时，导出范围为当前筛选的全部结果。
+
+[列表视图](screenshot/collection-list.png) · [按文学分类筛选](screenshot/collection-filter.png) · [批量管理](screenshot/collection-batch.png) · [手机端收藏](screenshot/collection-mobile.png)
 
 借阅页面，归还图书需要申请，等待管理员批准
 
