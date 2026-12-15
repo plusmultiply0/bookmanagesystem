@@ -1,0 +1,29 @@
+.loan-center { padding-bottom: 48px; --paper: #fffefa; }
+.loan-tabs {
+    display: flex;
+    gap: 36px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+}
+.loan-tabs a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    gap: 9px;
+    padding: 18px 4px 15px;
+    text-decoration: none;
+}
+.loan-tabs a:hover, .loan-tabs a[aria-current] { color: var(--green); }
+.loan-tabs a[aria-current] { font-weight: 600; }
+.loan-tabs a[aria-current]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 3px;
+    border-radius: 6px;
+    background: var(--green);
+}
+.loan-center h2 { color: var(--ink); font: bold 22px/1.5 var(--serif); margin: 0; }
+.loan-center button:focus-visible, .loan-center a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }

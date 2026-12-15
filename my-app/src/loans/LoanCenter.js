@@ -2,7 +2,9 @@ import CollectionFrame from '../components/CollectionFrame';
 import ReaderHeader from '../member/ReaderHeader';
 import { BorrowList, BorrowHistory } from '../borrow';
 import { DefaultRecord } from '../defaultrecord';
+import LoanTabs from './LoanTabs';
 import '../preview/Preview.css';
+import './LoanCenter.css';
 
 const views = { borrowList: BorrowList, borrowHistory: BorrowHistory, defaultRecord: DefaultRecord };
 
@@ -10,8 +12,9 @@ export default function LoanCenter({ page }) {
     const View = views[page];
     return (
         <CollectionFrame header={<ReaderHeader inLoans />}>
-            <div className="library-width preview-content">
-                <View />
+            <div className="library-width loan-center">
+                <LoanTabs />
+                <View key={page} username={localStorage.getItem('loggedUser')} />
             </div>
         </CollectionFrame>
     );
