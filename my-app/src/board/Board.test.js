@@ -35,7 +35,7 @@ test('置顶优先，统计区分主留言和回复，读者看不到管理操�
     const cards = await screen.findAllByRole('article');
     expect(cards[0]).toHaveTextContent(first.content);
     expect(cards[0]).toHaveTextContent('我也想读');
-    expect(screen.queryByRole('button', { name: /置顶|删除/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /管理.*的留言|删除/ })).toBeNull();
     const overview = screen.getByRole('complementary');
     expect(overview).toHaveTextContent('全部留言2我的留言1全部回复1');
     fireEvent.click(button('留言须知与概览'));
@@ -74,7 +74,8 @@ test('管理员取消置顶后按时间重排，点赞和删除回复正确更�
     memberApi.post.mockResolvedValue({});
     visit();
     const [pinned] = await screen.findAllByRole('article');
-    fireEvent.click(button(/取消置顶/));
+    fireEvent.click(button('管理一舟的留言'));
+    fireEvent.click(await screen.findByText('取消置顶'));
     await waitFor(() => expect(screen.getAllByRole('article')[0]).toHaveTextContent(next.content));
     expect(memberApi.post).toHaveBeenCalledWith('/settopmbcomment',
         expect.objectContaining({ id: 37, settop: 0, createTime: first.createTime }));

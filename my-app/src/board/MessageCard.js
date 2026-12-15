@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { DownOutlined, CommentOutlined, DeleteOutlined, LikeFilled, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
-import { Modal } from 'antd';
+import { DownOutlined, CommentOutlined, DeleteOutlined, MoreOutlined, LikeFilled, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
+import { Dropdown, Modal } from 'antd';
 import Picture from './Picture';
 import Composer from './Composer';
 import Monogram from './Monogram';
@@ -46,7 +46,9 @@ export default function MessageCard({ post, username, admin, actions, onPublishe
     function remove(reply) {
         modal.confirm({
             title: reply ? '删除这条回复？' : '删除这条留言及其全部回复？',
-            content: '删除后无法恢复。', okText: '删除', cancelText: '取消', okButtonProps: { danger: true },
+            content: reply ? '将删除 ' + reply.fromId + ' 的回复，删除后无法恢复。'
+                : '将删除 ' + post.fromId + ' 的留言及 ' + replies.length + ' 条回复，删除后无法恢复。',
+            okText: '删除', cancelText: '取消', okButtonProps: { danger: true },
             onOk: () => actions.remove(post, reply),
         });
     }
@@ -62,6 +64,16 @@ export default function MessageCard({ post, username, admin, actions, onPublishe
                     {pinned && <span className="board-seal"><PushpinOutlined aria-hidden="true" />置顶</span>}
                     <PostedAt value={post.createTime} />
                 </div>
+                {admin && <Dropdown placement="bottomRight" trigger={['click']} disabled={busy}
+                    menu={{ items: [
+                        { key: 'pin', label: pinned ? '取消置顶' : '置顶', icon: <PushpinOutlined />,
+                            onClick: () => actions.pin(post) },
+                        { key: 'delete', label: '删除留言', icon: <DeleteOutlined />, danger: true,
+                            onClick: () => remove() },
+                    ] }}>
+                    <button className="board-more" aria-label={'管理' + post.fromId + '的留言'} aria-haspopup="menu"
+                        disabled={busy}><MoreOutlined /></button>
+                </Dropdown>}
             </header>
             <div className="board-body">
                 <PostBody content={post.content} />
@@ -73,14 +85,6 @@ export default function MessageCard({ post, username, admin, actions, onPublishe
                     <button ref={replyButton} aria-expanded={replying} onClick={() => setReplying(!replying)}>
                         <CommentOutlined />回复 {replies.length}
                     </button>
-                    {admin && <>
-                        <button className="board-pin" disabled={busy} onClick={() => actions.pin(post)}>
-                            <PushpinOutlined />{pinned ? '取消置顶' : '置顶'}
-                        </button>
-                        <button className="board-delete" disabled={busy} onClick={() => remove()}>
-                            <DeleteOutlined />删除
-                        </button>
-                    </>}
                 </div>
                 {replying && <Composer username={username} parent={post} onCancel={closeReply}
                     onPublished={() => { closeReply(); onPublished(); }} />}

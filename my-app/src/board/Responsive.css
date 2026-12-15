@@ -63,7 +63,7 @@
     .board-reply-meta time { order: 1; flex-basis: 100%; }
 }
 @media (max-width: 390px) {
-    .board-tools .anticon-send, .board-actions .board-pin .anticon { display: none; }
+    .board-tools .anticon-send { display: none; }
     .board-tools .board-count { font-size: 12px; }
 }
 @media (max-width: 350px) {
@@ -71,6 +71,4 @@
     .board-layout .board-panel { padding: 12px; }
     .board-tools .preview-action { padding-inline: 8px; }
     .board-tools .board-tool { font-size: 13px; }
-    .board-actions .board-pin { margin-left: 0; }
-    .board-actions { justify-content: space-between; column-gap: 6px; }
 }

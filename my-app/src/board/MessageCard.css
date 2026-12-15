@@ -29,7 +29,18 @@
 .board-actions { margin-top: 8px; flex-wrap: wrap; gap: 4px 24px; font-size: 14px; color: var(--muted); }
 .board-actions button { min-height: 36px; gap: 6px; }
 .board-actions .anticon { font-size: 17px; }
-.board-actions .board-pin { margin-left: auto; }
+.board-more {
+    display: grid;
+    place-items: center;
+    flex: none;
+    margin-left: auto;
+    width: 40px;
+    height: 40px;
+    color: var(--muted);
+    border-radius: 50%;
+    font-size: 23px;
+}
+.board-more:hover, .board-more.ant-dropdown-open { background: var(--soft); color: var(--green); }
 .board-actions button:hover, .board-actions [aria-expanded="true"] { color: var(--green); }
 .board-actions [aria-pressed="true"], .board-post .board-delete:hover { color: #ad432e; }
 
