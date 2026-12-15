@@ -48,8 +48,8 @@ export function LoanBook({ row, children }) {
             <div className="loan-copy">
                 <BookTitle row={row} />
                 <div className="loan-counts">
-                    <span>在借 {state.count} 册</span>
-                    {state.pending > 0 && <Badge tone="blue">待审核 {state.pending} 册</Badge>}
+                    {state.count > 0 && <span>在借 {state.count} 册</span>}
+                    {state.pending > 0 && <Badge tone="blue">{state.count ? '待审核' : '全部待审核'} {state.pending} 册</Badge>}
                     {state.rejected && <Badge tone="red">审核未通过</Badge>}
                 </div>
             </div>

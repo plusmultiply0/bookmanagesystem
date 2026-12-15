@@ -8,7 +8,7 @@
     border-left: 1px solid #c8d6c9;
 }
 .history-month:last-child::before { bottom: 24px; }
-.history-month h2 { margin-bottom: 14px; }
+.loan-center .history-month h2 { margin-bottom: 14px; }
 .history-month h2::before, .history-entry::before {
     content: "";
     position: absolute;

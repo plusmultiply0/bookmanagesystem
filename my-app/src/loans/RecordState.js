@@ -5,7 +5,7 @@ import './RecordState.css';
 const labels = {
     loans: ['在借书目', '暂无在借图书', '去馆藏挑一本想读的书吧。'],
     history: ['借阅历史', '还没有借阅记录', '借阅后，可以在这里回看每段阅读经历。'],
-    fees: ['违约记录', '暂无图书违约记录', '感谢你按时归还每一本书。'],
+    fees: ['违约记录', '暂无图书违约记录', '当前暂无超期费用。请按“我的借阅”中的应还日期归还图书。'],
 };
 
 export default function RecordState({ source, page, size, clear, incomplete, children }) {

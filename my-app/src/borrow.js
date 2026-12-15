@@ -34,7 +34,7 @@ const BorrowList = ({ username }) => {
             <RecordState source={source} page="loans" size={visible.length}
                 clear={filter !== 'all' ? () => setFilter('all') : null}>
                 <div className="ledger-heading">
-                    <h2>在借书目<small>{visible.length} 种</small></h2>
+                    <h2>借阅书目<small>{visible.length} 种</small></h2>
                     <Link to="/home/bookList">浏览馆藏 →</Link>
                 </div>
                 <Pages key={filter} rows={visible}>

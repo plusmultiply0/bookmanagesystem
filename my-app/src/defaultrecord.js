@@ -9,7 +9,6 @@ import Pages from './loans/Pages';
 import FeeCard from './loans/FeeCard';
 import { charge } from './loans/loanDates';
 import { Summary, useClock } from './loans/Summary';
-
 import { Cover, BookTitle } from './loans/LoanBook';
 
 export function DefaultRecord({ username }) {
@@ -35,7 +34,7 @@ export function DefaultRecord({ username }) {
             {unknown.length > 0 && <p role="alert">有 {unknown.length} 条记录缺少有效时间或数量，未计入费用，请联系管理员核对。</p>}
             <RecordState source={source} page="fees" size={visible.length}
                 incomplete={unknown.length > 0} clear={filter !== 'all' ? () => setFilter('all') : null}>
-                <p className="fee-rule">每册每天 1 元。借出至归还或当前的天数按四舍五入计算，超过 31 天的部分计费。已缴记录显示计费参考。</p>
+                <p className="fee-rule">借阅天数四舍五入后，超过 31 天的部分按每册每天 1 元计算。计费起点可能与应还日不同，已缴金额仅供参考。</p>
                 <Pages rows={visible} key={filter}>
                     {page => page.map(row => (
                         <FeeCard key={row.id} row={row}>

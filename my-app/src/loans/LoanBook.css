@@ -10,7 +10,7 @@
     gap: 24px;
     margin-bottom: 14px;
 }
-.loan-card { grid-template-columns: 82px minmax(0, 1fr) minmax(225px, 32%) auto; }
+.loan-card { grid-template-columns: 82px minmax(0, 1fr) minmax(225px, 32%) 238px; }
 .ledger-cover {
     height: 114px;
     display: grid;
