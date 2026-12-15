@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { WalletOutlined, ClockCircleOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
-import { Button, Modal, message, Form, Input, Select } from 'antd';
-import { memberApi as axios } from './api/session';
+import { Modal, message } from 'antd';
+import { memberApi } from './api/session';
 import { getReaderLoans } from './api/books';
 import useReaderList from './member/useReaderList';
 import Pages from './loans/Pages';
@@ -9,7 +9,7 @@ import FeeCard from './loans/FeeCard';
 import { charge } from './loans/loanDates';
 import { Summary, useClock } from './loans/Summary';
 
-const uniPost = (url, data) => axios.post(url, data);
+import { Cover, BookTitle } from './loans/LoanBook';
 
 export function DefaultRecord({ username }) {
     const source = useReaderList(getReaderLoans, username);
@@ -36,7 +36,7 @@ export function DefaultRecord({ username }) {
             <Pages rows={visible} key={filter}>
                 {page => page.map(row => (
                     <FeeCard key={row.id} row={row}>
-                        {!row.bill.paid && <PayFine data={{ ...row, fine: row.bill.amount }} />}
+                        {!row.bill.paid && <PayFine username={username} row={row} source={source} />}
                     </FeeCard>
                 ))}
             </Pages>
@@ -44,118 +44,42 @@ export function DefaultRecord({ username }) {
     );
 }
 
-const PayFine = (props) => {
-    let data = props.data
-    // console.log(data)
+function PayFine({ row, username, source }) {
+    const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const lock = useRef(false);
 
-    const [payfine, setpayfine] = useState(data.ispayfine)
-    const [messageApi, contextHolder] = message.useMessage();
-    const [visible, setVisible] = useState(false);
-
-    // 处理点击缴费后的情况
-    const onCreate = async(values) => {
-        // setData([...data, values]);
-        setVisible(false);
-
-        const self = window.localStorage.getItem('loggedUser')
-
-        const newValue = {
-            username: self,
-            name: data.name,
+    async function confirm() {
+        if (lock.current || row.bill.paid) return;
+        lock.current = true;
+        setBusy(true);
+        try {
+            await memberApi.post('/defaultpay', { username, id: row.id, name: row.name });
+            source.setItems(items => items.map(item => item.id === row.id ? { ...item, ispayfine: 1 } : item));
+            message.success('模拟缴费完成，未发生实际扣款');
+        } catch (error) {
+            message.error(error.response?.data?.msg || '未确认处理结果，正在重新核对记录');
+            source.retry();
+        } finally {
+            setOpen(false);
+            lock.current = false;
+            setBusy(false);
         }
-        const res1 = await uniPost('http://127.0.0.1:5000/defaultpay', newValue)
-
-        messageApi.open({
-            type: 'success',
-            content: '缴纳成功！',
-        });
-        setpayfine(1)
-    };
-
-    const handleClick = async() => {
-        // 未还书，提示先还书
-        // if (data.isreturnbook == 0) {
-        //     confirm({
-        //         title: '提示',
-        //         icon: <ExclamationCircleFilled />,
-        //         content: '缴纳罚金前，请将图书尽数归还！',
-        //         okText: '去还书',
-        //         cancelText: '取消',
-        //         onOk() {
-        //             navigate('/home/borrowList')
-        //         },
-        //         onCancel() {
-
-        //         },
-        //     });
-        // }else{
-        //     // 显示缴费表单
-        //     setVisible(true)
-        // }
-
-        // 可以直接缴费
-        setVisible(true)
     }
-
-    const finetext = payfine == 0 ? '缴纳罚金' : '已缴纳'
-    const finebutton = payfine == 0 ? false : true
 
     return (
         <>
-            {contextHolder}
-            <Button type="primary" danger onClick={handleClick} disabled={finebutton}>{finetext}</Button>
-            <PayFineForm visible={visible} onCreate={onCreate} onCancel={() => setVisible(false)} fine={data.fine}/>
+            <button type="button" className="preview-action primary" aria-haspopup="dialog"
+                onClick={() => setOpen(true)}>模拟缴费</button>
+            {open && <Modal title="确认模拟缴费" open centered width={440}
+                okText="确认模拟缴费" cancelText="取消" onOk={confirm} onCancel={() => setOpen(false)}
+                confirmLoading={busy} cancelButtonProps={{ disabled: busy }}
+                keyboard={!busy} maskClosable={!busy} closable={!busy}>
+                <div className="return-book"><Cover row={row} /><BookTitle row={row} /></div>
+                <p>每册每天 1 元 × {row.bill.days} 天 × {row.bill.count} 册</p>
+                <p>本次模拟金额 <strong>¥{row.bill.amount.toFixed(2)}</strong></p>
+                <p className="return-reminder">仅将这笔记录标记为已缴纳，未接入支付渠道，不会实际扣款。</p>
+            </Modal>}
         </>
-    )
-}
-
-const PayFineForm = ({ visible, onCreate, onCancel,fine })=>{
-    const [form] = Form.useForm();
-
-    const handleOk = () => {
-        form.validateFields().then((values) => {
-            onCreate(values);
-            form.resetFields();
-        });
-    };
-
-    const handleCancel = () => {
-        form.resetFields();
-        onCancel();
-    };
-
-    return (
-        <Modal open={visible} title="图书违约缴费" okText="确认" cancelText="取消" onCancel={handleCancel} onOk={handleOk}>
-            <Form form={form} layout="vertical" name="form_in_modal">
-                <Form.Item>
-                    <Select
-                        defaultValue="school"
-                        style={{
-                            width: 120,
-                        }}
-                        // onChange={handleChange}
-                        options={[
-                            {
-                                value: 'school',
-                                label: '校园卡号',
-                            },
-                            {
-                                value: 'bank',
-                                label: '银行卡号',
-                            },
-                        ]}
-                    />
-                </Form.Item>
-                <Form.Item name="cardnumber" label="卡号" rules={[{ required: true, message: '请输入卡号！' }]}>
-                    <Input />
-                </Form.Item>
-                <Form.Item name="password" label="密码" rules={[{ required: true, message: '请输入密码！' }]}>
-                    <Input.Password />
-                </Form.Item>
-                <Form.Item name="payfine" label="缴费金额">
-                    <Input disabled defaultValue={fine+'元'}/>
-                </Form.Item>
-            </Form>
-        </Modal>
     );
 }

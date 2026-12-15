@@ -593,16 +593,22 @@ def defaultdata():
 @app.route('/defaultpay', methods=["POST"])
 @cross_origin()
 def defaultpay():
-    sth = request.json
-    # print('msg:', sth)
-    username = sth['username']
-    name = sth['name']
-    res1 = bookDefaultRecord.query.filter(bookDefaultRecord.borrowusr == username).all()
-    for x in res1:
-        if x.name==name:
-            x.ispayfine = 1
+    data = request.get_json()
+    query = bookDefaultRecord.query.filter_by(borrowusr=g.account.username, name=data.get("name"))
+    if "id" in data:
+        query = query.filter_by(id=data["id"])
+    rows = query.limit(2).all()
+    if len(rows) != 1:
+        return jsonify(msg="记录已变化，请刷新后核对"), 409
+
+    # 模拟缴费只修改这一笔的状态，不能把同名图书的其他借阅一起标为已缴。
+    changed = query.filter_by(id=rows[0].id, ispayfine=0).update(
+        {bookDefaultRecord.ispayfine: 1}, synchronize_session=False)
+    if not changed:
+        db.session.rollback()
+        return jsonify(msg="记录已处理，请核对最新状态"), 409
     db.session.commit()
-    return jsonify({"msg": "pay default ok！"})
+    return jsonify(msg="pay default ok！", ispayfine=1)
 
 # 留言板评论功能
 @app.route('/mbcommentdata', methods=["GET"])
