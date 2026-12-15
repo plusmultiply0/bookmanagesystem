@@ -14,6 +14,7 @@ import './board/Board.css';
 import './board/Responsive.css';
 
 function MessageBoard({ username, admin }) {
+    const [sort, setSort] = useState('latest');
     const [mine, setMine] = useState(false);
     const [comments, setComments] = useState(null);
     const [failed, setFailed] = useState(false);
@@ -41,7 +42,9 @@ function MessageBoard({ username, admin }) {
 
     const own = comments?.filter(post => post.fromId === username);
     const filtered = mine ? own : comments;
-    const ordered = (filtered || []).slice().sort((a, b) => b.settop - a.settop || b.createTime - a.createTime);
+    const ordered = (filtered || []).slice().sort((a, b) =>
+        b.settop - a.settop || (sort === 'likes' ? b.likeNum - a.likeNum : 0)
+        || b.createTime - a.createTime || b.id - a.id);
 
     return (
         <>
@@ -56,7 +59,8 @@ function MessageBoard({ username, admin }) {
                 <div className="board-main">
                     <Composer username={username} onPublished={published} />
                     <section aria-label="读者留言列表" className="board-feed">
-                        <FeedToolbar mine={mine} onScope={setMine} total={comments?.length} own={own?.length} />
+                        <FeedToolbar mine={mine} onScope={setMine} sort={sort} onSort={setSort}
+                            total={comments?.length} own={own?.length} />
                         {(failed || !ordered.length) && <FeedState failed={failed} mine={mine} empty={filtered?.length === 0}
                             onRetry={() => setRevision(n => n + 1)} />}
                         {ordered.map(post => <MessageCard key={post.id} post={post} username={username}

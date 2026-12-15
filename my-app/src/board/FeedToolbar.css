@@ -19,3 +19,21 @@
     .board-scopes button { font-size: 16px; gap: 4px; }
     .board-scopes small { font-size: 13px; }
 }
+.board-toolbar select {
+    cursor: pointer;
+    padding: 7px 9px;
+    background: #fffefa;
+    color: var(--green);
+    border: 1px solid #d4dfd0;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+@media (max-width: 420px) {
+    .board-toolbar { gap: 4px; }
+    .board-toolbar select { padding: 8px 4px; font-size: 13px; }
+}
+@media (max-width: 350px) {
+    .board-scopes { gap: 8px; }
+    .board-scopes button { font-size: 15px; }
+}
