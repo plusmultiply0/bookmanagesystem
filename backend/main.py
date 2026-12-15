@@ -13,13 +13,17 @@ from libraryms import app as flask_app
 from api.books import router as books_router
 from api.chat import router as chat_router
 from services.redis_backend import get_redis
+from services.index_sync import request_sync, stop_sync
 
 
 @asynccontextmanager
 async def lifespan(app):
+    # 启动时补齐上次服务退出前未完成的变更。已同步时不会加载模型。
+    request_sync(flask_app)
     try:
         yield
     finally:
+        await asyncio.to_thread(stop_sync, flask_app)
         await asyncio.to_thread(get_redis().close)
 
 

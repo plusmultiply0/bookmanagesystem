@@ -6,8 +6,9 @@
 
 ```powershell
 python -m pip install -r requirements-ai.txt -r requirements-retrieval.txt
-python -m scripts.build_embeddings
-python -m scripts.build_bm25
+python -m scripts.rebuild_indexes --dry-run
+python -m scripts.rebuild_indexes
+python -m scripts.check_indexes
 ```
 
 把 [retrieval.env.example](retrieval.env.example) 中缺少的配置补到 `.env`，保留原有数据库、Redis 与问答配置。需要重排时单独执行 `python -m scripts.download_reranker`。脚本下载固定版本的 BAAI/bge-reranker-base，约 1.1 GB，校验五个文件的 SHA256。服务使用本地 safetensors 权重，首次重排会加载模型。仅检索不需要大模型 API Key。
@@ -47,7 +48,29 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/books/hybrid-search?q=$q&top_k=5" |
 
 问答和 API 显式指定返回条数时覆盖服务默认值。请求数量大于候选窗口时相应扩展窗口。修改环境变量后重启服务。显存有限时建议使用单进程，向量模型用独立的 `EMBEDDING_DEVICE` 选择设备。
 
-BM25 对书名、作者、分类、出版社、简介分别按 4、3、2、1、1 次计词，使用 jieba 搜索模式和正值 IDF。新增、审核通过、下架或修改这些字段后，重新运行两条索引构建命令。索引原子替换，下一次查询自动更新。书目变更而索引尚未重建时，文本摘要不符的记录将被跳过。仅库存和价格变化无需重建。模型和索引目录已由 Git 忽略。
+## 馆藏自动同步
+
+MySQL 部署默认跟随 `HYBRID_SEARCH_ENABLED`，SQLite 默认关闭。可在 `.env` 显式设置 `INDEX_AUTO_SYNC=true` 或 `false` 后重启服务。自动同步需要安装上面的两组依赖。独立测试库请同时设置专用的 `EMBEDDING_INDEX_PATH` 和 `BM25_INDEX_PATH`，相对路径从 `backend` 算起。
+
+- 正式图书新增、审核通过、下架，以及书名、作者、分类、出版社、简介变更，在最外层事务提交后触发。待审、驳回、事务回滚、库存、价格和出版日期变更不触发。
+- Web 请求只发出通知。后台线程合并约 0.6 秒内的提交，复用语义检索模型，遇到新提交通知会继续下一轮。首次加载模型和大批量导入可能需要更长时间。期间关键词检索读取当前数据库，智能检索会跳过已删除或文本摘要不符的候选。
+- 启动统一后端时会检查并补齐遗漏。任务失败会记录日志，并从 5 秒开始退避重试，最长间隔 5 分钟。程序外直接执行的 SQL 不发送通知，可手动运行下方同步命令。
+- `flask import-books` 和 `flask build` 在实际新增书目后统一同步一次，命令等待同步完成。预检或跳过重复书目不会自动同步。显式传入 `--with-indexes` 可强制执行检查和同步。
+
+BM25 对书名、作者、分类、出版社、简介分别按 4、3、2、1、1 次计词，使用 jieba 搜索模式和正值 IDF。默认复用未变更书目的分词和向量，移除已删除的书目并按当前馆藏重新计算 BM25 统计量。
+
+## 手动检查和恢复
+
+| 命令 | 用途 |
+| --- | --- |
+| `python -m scripts.check_indexes` | 只读核对正式书目的编号和文本摘要，报告缺失、过期、多余的编号及空文本数。退出码 0 表示一致，1 表示需要同步，2 表示命令执行异常。 |
+| `python -m scripts.rebuild_indexes --dry-run` | 预览需要编码、复用和移除的向量数量及 BM25 是否要更新。不会加载向量模型或写入索引。 |
+| `python -m scripts.rebuild_indexes` | 复用未变化的向量，按需重建 BM25。两份均已同步时跳过写入。 |
+| `python -m scripts.rebuild_indexes --rebuild` | 更换模型、替换权重或修复损坏的向量索引时全量构建，可加 `--dry-run` 预览。 |
+
+首次初始化可用 `flask build --with-indexes`，也可和 `--with-readers` 同用。索引在数据库提交后构建。构建失败时，修复问题后单独执行同步命令即可。不同数据库应使用独立的索引目录，避免测试库覆盖正式索引。
+
+统一维护命令与后台任务共享文件锁，先写临时文件，读回校验并复核正式馆藏。手动同步按时间戳保留备份，自动同步只在 BM25 索引旁的 `backups/auto/` 保留上一个版本。每份文件单独替换，第二份替换失败会尝试回滚第一份。旧的单索引构建脚本不使用这把锁，请避免并发运行。下次检索自动读取新版本，无需清空 Redis。默认模型、索引和备份目录均已由 Git 忽略。
 
 [Redis](REDIS.md) 使用独立的 `hybrid` 键，包含查询、数量、配置、两份索引版本、模型版本和书目摘要的哈希。缓存只存书号及排名分数，每次请求从 MySQL 读取正式书目和库存。切换权重、模型或索引后旧键自然过期。故障降级的结果不写入混合缓存，Redis 不可用时直接检索。下层向量排名缓存使用独立的 Redis 配置。
 

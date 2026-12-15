@@ -15,4 +15,4 @@ jwt.init_app(app)
 
 from libraryms import views,commands
 
-from libraryms import loan_ledger, loan_migration
+from libraryms import loan_ledger, loan_migration, index_events
