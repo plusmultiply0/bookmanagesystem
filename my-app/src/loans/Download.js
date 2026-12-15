@@ -9,22 +9,37 @@ function cell(value) {
     return '"' + text.replace(/"/g, '""') + '"';
 }
 
-export function csv(rows) {
+function historyRows(rows) {
     const header = ['书名', '作者', 'ISBN', '分类', '借出日期', '归还日期', '归还状态', '借阅天数'];
     const records = rows.map(row => [row.name, row.book?.author, row.book?.isbn, row.book?.type,
         row.borrowdate, row.returndate, row.returndate ? '已归还' : '未归还', row.days]);
-    return '\uFEFF' + [header, ...records].map(record => record.map(cell).join(',')).join('\r\n');
+    return [header, ...records];
 }
 
-export default function Download({ rows }) {
+function billRows(rows) {
+    const header = ['书名', '借出日期', '应还日期', '归还状态', '超期天数', '册数', '缴费状态', '待缴金额（元）', '已缴计费参考（元）'];
+    const records = rows.map(({ name, borrowdate, shouldreturndate, isreturnbook, bill }) => [
+        name, borrowdate, shouldreturndate, Number(isreturnbook) === 1 ? '已归还' : '未归还',
+        bill.days, bill.count, bill.paid ? '已模拟缴费' : '待缴纳',
+        bill.paid ? '' : bill.amount.toFixed(2), bill.paid ? bill.amount.toFixed(2) : '',
+    ]);
+    return [header, ...records];
+}
+
+export function csv(rows, bills = false) {
+    const data = bills ? billRows(rows) : historyRows(rows);
+    return '\uFEFF' + data.map(record => record.map(cell).join(',')).join('\r\n');
+}
+
+export default function Download({ rows, bills }) {
     function download() {
         let url;
         try {
-            const file = new Blob([csv(rows)], { type: 'text/csv;charset=utf-8' });
+            const file = new Blob([csv(rows, bills)], { type: 'text/csv;charset=utf-8' });
             url = URL.createObjectURL(file);
             const link = document.createElement('a');
             link.href = url;
-            link.download = '借阅历史-' + localDate(new Date()) + '.csv';
+            link.download = (bills ? '违约账单-' : '借阅历史-') + localDate(new Date()) + '.csv';
             document.body.appendChild(link);
             try { link.click(); } finally { link.remove(); }
         } catch {
