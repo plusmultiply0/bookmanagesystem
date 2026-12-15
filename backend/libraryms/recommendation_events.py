@@ -196,11 +196,13 @@ def recommendation_profile():
         return jsonify(msg="读者画像暂不可用"), 503
 
 
+@app.post("/api/recommendations/rerank")
 @app.get("/api/recommendations")
 @jwt_required()
 def recommendation_shelf():
     # 借阅模块也导入采集函数，等应用初始化完成后再加载书架服务。
-    from libraryms.recommendation_shelf import serve
+    from libraryms.recommendation_shelf import SessionChanged, serve
+    from services.ask_limiter import AskBusy
     try:
         account = session_account(get_jwt())
         if not account:
@@ -215,9 +217,14 @@ def recommendation_shelf():
         batch = request.args.get("batch", "0")
         if limit not in {str(n) for n in range(1, 11)} or batch not in {"0", "1", "2", "3", "4"}:
             return jsonify(msg="推荐数量或批次无效"), 400
-        response = jsonify(serve(reader, security.version, int(limit), int(batch)))
+        response = jsonify(serve(reader, security.version, int(limit), int(batch),
+                                 ai=request.method == "POST"))
         response.headers["Cache-Control"] = "private, no-store"
         return response
+    except SessionChanged:
+        return jsonify(msg="请重新登录"), 401
+    except AskBusy as exc:
+        return jsonify(msg="AI 精选请求过多，请稍后再试"), 429, {"Retry-After": str(exc.retry_after)}
     except (SQLAlchemyError, ValidationError):
         db.session.rollback()
         return jsonify(msg="推荐书单暂不可用"), 503
