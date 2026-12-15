@@ -15,16 +15,16 @@ function SavedOn({ date }) {
     );
 }
 
-export default function ShelfResults({ books, actions }) {
+export default function ShelfResults({ books, actions, grid }) {
     const [page, setPage] = useState(1);
     const results = useRef(null);
     const current = Math.min(page, Math.max(1, Math.ceil(books.length / pageSize)));
     const start = (current - 1) * pageSize;
     return (
         <section className="shelf-results" ref={results} aria-label="收藏书目">
-            <div className="catalog-grid">
+            <div className={grid ? 'catalog-grid' : 'catalog-rows'}>
                 {books.slice(start, start + pageSize).map(book => (
-                    <BookItem key={book.isbn || book.key} book={book} actions={actions(book)}>
+                    <BookItem key={book.isbn || book.key} book={book} compact={!grid} actions={actions(book)}>
                         <SavedOn date={book.savedOn} />
                     </BookItem>
                 ))}

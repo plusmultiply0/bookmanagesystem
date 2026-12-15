@@ -5,6 +5,7 @@ import { memberApi as axios } from './api/session'
 import XLSX from 'xlsx'
 import { useOutletContext } from 'react-router-dom';
 import useBookStock from './hooks/useBookStock';
+import ShelfViews from './shelf/ShelfViews';
 import ShelfResults from './shelf/ShelfResults';
 import ShelfStats from './shelf/ShelfStats';
 import ShelfHeader from './shelf/ShelfHeader';
@@ -47,6 +48,7 @@ const CancelCollect = (props)=>{
 }
 
 const CollectList = ()=>{
+    const [grid, setGrid] = useState(true);
     const [collectdata ,setcollectdata] = useState([])
 
     const [savedata,setsavedata] = useState([])
@@ -136,11 +138,14 @@ const CollectList = ()=>{
             <ShelfHeader />
             <div className="library-width shelf">
             <ShelfStats books={books} />
+            <div className="shelf-toolbar">
             <Select defaultValue="图书名称" style={{ width: 120, }} options={selectoptions} className='bookselector'
                 value={selectdata} onChange={handleSelectChange} />
             <Search placeholder="请输入..." onSearch={onSearch} onChange={handleChange} enterButton style={{ width: 200, }} />
             <Button type="primary" className="exportBook" ghost onClick={handleexport}>导出图书</Button>
-            <ShelfResults books={collectdata} actions={book => <CancelCollect data={book} />} />
+                <ShelfViews grid={grid} onChange={setGrid} />
+            </div>
+            <ShelfResults grid={grid} books={collectdata} actions={book => <CancelCollect data={book} />} />
             </div>
         </>
     );

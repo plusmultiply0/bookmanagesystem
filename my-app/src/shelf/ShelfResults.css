@@ -21,3 +21,7 @@
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
+.shelf-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.shelf-toolbar .catalog-views { margin-left: auto; }
+.shelf-results .catalog-rows .shelf-date { margin-top: 5px; }
+.shelf-results .catalog-rows .item-copy h3 { font-family: var(--serif); }
