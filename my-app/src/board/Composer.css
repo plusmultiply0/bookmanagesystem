@@ -79,3 +79,5 @@
 .board-emoji-tabs button[aria-pressed="true"] { background: #e9f1e8; color: #185441; font-weight: bold; }
 .board-emoji button { padding: 6px 0; min-width: 0; }
 .board-emoji button:disabled { cursor: not-allowed; opacity: .5; }
+.board-progress { display: flex; align-items: center; gap: 10px; color: var(--green); font-size: 13px; margin-bottom: 8px; }
+.board-progress progress { accent-color: var(--green); width: min(48%, 200px); }
