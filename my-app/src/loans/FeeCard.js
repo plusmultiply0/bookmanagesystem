@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { localDate } from './loanDates';
 import { Cover, BookTitle } from './LoanBook';
 import { Badge } from './Summary';
 import './FeeCard.css';
@@ -20,7 +21,13 @@ export default function FeeCard({ row, children }) {
                 <span>借出 {row.borrowdate || '未知'}</span>
                 <span>应还 {row.shouldreturndate || '未知'}</span>
                 <strong>超期 {days} 天</strong>
-                <span>1 元 × {days} 天 × {count} 册</span>
+                <details>
+                    <summary>费用明细</summary>
+                    <p>{returned ? '归还日期 ' + localDate(new Date(Number(row.returntimestamp))) : '尚未归还，按当前时间估算'}</p>
+                    <p>借阅时长取整 {days + 31} 天，扣除 31 天后计费 {days} 天。</p>
+                    <p>1 元 × {days} 天 × {count} 册 = ¥{amount.toFixed(2)}</p>
+                    {paid && <p>系统只记录已缴状态，以上为计费参考。</p>}
+                </details>
             </div>
             <div className="fee-total">
                 <span>{paid ? '计费参考' : '应缴罚金'}</span>

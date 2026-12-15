@@ -25,3 +25,6 @@
 .fee-due { box-shadow: inset 4px 0 #bc5339; }
 .fee-open { box-shadow: inset 4px 0 #c99845; }
 .fee-open .fee-total strong, .fee-closed .fee-total strong { color: var(--muted); }
+.fee-breakdown details { width: 100%; }
+.fee-breakdown summary { width: fit-content; color: var(--green); font-weight: 500; cursor: pointer; }
+.fee-breakdown details p { margin: 5px 0; overflow-wrap: anywhere; }
