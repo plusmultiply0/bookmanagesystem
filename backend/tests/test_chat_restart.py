@@ -52,7 +52,8 @@ class RestartTest(TestCase):
                     token = result.get_json()["access_token"]
                     headers = {"Authorization": "Bearer " + token}
                     store = ChatService(config, ChatRepository(config, catalog))
-                    with (patch("api.chat.get_store", return_value=store),
+                    with (patch("api.chat.flask_app", catalog),
+                          patch("api.chat.get_store", return_value=store),
                           patch("api.books.ask_limiter", AskLimiter()),
                           patch("services.book_service.flask_app", catalog),
                           patch.dict(os.environ, LLM_API_KEY="", RAG_ENABLED="false")):
