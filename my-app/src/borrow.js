@@ -25,7 +25,9 @@ const BorrowList = ({ username }) => {
     const selected = matches(records, ledger.q).filter(row => filter === 'all' || (filter === 'pending'
         ? row.state.pending > 0 : filter === 'rejected' ? row.state.rejected
             : row.state.count > 0 && row.state.kind === filter));
-    const visible = orderLoans(selected, ledger.q.order);
+    const { date, order } = ledger.q;
+    const visible = orderLoans(date ? selected.filter(row => row.state.count && day(row.shouldreturndate) === day(date))
+        : selected, order);
     const count = key => source.items && records.reduce((sum, { state }) =>
         sum + (key === 'pending' ? state.pending : key === 'all' || key === state.kind ? state.count : 0), 0);
     return (
@@ -36,7 +38,7 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
-            <DueGuide records={records} ledger={ledger} />
+            <DueGuide today={today} records={records} ledger={ledger} />
             {records.length > 0 && <LedgerTools ledger={ledger} fields>
                 <Categories rows={records} ledger={ledger} />
                 <Choice field="status" ledger={ledger} label="借阅状态" options={{
