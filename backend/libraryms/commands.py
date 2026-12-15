@@ -1,4 +1,6 @@
 import click
+from sqlalchemy.exc import SQLAlchemyError
+from libraryms import book_seed
 from libraryms.chat_models import create_chat_tables
 from libraryms import app,db
 from libraryms.models import normalusr,adminusr,usrinfo,usridea,bookitem,bookCollect,bookBorrow,bookBorrowHistory,booknewitem,bookDefaultRecord,messageboardparentcomment,messageboardchildcomment
@@ -37,11 +39,51 @@ def initdb(drop):
     db.create_all()
     click.echo('Initialized database.')
 
-# 往表中插入初始数据
 @app.cli.command()
-def build():
-    """Generate prepared messages."""
-    click.echo('Working...')
+@click.option("--skip-extra-books", is_flag=True, help="跳过本地 books.json。")
+def build(skip_extra_books):
+    """空库写入预置数据，存在本地 books.json 时再补充馆藏。"""
+    _initialize(seed_demo=True, skip_extra_books=skip_extra_books)
+    click.echo("初始化完成。")
+
+
+@app.cli.command("import-books")
+@click.option("--dry-run", is_flag=True, help="仅校验数据并统计预计新增数量。")
+def import_books(dry_run):
+    """从 data/book_import/books.json 增量导入图书。"""
+    _initialize(dry_run=dry_run)
+
+
+def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False):
+    try:
+        include_books = not skip_extra_books and (not seed_demo or book_seed.BOOKS_FILE.exists())
+        books = book_seed.load_books() if include_books else []
+        if seed_demo:
+            tables = (normalusr, adminusr, usrinfo, usridea, bookitem, booknewitem, bookCollect,
+                      bookBorrow, bookBorrowHistory, bookDefaultRecord,
+                      messageboardparentcomment, messageboardchildcomment)
+            if any(model.query.first() is not None for model in tables):
+                click.echo("库中已有数据，跳过预置账号、行为和示例馆藏。")
+            else:
+                _add_demo_rows()
+                db.session.flush()
+        added = book_seed.add_missing_books(books, dry_run=dry_run) if books else 0
+        if dry_run:
+            db.session.rollback()
+        else:
+            db.session.commit()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        db.session.rollback()
+        raise click.ClickException(f"初始化文件检查失败，未写入数据。{exc}") from exc
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        raise click.ClickException("初始化失败，已回滚。请检查数据库连接、表结构和权限。") from exc
+    if include_books:
+        action = "预计新增" if dry_run else "新增"
+        click.echo(f"books.json 共 {len(books)} 条，{action} {added} 条，跳过重复 {len(books) - added} 条。")
+
+
+def _add_demo_rows():
     # 插入数据
     m1 = normalusr(username='zjc',password='123456')
     m2 = adminusr(username='zzc', password='123456')
@@ -198,7 +240,6 @@ def build():
     db.session.add(mzjc2)
     db.session.add(mzjc3)
     db.session.add(mzzc1)
-    db.session.commit()
     # 留言板评论数据
     # 父评论
     m1 = messageboardparentcomment(fromId='zjc',content='想看三体Ⅲ，希望能尽快上架QAQ',likeNum='12',createTime='1672720815000',settop=0)
@@ -216,7 +257,6 @@ def build():
     db.session.add(m2)
     m2 = messageboardchildcomment(fromId='test', content='对呀！太慢了！！', commentId=3, createTime='1675655361000')
     db.session.add(m2)
-    db.session.commit()
     # 新建图书数据
     b = booknewitem(name='德尔塔的悲剧', author='[日] 浦贺和宏', publish='四川文艺出版社', isbn='9787541164323', price='45.00', number=7, intro='十岁的少年山田信介溺死在公园的水池里，被当作意外落水处理。曾经欺负山田信介的斋木、丹治、绪川三人组生怕惹上嫌疑卷入事件中，从此逐渐疏远。十年后，在死者的忌日这天，三个人也迎来了成人之日，一个自称信介童年好友的神秘男子出现在他们面前，逼迫三人说出当年的真相。从这一天起，他 们将直面自己的罪行。面对男人不依不饶的追问，三人组有的冷静、有的暴躁、有的恐惧，而这时又发生了新的悲剧......', pubdate='2022-11',type='推理')
     db.session.add(b)
@@ -383,5 +423,3 @@ def build():
     db.session.add(b)
     # b = bookitem(name=, author=, publish=, isbn=, price=, number=, type=, intro=, pubdate=)
     # db.session.add(b)
-    db.session.commit()
-    click.echo('ok!')

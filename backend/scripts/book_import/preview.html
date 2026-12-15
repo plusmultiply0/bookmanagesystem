@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>馆藏增补 · 查重预览</title>
+<style>
+:root{--paper:#faf9f4;--ink:#142e2d;--sub:#536964;--rule:#c9d1c7;--mark:#b34325;--teal:#12685d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1340px;margin:auto;padding:26px 5% 80px}
+header,.bar,nav,.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:2px solid var(--ink);padding-bottom:14px;letter-spacing:.12em;font-size:13px}
+header strong{display:flex;align-items:center;gap:10px}
+header i{width:26px;height:23px;border-inline:5px solid var(--teal);background:linear-gradient(81deg,transparent 41%,var(--mark) 42% 65%,transparent 66%)}
+h1{font:700 clamp(32px,4vw,52px)/1.2 "Songti SC",SimSun,serif;margin:28px 0 8px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center}
+.total{color:var(--teal);text-align:right;margin-top:14px;line-height:1.08}
+.total b{display:block;font:normal 64px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+p{margin:8px 0;color:var(--sub)}
+.track{height:7px;display:flex;gap:2px;margin:23px 0 5px}
+nav{justify-content:flex-start;gap:4px;border-bottom:1px solid var(--rule)}
+button,input,select{font:inherit;color:inherit;border-radius:4px;background:transparent;border:1px solid var(--rule);padding:8px 12px}
+button,select,summary{cursor:pointer}
+button:hover{background:#e4eee7}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal)}
+nav button{border:none;border-radius:0;padding:12px 11px;border-bottom:3px solid transparent;font-size:14px}
+nav [aria-pressed=true]{color:var(--teal);border-color:currentColor;font-weight:bold}
+nav span{font:15px Georgia,serif;margin-left:6px}
+.bar{margin:20px 0 12px}
+input{flex:1;min-width:210px;background:#fff}
+select{max-width:100%;background:var(--paper)}
+aside{border-left:3px solid var(--mark);padding:8px 16px;margin:16px 0;background:#f3efe5;font-size:14px}
+aside strong{color:var(--mark)}
+small,.sub{display:block;font-size:13px;color:var(--sub);font-weight:400}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{text-align:left;padding:14px 8px;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--rule)}
+th{padding:9px 8px;border-top:1px solid var(--ink);color:var(--sub);font-size:13px}
+td:first-child{font:14px/1.8 Consolas,monospace;color:var(--sub)}
+td:nth-child(2){font-weight:bold}
+tr:hover td{background:#f1f3eb}
+details{font-size:13px;margin-top:5px}
+summary{color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+.foot{margin:16px 0}
+.foot div{display:flex;gap:10px;align-items:center}
+#legend{border-top:1px solid var(--rule);padding:14px 0}
+#legend p{max-width:84ch}
+article{padding:10px 0}
+article button{font-size:14px;margin:3px 5px 3px 0;padding:4px 9px}
+article button:hover{border-color:var(--teal)}
+@media(max-width:750px){
+main{padding:16px 4% 42px}.hero{gap:8px}.total b{font-size:40px}h1{font-size:28px}
+header,nav button,.total{font-size:12px}nav button{padding:7px 5px}
+input{flex-basis:100%}
+.bar{justify-content:flex-start;gap:6px}select{font-size:13px;padding:8px}
+thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:46px 1fr auto;padding:10px 0;border-top:1px solid var(--rule)}
+td{border:0;padding:4px}td:nth-child(3){font-size:13px}td:nth-child(4){grid-column:2/4}
+.foot{font-size:13px}
+}
+</style>
+<main>
+<header><strong><i aria-hidden="true"></i>图书管理系统 / 馆藏增补</strong><span>本地预览 · 未写入数据库</span></header>
+<div class="hero"><div><h1>书目查重清单</h1><p id="sources"></p></div><div class="total"><b id="count"></b>本新增候选</div></div>
+<div class="track" id="track"></div>
+<nav id="tabs" aria-label="按查重结果筛选"></nav>
+<aside id="notice"></aside>
+<details><summary id="categoryTitle"></summary><article id="topics"></article></details>
+<div class="bar">
+<input type="search" id="query" placeholder="搜索书名、作者、ISBN 或对照书目" aria-label="搜索书目">
+<select id="topic" aria-label="分类"></select>
+<select id="edition" aria-label="纸书线索"><option value="">全部纸书线索</option><option value="yes">有备选版本</option><option value="many">有多个版本</option><option value="no">暂无匹配</option></select>
+<button id="reset">重置</button>
+</div>
+<div class="foot"><small id="found" role="status"></small><button id="export">导出筛选结果 ↓</button></div>
+<table><thead><tr><th style="width:6%">编号</th><th style="width:39%">书名 / 作者</th><th style="width:14%">分类</th><th>查重结果与版本信息</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="foot"><span id="result"></span><div><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></div>
+<details id="legend"><summary>数据来源与判断方法</summary>
+<p id="baseline"></p>
+<p>书单取自微信读书的书架和历史目录，以图书 ID 合并。仅在本机做选书和核对，不包含个人进度、时长或笔记。清单无法覆盖未出现在这些来源里的其他历史书目。</p>
+<p>先对照正式和待审馆藏，再比对批内记录。统一全半角、空格、标点及作者国别标注，对别名、副标题及版次另做复核。不同分卷和续作分别保留，存疑的同名书及套装单独列出。分类为建议值。</p>
+<p>纸书线索来自温州市图书馆《温州地区图书馆中央书目库信息》公开 CSV（data.wenzhou.gov.cn，数据集 12476）。按规范化题名与著者筛选并校验 ISBN 校验位。公开文件只覆盖部分馆藏，匹配的纸书可能是其他版本，不能直接套用书号、价格或出版社。</p>
+<p>本地选书单不含可直接进入公共检索的授权简介和封面。正式入库前还要核定出版版本、元数据来源和库存，复查最新馆藏。</p>
+</details>
+</main>
+<script type="application/json" id="payload">__PAYLOAD__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const {summary:s,rows} = JSON.parse(el('payload').textContent);
+const colors = {'新增候选':'#12685d','已有馆藏':'#37536c','批内重复':'#78552e','已有待审':'#715277','需要复核':'#ae3d1c','非单行本':'#596664'};
+function add(parent, tag, text, cls='') {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  item.className = cls;
+  parent.append(item);
+  return item;
+}
+let active='', page=1, current=[];
+const size=25;
+el('count').textContent=s.states['新增候选'] || 0;
+el('sources').textContent='书架 '+s.shelf+' 本 · 历史目录 '+s.directory+' 本 · 两处重合 '+s.intersection+' 本'+(s.rankExtra?' · 榜单补充 '+s.rankExtra+' 本':'');
+el('baseline').textContent='已对照 '+s.catalog+' 本正式馆藏和 '+s.pending+' 本待审书目。查重数量均按记录计。';
+add(el('notice'),'strong','出版信息仍需核对。');
+add(el('notice'),'span',' 在新增候选中，'+s.withEdition+' 本找到备选纸质版本，其中 '+s.multiEdition+' 本有多个版本。其余书目尚无可靠的纸书 ISBN 匹配。');
+const states=['',...Object.keys(colors)];
+for (const state of states) {
+  const amount=state?(s.states[state]||0):rows.length;
+  if (state && amount) {
+    const part=add(el('track'),'div','');
+    part.style.flex=amount;part.style.background=colors[state];part.title=state+' '+amount;
+  }
+  const button=add(el('tabs'),'button',state||'全部');
+  button.dataset.state=state;
+  add(button,'span',amount);
+  button.onclick=()=>{active=state;filter()};
+}
+el('categoryTitle').textContent='查看新增候选的 '+Object.keys(s.categories).length+' 个分类';
+for(const [k,v] of Object.entries(s.categories)) {
+  const btn=add(el('topics'),'button',k+'  '+v);
+  btn.onclick=()=>{el('topic').value=k;active='新增候选';el('edition').value='';el('query').value='';filter()};
+}
+el('topic').add(new Option('全部分类',''));
+for(const k of [...new Set(rows.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'zh')))el('topic').add(new Option(k,k));
+const tidy=t=>t.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu,'');
+function filter() {
+  for(const btn of el('tabs').children) btn.setAttribute('aria-pressed',String(btn.dataset.state===active));
+  const q=tidy(el('query').value), topic=el('topic').value, ed=el('edition').value;
+  current=rows.filter(r=>(!active||r.state===active)&&(!topic||r.category===topic)&&
+    (!ed||(ed==='yes'?r.editions.length:ed==='many'?r.editions.length>1:!r.editions.length))&&
+    (!q||tidy([r.title,r.author,r.sourceTitle,r.ref,...r.editions.map(e=>e.isbn)].join(' ')).includes(q)));
+  page=1;paint();
+}
+function paint() {
+  const root=el('rows');root.replaceChildren();
+  const count=current.length, pages=Math.max(1,Math.ceil(count/size)),start=(page-1)*size;
+  el('found').textContent='匹配 '+count+' 条'+(count?' · 正在显示 '+(start+1)+' – '+Math.min(count,start+size)+' 条':'');
+  for(const r of current.slice(start,start+size)){
+    const tr=add(root,'tr','');
+    add(tr,'td',String(r.no).padStart(3,'0'));
+    const book=add(tr,'td',r.title);
+    add(book,'small',r.author||'缺少作者');
+    if(r.title!==r.sourceTitle||r.author!==r.sourceAuthor) {
+      const raw=add(book,'details','');add(raw,'summary','查看原条目');add(raw,'small',r.sourceTitle+' / '+r.sourceAuthor);
+    }
+    const kind=add(tr,'td',r.category);
+    if(r.sourceCategory)add(kind,'small',r.sourceCategory.split(' / ')[0]);
+    const td=add(tr,'td','');
+    add(td,'strong',r.state).style.color=colors[r.state];
+    if(r.note)add(td,'small',r.note);
+    if(r.ref)add(td,'small',r.ref);
+    if(r.editions.length) {
+      const panel=add(td,'details','');add(panel,'summary',r.editions.length+' 条纸书线索');
+      for(const ed of r.editions) add(panel,'p',[ed.title,ed.author,ed.publisher,ed.year,ed.price,'ISBN '+ed.isbn].filter(Boolean).join(' · '));
+    }
+  }
+  el('export').disabled=!count;
+  el('result').textContent=count?'共 '+count+' 条':'没有符合条件的书目，请调整筛选条件。';
+  el('page').textContent=page+' / '+pages;el('prev').disabled=page===1;el('next').disabled=page===pages;
+}
+el('topic').onchange=filter;el('query').oninput=filter;el('edition').onchange=filter;
+el('reset').onclick=()=>{active=el('topic').value=el('query').value=el('edition').value='';filter()};
+function turn(delta){page+=delta;paint();el('found').scrollIntoView({block:'start'})}
+el('prev').onclick=()=>turn(-1);el('next').onclick=()=>turn(1);
+el('export').onclick=()=>{
+  const fields=[['编号','查重结果','书名','作者','建议分类','判定依据','对照书目','备选纸质版 ISBN（待核对）'],
+    ...current.map(r=>[r.no,r.state,r.title,r.author,r.category,r.note,r.ref,r.editions.map(e=>'ISBN '+e.isbn).join(' | ')])];
+  const quote=x=>'"'+(/^\s*[=+@-]/.test(x)?"'":'')+String(x).replace(/"/g,'""')+'"';
+  const csv=fields.map(line=>line.map(quote).join(',')).join('\r\n');
+  const link=document.createElement('a');link.download='书目查重-'+(active||'全部')+'.csv';
+  link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+filter();
+</script>
+</html>
