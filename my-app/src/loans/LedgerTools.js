@@ -12,6 +12,7 @@ export function useLedger() {
 }
 
 export function matches(rows, q) {
+    if (q.category) rows = rows.filter(row => row.book?.type?.trim() === q.category);
     const term = q.keyword?.normalize('NFKC').trim().toLowerCase();
     if (!term) return rows;
     const found = searchShelf(rows.map(row => ({ name: row.name?.normalize('NFKC'),
@@ -20,11 +21,20 @@ export function matches(rows, q) {
     return found.map(item => item.row);
 }
 
+export function Categories({ ledger, rows }) {
+    const values = [...new Set(rows.map(row => row.book?.type?.trim()).filter(Boolean))].sort();
+    const selected = ledger.q.category;
+    if (selected && !values.includes(selected)) values.push(selected);
+    return <Choice ledger={ledger} field="category" label="图书分类"
+        options={new Map([['', '全部分类'], ...values.map(value => [value, value])])} />;
+}
+
 export function Choice({ ledger: { q, change }, field, label, options }) {
+    const items = options instanceof Map ? [...options] : Object.entries(options);
     return (
-        <select aria-label={label} value={q[field] ?? Object.keys(options)[0]}
+        <select aria-label={label} value={q[field] ?? items[0][0]}
             onChange={e => change({ [field]: e.target.value })}>
-            {Object.entries(options).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+            {items.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
         </select>
     );
 }

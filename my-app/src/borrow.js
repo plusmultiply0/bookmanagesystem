@@ -1,4 +1,4 @@
-import LedgerTools, { useLedger, matches } from './loans/LedgerTools';
+import LedgerTools, { useLedger, matches, Choice, Categories } from './loans/LedgerTools';
 import RecordState from './loans/RecordState';
 import { CheckCircleOutlined, CalendarOutlined, ReadOutlined, ClockCircleOutlined, AuditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { getLoans, getHistory } from './api/profile';
@@ -21,7 +21,8 @@ const BorrowList = ({ username }) => {
     const today = localDate(new Date(now));
     const records = (source.items || []).map(row => ({ ...row, state: loanStatus(row, today) }));
     const visible = matches(records, ledger.q).filter(row => filter === 'all' || (filter === 'pending'
-        ? row.state.pending > 0 : row.state.count > 0 && row.state.kind === filter));
+        ? row.state.pending > 0 : filter === 'rejected' ? row.state.rejected
+            : row.state.count > 0 && row.state.kind === filter));
     const count = key => source.items && records.reduce((sum, { state }) =>
         sum + (key === 'pending' ? state.pending : key === 'all' || key === state.kind ? state.count : 0), 0);
     return (
@@ -32,7 +33,13 @@ const BorrowList = ({ username }) => {
                 ['pending', '归还待审核', AuditOutlined, count('pending'), '册', 'blue'],
                 ['late', '已逾期', ExclamationCircleOutlined, count('late'), '册', 'red'],
             ]} />
-            {records.length > 0 && <LedgerTools ledger={ledger} fields />}
+            {records.length > 0 && <LedgerTools ledger={ledger} fields>
+                <Categories rows={records} ledger={ledger} />
+                <Choice field="status" ledger={ledger} label="借阅状态" options={{
+                    all: '全部状态', normal: '借期充足', soon: '3 天内到期', late: '已逾期',
+                    pending: '归还待审', rejected: '审核未通过', unknown: '日期未知',
+                }} />
+            </LedgerTools>}
             <RecordState source={source} page="loans" size={visible.length}
                 clear={ledger.filtered ? ledger.clear : null}>
                 <div className="ledger-heading">
