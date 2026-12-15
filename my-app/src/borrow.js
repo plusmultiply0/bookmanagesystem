@@ -5,7 +5,7 @@ import { Summary, useClock } from './loans/Summary';
 import { elapsed, day, localDate, loanStatus } from './loans/loanDates';
 import Pages from './loans/Pages';
 import { LoanBook } from './loans/LoanBook';
-import { Table } from 'antd';
+import Timeline from './loans/Timeline';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReturnAction from './loans/ReturnAction';
@@ -45,38 +45,10 @@ const BorrowList = ({ username }) => {
     );
 };
 
-const borrowHistoryColumns = [
-    {
-        title: '序号',
-        dataIndex: 'id',
-        key: 'id',
-    },
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '借阅人',
-        dataIndex: 'borrowusr',
-        key: 'borrowusr',
-    },
-    {
-        title: '借阅日期',
-        dataIndex: 'borrowdate',
-        key: 'borrowdate',
-    },
-    {
-        title: '归还日期',
-        dataIndex: 'returndate',
-        key: 'returndate',
-        render: (returndate)=>returndate?returndate:'尚未归还'
-    },
-]
-
 const BorrowHistory = ({ username }) => {
     const source = useReaderList(getHistory, username);
-    const today = localDate(new Date(useClock()));
+    const now = useClock();
+    const today = localDate(new Date(now));
     const rows = (source.items || []).map(row => ({
         ...row, days: elapsed(row.borrowdate, row.returndate || today),
     })).sort((a, b) => (day(b.borrowdate) ?? -Infinity) - (day(a.borrowdate) ?? -Infinity));
@@ -93,9 +65,9 @@ const BorrowHistory = ({ username }) => {
                 ['year', '本年借阅', CalendarOutlined, source.items && thisYear.length, '次', 'amber'],
                 ['average', '平均借阅时长', ClockCircleOutlined, average, '天', 'gray'],
             ]} />
-            <Table columns={borrowHistoryColumns} dataSource={rows} />
+            <Timeline rows={rows} />
         </>
     );
 };
 
-export {BorrowList,BorrowHistory}
+export { BorrowList, BorrowHistory };
