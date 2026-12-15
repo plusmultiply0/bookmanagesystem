@@ -90,3 +90,24 @@ test('按所选字段即时搜索，切换列表及取消收藏均保留条件',
     expect(button('导出结果')).toBeDisabled();
     expect(screen.getByLabelText('收藏概览')).toHaveTextContent('全部收藏1本');
 });
+
+test('网络故障不误报空书架，重试后提供浏览入口', async () => {
+    const load = jest.fn().mockImplementationOnce(() => { throw new Error('offline'); }).mockReturnValue([]);
+    visit(load);
+    expect(await screen.findByText(/暂时无法加载收藏/)).toBeVisible();
+    expect(screen.queryByText('书架还是空的')).toBeNull();
+    fireEvent.click(button(/重试/));
+    expect(await screen.findByText('书架还是空的')).toBeVisible();
+    expect(screen.getByRole('link', { name: /浏览馆藏/ })).toHaveAttribute('href', '/home/bookList');
+});
+
+test('未知库存不会被计入已借完，空结果可恢复，缺封面时使用书名占位', async () => {
+    visit([{ ...book, number: null }]);
+    await screen.findByText('库存未知');
+    expect(screen.getByLabelText('收藏概览')).toHaveTextContent('当前可借0本已借完0本');
+    fireEvent.error(screen.getByAltText(book.name));
+    expect(screen.queryByAltText(book.name)).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '不匹配' } });
+    fireEvent.click(button('重置筛选'));
+    expect(screen.getByText('库存未知')).toBeVisible();
+});

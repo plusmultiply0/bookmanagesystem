@@ -11,3 +11,8 @@
     opacity: .88;
 }
 .shelf { padding-block: 24px 52px; }
+.shelf-toolbar + .preview-status { margin-top: 20px; }
+.shelf-empty h2 { margin: 12px 0 0; font: bold 23px/1.5 var(--serif); color: var(--ink); }
+.shelf-empty .preview-action { padding: 8px 20px; }
+.shelf .loading-books { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shelf .loading-books > :nth-child(n + 5) { display: none; }

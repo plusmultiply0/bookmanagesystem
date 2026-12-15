@@ -4,6 +4,7 @@ import useBookStock from './hooks/useBookStock';
 import ShelfHeader from './shelf/ShelfHeader';
 import ShelfStats from './shelf/ShelfStats';
 import ShelfToolbar from './shelf/ShelfToolbar';
+import ShelfState from './shelf/ShelfState';
 import ShelfResults from './shelf/ShelfResults';
 
 export default function CollectList() {
@@ -20,10 +21,17 @@ export default function CollectList() {
             <ShelfHeader />
             <div className="library-width shelf">
                 <ShelfStats books={books} />
-                <ShelfToolbar field={field} setField={setField} query={query} setQuery={setQuery}
-                    grid={grid} setGrid={setGrid} books={matches} />
-                <ShelfResults key={JSON.stringify([field, keyword])} grid={grid} books={matches}
-                    borrowed={personal.borrowed} actions={renderActions} />
+                {Boolean(books?.length) && (
+                    <ShelfToolbar field={field} setField={setField} query={query} setQuery={setQuery}
+                        grid={grid} setGrid={setGrid} books={matches} />
+                )}
+                {matches.length ? (
+                    <ShelfResults key={JSON.stringify([field, keyword])} grid={grid} books={matches}
+                        borrowed={personal.borrowed} actions={renderActions} />
+                ) : (
+                    <ShelfState books={books} failed={collections.failed} retry={collections.retry}
+                        clear={() => setQuery('')} />
+                )}
             </div>
         </>
     );
