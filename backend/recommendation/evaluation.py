@@ -101,18 +101,25 @@ def recommend(history, uid, method, k, seed):
     return ranking[:k]
 
 
-def metrics(history, ranking, truth, k):
+def relevance_metrics(ranking, truth, k):
     if not truth or len(ranking) != len(set(ranking)) or len(ranking) > k:
-        raise ValueError("需要非空标签和不重复的前 K 本书")
+        raise ValueError("需要非空标签和不重复的前 K 个结果")
     ranks = [r for r, code in enumerate(ranking, 1) if code in truth]
     ideal = sum(1 / log2(r + 1) for r in range(1, min(len(truth), k) + 1))
-    categories = [history.categories[c] for c in ranking]
-    denom = sum(history.popularity[c] + 1 for c in history.categories)
     return {
         "recall": len(ranks) / len(truth),
         "precision": len(ranks) / k,
         "hit_rate": float(bool(ranks)),
         "ndcg": sum(1 / log2(r + 1) for r in ranks) / ideal,
+    }
+
+
+def metrics(history, ranking, truth, k):
+    relevance = relevance_metrics(ranking, truth, k)
+    categories = [history.categories[c] for c in ranking]
+    denom = sum(history.popularity[c] + 1 for c in history.categories)
+    return {
+        **relevance,
         "diversity": mean(a != b for a, b in combinations(categories, 2)) if len(categories) > 1 else 0,
         "novelty_bits": mean(log2(denom / (history.popularity[c] + 1)) for c in ranking) if ranking else 0,
         "list_size": len(ranking),

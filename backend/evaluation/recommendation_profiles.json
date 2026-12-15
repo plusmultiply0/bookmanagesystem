@@ -1,0 +1,79 @@
+{
+  "batch": "stage2-v1-20261214-98d439baabae",
+  "validation": {
+    "start": "2026-06-15",
+    "end_exclusive": "2026-09-15",
+    "registered": 475,
+    "evaluated_users": 273,
+    "target_books": 591,
+    "target_categories": 498,
+    "excluded": {
+      "unavailable": 31
+    }
+  },
+  "k_categories": 3,
+  "weights": {
+    "borrow": 5,
+    "collect": 4,
+    "borrow_rejected": 2,
+    "search_click": 1.5,
+    "view": 1
+  },
+  "recent_days": 30,
+  "profile_counts": {
+    "history": 474,
+    "recent": 367,
+    "cold_start": 1
+  },
+  "borrow_and_collection_frequency": {
+    "recall": 0.484921,
+    "precision": 0.275946,
+    "hit_rate": 0.655678,
+    "ndcg": 0.451999
+  },
+  "half_life_days": {
+    "no_decay": {
+      "recall": 0.498657,
+      "precision": 0.282051,
+      "hit_rate": 0.673993,
+      "ndcg": 0.4738
+    },
+    "14": {
+      "recall": 0.407753,
+      "precision": 0.233211,
+      "hit_rate": 0.593407,
+      "ndcg": 0.347816
+    },
+    "30": {
+      "recall": 0.421673,
+      "precision": 0.239316,
+      "hit_rate": 0.600733,
+      "ndcg": 0.374705
+    },
+    "60": {
+      "recall": 0.445849,
+      "precision": 0.258852,
+      "hit_rate": 0.622711,
+      "ndcg": 0.4102
+    },
+    "90": {
+      "recall": 0.457265,
+      "precision": 0.263736,
+      "hit_rate": 0.6337,
+      "ndcg": 0.425548
+    },
+    "180": {
+      "recall": 0.488095,
+      "precision": 0.278388,
+      "hit_rate": 0.663004,
+      "ndcg": 0.461953
+    },
+    "365": {
+      "recall": 0.488584,
+      "precision": 0.278388,
+      "hit_rate": 0.663004,
+      "ndcg": 0.466477
+    }
+  },
+  "selected_days_by_ndcg": 365
+}
