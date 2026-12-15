@@ -64,3 +64,14 @@
     .board-actions [aria-pressed="true"] .board-like-count { animation: board-like .26s ease-out; }
     @keyframes board-like { 50% { transform: translateY(-2px) scale(1.07); } }
 }
+.board-thread-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--green);
+    min-height: 38px;
+}
+.board-thread-toggle .anticon { font-size: 11px; }
+.board-thread-toggle[aria-expanded="true"] .anticon { transform: rotate(180deg); }
+.board-thread-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CommentOutlined, DeleteOutlined, LikeFilled, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
+import { useRef, useState } from 'react';
+import { DownOutlined, CommentOutlined, DeleteOutlined, LikeFilled, LikeOutlined, PushpinOutlined } from '@ant-design/icons';
 import { Modal } from 'antd';
 import Picture from './Picture';
 import Composer from './Composer';
@@ -29,11 +29,19 @@ function PostBody({ content }) {
 
 export default function MessageCard({ post, username, admin, actions, onPublished }) {
     const [replying, setReplying] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const replyButton = useRef(null);
     const liked = actions.likes.has(post.id);
     const busy = actions.busy.has(post.id);
     const [modal, holder] = Modal.useModal();
     const pinned = Number(post.settop) === 1;
-    const replies = post.child || [];
+    const replies = (post.child || []).slice().sort((a, b) => a.createTime - b.createTime || a.id - b.id);
+    const recent = expanded ? replies : replies.slice(-2);
+
+    function closeReply() {
+        setReplying(false);
+        replyButton.current?.focus({ preventScroll: true });
+    }
 
     function remove(reply) {
         modal.confirm({
@@ -62,7 +70,7 @@ export default function MessageCard({ post, username, admin, actions, onPublishe
                         {liked ? <LikeFilled /> : <LikeOutlined />}
                         <span key={post.likeNum} className="board-like-count">{liked ? '已赞' : '点赞'} {post.likeNum}</span>
                     </button>
-                    <button aria-expanded={replying} onClick={() => setReplying(!replying)}>
+                    <button ref={replyButton} aria-expanded={replying} onClick={() => setReplying(!replying)}>
                         <CommentOutlined />回复 {replies.length}
                     </button>
                     {admin && <>
@@ -74,11 +82,17 @@ export default function MessageCard({ post, username, admin, actions, onPublishe
                         </button>
                     </>}
                 </div>
-                {replying && <Composer username={username} parent={post} onCancel={() => setReplying(false)}
-                    onPublished={() => { setReplying(false); onPublished(); }} />}
+                {replying && <Composer username={username} parent={post} onCancel={closeReply}
+                    onPublished={() => { closeReply(); onPublished(); }} />}
+                {replies.length > 2 && (
+                    <button className="board-thread-toggle" aria-expanded={expanded}
+                        aria-controls={'thread-' + post.id} onClick={() => setExpanded(!expanded)}>
+                        {expanded ? '收起回复' : '展开全部 ' + replies.length + ' 条回复'}<DownOutlined aria-hidden="true" />
+                    </button>
+                )}
                 {replies.length > 0 && (
-                    <ol className="board-replies" aria-label={post.fromId + '的留言回复'}>
-                        {replies.map(reply => (
+                    <ol id={'thread-' + post.id} className="board-replies" aria-label={post.fromId + '的留言回复'}>
+                        {recent.map(reply => (
                             <li key={reply.id}>
                                 <Monogram name={reply.fromId} />
                                 <div>
