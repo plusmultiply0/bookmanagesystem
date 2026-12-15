@@ -5,6 +5,7 @@ from libraryms import app
 
 # 前端构建会替换带哈希的资源，运行中的服务也要及时读取新版入口。
 TEMPLATES_AUTO_RELOAD = True
+RECOMMEND_EVENTS_ENABLED = os.getenv("RECOMMEND_EVENTS_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
 
 SQLALCHEMY_DATABASE_URI=os.getenv('DATABASE_URL')
 
