@@ -115,20 +115,42 @@ def maintain(*, check=False, dry_run=False, rebuild=False, emit=print, automatic
         return _sync(config, check, dry_run, rebuild, emit, automatic, search)
 
 
-def _sync(config, check, dry_run, rebuild, emit, automatic, search):
-    vector_path, bm_path = config.index_path, INDEX_PATH
-    targets = (vector_path, bm_path)
-    signatures = {p: _signature(p) for p in targets}
+def _snapshot(config):
     books = load_books()
     texts = _texts(books)
     expected = {bid: text_hash(text) for bid, text in texts.items()}
-    emit(f"正式馆藏 {len(books)} 种，可检索 {len(texts)} 种，跳过空文本 {len(books)-len(texts)} 种")
 
     def read_vector(path):
         return BookIndex.load(path, config.model_key)
 
-    old, vector = _inspect("向量", vector_path, read_vector, expected)
-    previous_bm25, lexical = _inspect("BM25", bm_path, BM25Index.load, expected)
+    old, vector = _inspect("向量", config.index_path, read_vector, expected)
+    previous_bm25, lexical = _inspect("BM25", INDEX_PATH, BM25Index.load, expected)
+    return books, texts, expected, old, vector, previous_bm25, lexical, read_vector
+
+
+def inspect_indexes():
+    """按正式馆藏文本的哈希核对两个索引，不实例化模型或写入文件。"""
+    books, texts, _, _, vector, _, lexical, _ = _snapshot(EmbeddingConfig.from_env())
+
+    def describe(coverage):
+        error = ""
+        if coverage.error:
+            error = "尚未构建" if coverage.error == "尚未构建" else "索引文件无法校验，请核对模型或重建"
+        return dict(matched=coverage.matched, missing=len(coverage.missing),
+                    stale=len(coverage.stale), extra=len(coverage.extra), error=error)
+
+    return dict(books=len(books), total=len(texts), healthy=vector.healthy and lexical.healthy,
+                vector=describe(vector), bm25=describe(lexical),
+                missing=len(vector.missing | lexical.missing), stale=len(vector.stale | lexical.stale),
+                extra=len(vector.extra | lexical.extra))
+
+
+def _sync(config, check, dry_run, rebuild, emit, automatic, search):
+    vector_path, bm_path = config.index_path, INDEX_PATH
+    targets = (vector_path, bm_path)
+    signatures = {p: _signature(p) for p in targets}
+    books, texts, expected, old, vector, previous_bm25, lexical, read_vector = _snapshot(config)
+    emit(f"正式馆藏 {len(books)} 种，可检索 {len(texts)} 种，跳过空文本 {len(books)-len(texts)} 种")
     emit(vector.describe())
     emit(lexical.describe())
     healthy = vector.healthy and lexical.healthy

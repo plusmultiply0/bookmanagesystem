@@ -55,6 +55,7 @@ def _frontend_page(status=200):
 @app.route('/home/stockManage')
 @app.route('/home/overdueManage')
 @app.route('/home/operationLogs')
+@app.route('/home/indexManage')
 @cross_origin()
 def index():
     return _frontend_page()
