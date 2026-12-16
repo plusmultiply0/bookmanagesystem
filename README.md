@@ -228,7 +228,7 @@ MySQL 部署启用混合检索后默认自动同步，可在 `backend/.env` 用 
 
 按 [配置示例](backend/retrieval.env.example) 向 `backend/.env` 补充配置。设 `HYBRID_SEARCH_ENABLED=true` 后重启，单轮问答和 SSE 多轮推荐将使用混合检索。需要提高前几名的相关性时，可另行下载本地重排模型并启用 `RERANKER_ENABLED`。
 
-[部署、接口与评测说明](backend/RETRIEVAL.md) 包含索引维护、缓存失效规则、CPU 与 GPU 实测结果和复测命令。
+[部署、接口与评测说明](backend/RETRIEVAL.md) 包含索引维护、缓存失效规则和复测命令。当前[检索评测集](backend/evaluation/retrieval_queries.json)覆盖 840 种图书、31 个分类，共 144 条查询。[完整报告](backend/evaluation/results.json)按题型和新旧馆藏分别统计前五名的检索质量。
 
 ## AI 智能问答
 
