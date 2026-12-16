@@ -30,6 +30,7 @@ beforeEach(() => {
 
 function visit(overrides = {}) {
     const sources = {
+        '/api/notifications?count=1': { unread: 0 },
         '/selfdata': info,
         '/selfidea': [{ id: 1, text: '不积跬步，无以至千里。' }],
         '/userprofilealldata': [{ type: '历史', value: 1 }, { type: '文学', value: 2 }],

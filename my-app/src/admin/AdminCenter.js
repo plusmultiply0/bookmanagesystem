@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     AppstoreOutlined, AuditOutlined, BookOutlined, LogoutOutlined, TeamOutlined,
-    ReloadOutlined, SwapOutlined, ReadOutlined,
+    ReloadOutlined, SwapOutlined, ReadOutlined, InboxOutlined, ClockCircleOutlined,
 } from '@ant-design/icons';
 import { ConfigProvider } from 'antd';
 import logout from '../utils/logout';
@@ -10,12 +10,16 @@ import PermissionPage from '../components/PermissionPage';
 import Overview from './Overview';
 import Readers from './Readers';
 import Catalog from './Catalog';
+import { Stock, Overdue } from './Operations';
 import './Admin.css';
+import './Operations.css';
 
 const Review = lazy(() => import('../selfadmin').then(m => ({ default: m.InfoCheck })));
 const pages = {
     overview: ['/home/admin', '数据概览', AppstoreOutlined],
     catalog: ['/home/bookManage', '馆藏管理', ReadOutlined],
+    stock: ['/home/stockManage', '库存管理', InboxOutlined],
+    overdue: ['/home/overdueManage', '逾期管理', ClockCircleOutlined],
     readers: ['/home/readerManage', '读者管理', TeamOutlined],
     review: ['/home/infoCheck', '信息审核', AuditOutlined],
 };
@@ -73,6 +77,8 @@ export default function AdminCenter({ page }) {
                     </header>
                     {page === 'overview' && <Overview key={source} source={source} revision={revision} />}
                     {page === 'catalog' && <Catalog key={source} source={source} revision={revision} />}
+                    {page === 'stock' && <Stock key={source} source={source} revision={revision} />}
+                    {page === 'overdue' && <Overdue key={source} source={source} revision={revision} />}
                     {page === 'readers' && <Readers key={source} source={source} revision={revision} />}
                     {page === 'review' && <section className="admin-review">
                         <Suspense fallback={<p>正在读取审核记录…</p>}><Review /></Suspense>
