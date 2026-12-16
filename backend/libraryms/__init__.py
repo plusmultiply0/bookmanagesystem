@@ -16,3 +16,4 @@ jwt.init_app(app)
 from libraryms import views,commands
 
 from libraryms import loan_ledger, loan_migration, index_events, recommendation_events
+from libraryms import operations, inventory

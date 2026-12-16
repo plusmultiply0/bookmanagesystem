@@ -7,7 +7,7 @@ from flask_jwt_extended import create_access_token
 
 from libraryms import db
 from libraryms.account_security import authenticate, hash_password
-from libraryms import account_access, management
+from libraryms import account_access, management, catalog_actions
 from libraryms.avatar import avatar_url
 from libraryms import loan_service, loan_reports
 from libraryms.collection_actions import change_collections
@@ -51,6 +51,8 @@ def _frontend_page(status=200):
 @app.route('/home/infoCheck')
 @app.route('/home/admin')
 @app.route('/home/readerManage')
+@app.route('/home/bookManage')
+@app.route('/home/stockManage')
 @cross_origin()
 def index():
     return _frontend_page()
@@ -358,21 +360,7 @@ def denyreturn():
 @app.route('/toaddnewbook', methods=["POST"])
 @cross_origin()
 def toaddnewbook():
-    sth = request.json
-    # print('msg:', sth)
-    name = sth['name']
-    author = sth['author']
-    publish = sth['publish']
-    isbn = sth['isbn']
-    price = sth['price']
-    number = sth['number']
-    type = sth['type']
-    intro = sth['intro']
-    pubdate = sth['pubdate']
-    newitem = booknewitem(name=name,author=author,publish=publish,isbn=isbn,price=price,number=number,type=type,intro=intro,pubdate=pubdate)
-    db.session.add(newitem)
-    db.session.commit()
-    return jsonify({"msg": "add new book ok！"})
+    return catalog_actions.transact("submit")
 
 # 图书违约
 @app.route('/defaultdata', methods=["GET"])
@@ -712,75 +700,21 @@ def todelusr():
 @app.route('/newbookdata', methods=["GET"])
 @cross_origin()
 def newbookdata():
-    res1 = booknewitem.query.all()
-    response = []
-    for x in res1:
-        item = {"key":x.bid,"name":x.name, "author":x.author, "publish":x.publish, "isbn":x.isbn, "price":x.price, "number":x.number, "type":x.type,"intro":x.intro, "pubdate":x.pubdate}
-        response.append(item)
-    return response
+    return catalog_actions.pending_books()
 
 @app.route('/newbookaction', methods=["POST"])
 @cross_origin()
 def newbookaction():
-    sth = request.json
-    # print('json msg:', sth)
-    name = sth['name']
-    action = sth['action']
-    if action=='ok':
-        res1 = booknewitem.query.filter(booknewitem.name == name).first()
-        newitem = bookitem(name=name, author=res1.author, publish=res1.publish, isbn=res1.isbn, price=res1.price, number=res1.number,type=res1.type,intro=res1.intro, pubdate=res1.pubdate)
-        db.session.add(newitem)
-        db.session.delete(res1)
-    elif action=='no':
-        res3 = booknewitem.query.filter(booknewitem.name == name).first()
-        db.session.delete(res3)
-    db.session.commit()
-    return jsonify({"msg": "action ok！"})
+    return catalog_actions.transact("review")
+
 
 @app.route('/delbook', methods=["POST"])
 @cross_origin()
 def delbook():
-    isbn = request.json.get("isbn")
-    books = bookitem.query.filter_by(isbn=isbn).with_for_update().limit(2).all() if isbn else []
-    if len(books) != 1:
-        return jsonify(msg="请核对馆藏编号"), 409
-    book = books[0]
-    from libraryms.loan_ledger import LoanRecord, linked
-    if linked(bookBorrow).filter(db.or_(LoanRecord.book_id == book.bid,
-            db.and_(LoanRecord.book_id.is_(None), bookBorrow.name == book.name))).with_for_update().first():
-        return jsonify(msg="仍有在借或待审图书，不能删除"), 409
-    # 下架不删除借阅历史；脱离编号后仍保留流水上的原书名。
-    LoanRecord.query.filter_by(book_id=book.bid).update({LoanRecord.book_id: None}, synchronize_session=False)
-    for item in bookCollect.query.filter_by(isbn=isbn):
-        db.session.delete(item)
-    db.session.delete(book)
-    db.session.commit()
-    return jsonify(msg="已移除馆藏")
+    return catalog_actions.transact("delete")
 
 
 @app.route('/toeditbook', methods=["POST"])
 @cross_origin()
 def toeditbook():
-    sth = request.json
-    # print('json msg:', sth)
-    name = sth['name']
-    author = sth['author']
-    intro = sth['intro']
-    isbn = sth['isbn']
-    number = sth['number']
-    price = sth['price']
-    type = sth['type']
-    pubdate = sth['pubdate']
-    publish = sth['publish']
-    # isbn默认无误，作为图书的唯一标识
-    res1 = bookitem.query.filter(bookitem.isbn == isbn).first()
-    res1.name = name
-    res1.author = author
-    res1.intro = intro
-    res1.number = number
-    res1.price = price
-    res1.type = type
-    res1.pubdate = pubdate
-    res1.publish = publish
-    db.session.commit()
-    return jsonify({"msg": "edit book ok！"})
+    return catalog_actions.transact("edit")

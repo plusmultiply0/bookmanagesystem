@@ -1,9 +1,15 @@
 import os
+from datetime import date
+from io import BytesIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
 from flask import Flask
 from flask_jwt_extended import JWTManager
+from PIL import Image
 
 
 class ManagementTests(TestCase):
@@ -75,7 +81,7 @@ class ManagementTests(TestCase):
         notify.assert_called_once_with(app)
 
     def test_role_required_for_all_management_endpoints(self):
-        for path in ["/api/admin/overview", "/api/admin/readers?source=sample",
+        for path in ["/api/admin/overview", "/api/admin/readers?source=sample", "/api/admin/books", "/api/admin/book?book_id=1",
                      "/api/admin/reader?username=读者", "/newbookdata"]:
             self.assertEqual(self.client.get(path).status_code, 401)
             self.assertEqual(self.client.get(path, headers=self.user).status_code, 403)
@@ -121,3 +127,119 @@ class ManagementTests(TestCase):
             self.assertEqual(self.client.get("/api/admin/overview?source=sample",
                                              headers=self.admin).status_code, 503)
         self.assertEqual(self.client.get("/api/admin/overview?source=unknown", headers=self.admin).status_code, 400)
+
+    def test_same_title_rankings_drill_down_by_id_and_preserve_history(self):
+        from libraryms.loan_ledger import LoanRecord
+        m, session = self.models, self.db.session
+        for i, code in enumerate(("9780306406157", "9780804429573")):
+            book = m.bookitem(name="同名书", author="作者", isbn=code, number=3)
+            session.add_all([book, m.bookCollect(username="读者", isbn=code)])
+            for _ in range(i+1):
+                history = m.bookBorrowHistory(name="旧书名", borrowusr="读者", borrowdate="2026-01-01", returndate="2026-01-02")
+                session.add(history)
+                session.flush()
+                session.add(LoanRecord(book_id=book.bid, title="旧书名", history_id=history.id,
+                                       due_on=date(2026, 1, 31), returned_on=date(2026, 1, 2)))
+        session.commit()
+
+        def get(path):
+            return self.client.get("/api/admin/" + path, headers=self.admin).json
+        overview = get("overview")
+        self.assertEqual([r["count"] for r in overview["hotLoans"] if r["name"] == "同名书"], [2, 1])
+        for label, tab in (("hotLoans", "loans"), ("hotSaved", "saved")):
+            editions = [r for r in overview[label] if r["name"] == "同名书"]
+            self.assertEqual(len(editions), 2)
+            for row in editions:
+                detail = get(f"readers?tab={tab}&book_id={row['book_id']}")
+                self.assertEqual(detail["total"], row["count"])
+                self.assertEqual({r["isbn"] for r in detail["items"]}, {row["isbn"]})
+        top = overview["hotLoans"][0]
+        self.assertEqual(get("book?book_id=" + str(top["book_id"]))["borrowed"], 2)
+        result = self.client.post("/delbook", headers=self.admin, json=top)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(get("overview")["borrowed"], overview["borrowed"])
+        self.assertEqual([r["count"] for r in get("overview")["hotLoans"] if r["name"] == "同名书"], [1])
+
+    def test_sample_rank_and_detail_are_isbn_scoped(self):
+        from libraryms.management import summarize, reader
+        rows = [dict(name="同名书", author="作者", isbn=code, type="小说", date="") for code in ("001", "002")]
+        data = summarize({"u": dict(reader("u"), saved=rows)}, {"001": 1, "002": 2}, "2026-12-15")
+        data["catalog"] = [dict(r, number=1) for r in rows]
+        self.assertEqual(len(data["overview"]["hotSaved"]), 2)
+        with patch("libraryms.management.dataset", return_value=data):
+            reply = self.client.get("/api/admin/readers?source=sample&tab=saved&isbn=002", headers=self.admin)
+            self.assertEqual([r["isbn"] for r in reply.json["items"]], ["002"])
+            self.assertEqual(self.client.get("/api/admin/book?source=sample&isbn=002", headers=self.admin).json["collected"], 1)
+        self.assertEqual(self.client.post("/delbook", headers=self.admin, json=dict(source="sample", isbn="123")).status_code, 403)
+
+    def test_legacy_title_is_bound_before_new_edition_and_rename(self):
+        original = self.models.bookitem.query.one().bid
+        data = dict(name="球状闪电", isbn="9780306406157", number=3)
+        first = self.client.post("/toaddnewbook", headers=self.admin, json=data)
+        response = self.client.post("/newbookaction", headers=self.admin,
+                                    json=dict(pending_id=first.json["pending_id"], action="ok"))
+        self.assertEqual(response.status_code, 200)
+        renamed = self.client.post("/toeditbook", headers=self.admin, json=dict(book_id=original, name="球状闪电·初版"))
+        self.assertEqual(renamed.status_code, 200)
+        overview = self.client.get("/api/admin/overview", headers=self.admin).json
+        self.assertEqual([(b["book_id"], b["name"], b["count"]) for b in overview["hotLoans"]],
+                         [(original, "球状闪电·初版", 1)])
+
+    def test_filters_and_stale_inventory(self):
+        self.db.session.add_all([self.models.bookitem(name="样书", author="科普", type="科学", number=i, isbn=str(i))
+                                 for i in range(13)])
+        self.db.session.commit()
+        def page(query):
+            return self.client.get("/api/admin/books?" + query, headers=self.admin).json
+        result = page("q=科普&category=科学&sort=few&page=2")
+        self.assertEqual((result["total"], result["pages"], len(result["items"])), (13, 2, 3))
+        self.assertEqual(page("stock=scarce")["total"], 4)
+        self.assertEqual(page("stock=empty")["total"], 1)
+        book = page("q=球状")["items"][0]
+        self.models.bookitem.query.filter_by(bid=book["book_id"]).update({"number": 2})
+        self.db.session.commit()
+        for path in ("/toeditbook", "/delbook"):
+            self.assertEqual(self.client.post(path, headers=self.admin, json=book).status_code, 409)
+        self.assertEqual(page("q=球状")["items"][0]["number"], 2)
+
+    def test_cover_approval_edit_and_operation_log(self):
+        from libraryms.catalog_actions import AdminOperationLog, PendingCover
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.client.application.config["CATALOG_PICS"] = directory.name
+        photo = Path(directory.name) / "9780306406157.jpg"
+        data = dict(name="同名", isbn="0-306-40615-2", type="文学", number="4")
+
+        def post(path, row, color=None):
+            if color is None:
+                return self.client.post(path, headers=self.admin, json=row)
+            image = BytesIO()
+            Image.new("RGB", (90, 120), color).save(image, "PNG")
+            image.seek(0)
+            return self.client.post(path, headers=self.admin, data={"payload": json.dumps(row), "cover": (image, "a.png")})
+        for invalid in (dict(isbn="9780306406151"), dict(number=-1), dict(price="NaN"), dict(pubdate="2026-02-29")):
+            self.assertEqual(post("/toaddnewbook", dict(data, **invalid)).status_code, 400)
+        self.assertEqual(self.client.post("/toaddnewbook", headers=self.admin, data={
+            "payload": json.dumps(data), "cover": (BytesIO(b"invalid"), "a.png")}).status_code, 400)
+        first = post("/toaddnewbook", data, "red")
+        self.assertEqual(first.status_code, 200)
+        self.assertFalse(photo.exists())
+        self.assertEqual(post("/toaddnewbook", dict(data, isbn="9780306406157")).status_code, 409)
+        second = post("/toaddnewbook", dict(data, isbn="9780804429573"))
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(post("/newbookaction", dict(name="同名", action="ok")).status_code, 409)
+        self.assertEqual(post("/newbookaction", dict(pending_id=second.json["pending_id"], action="no")).status_code, 200)
+        approved = post("/newbookaction", dict(pending_id=first.json["pending_id"], action="ok"))
+        self.assertEqual(approved.status_code, 200)
+        self.assertEqual(PendingCover.query.count(), 0)
+        original = photo.read_bytes()
+        with Image.open(photo) as image:
+            self.assertEqual(image.format, "JPEG")
+        edit = dict(book_id=approved.json["book_id"], name="改名")
+        self.assertEqual(post("/toeditbook", edit, "blue").status_code, 200)
+        self.assertNotEqual(original, photo.read_bytes())
+        self.assertEqual(post("/toaddnewbook", data).status_code, 409)
+        self.assertEqual(post("/delbook", edit).status_code, 200)
+        logs = AdminOperationLog.query.filter_by(result="success").order_by(AdminOperationLog.id).all()
+        self.assertEqual([r.action for r in logs], ["submit", "submit", "reject", "approve", "edit", "delete"])
+        self.assertEqual({r.admin_name for r in logs}, {"馆员"})
