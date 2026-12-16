@@ -1,4 +1,4 @@
-.admin-shell,.adm-detail,.adm-form,.admin-denied {
+.admin-shell,.adm-detail,.adm-form {
     --ink:#173d34; --muted:#63746d; --green:#155f4c; --line:#e2e5dc; --gold:#a66d26;
     --serif:"Songti SC","STSong","SimSun",serif;
     color:var(--ink); font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;
@@ -7,14 +7,11 @@
 .admin-shell { display:grid; grid-template-columns:218px minmax(0,1fr); min-height:100vh; background:#f6f6ef; }
 .admin-shell *,.adm-detail *,.adm-form * { box-sizing:border-box; }
 .admin-shell :is(h1,h2),.adm-detail h2 { margin:0; font:700 20px/1.4 var(--serif); }
-.admin-shell a,.admin-denied a { color:inherit; text-decoration:none; }
+.admin-shell a { color:inherit; text-decoration:none; }
 :where(.admin-shell,.adm-detail) button { background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; }
 :where(.admin-shell,.adm-detail) button:disabled { cursor:not-allowed; opacity:.46; }
 :where(.admin-shell,.adm-detail,.adm-form) :focus-visible { outline:2px solid #b67426; outline-offset:3px; }
 :where(.admin-shell,.adm-detail) small { color:var(--muted); font-size:13px; }
-.admin-denied { text-align:center; padding:22vh 15px; }
-.admin-denied svg { font-size:40px; }
-.admin-denied a { text-decoration:underline; }
 .admin-aside {
     position:sticky; top:0; height:100vh; height:100dvh; display:flex; flex-direction:column;
     padding:30px 16px 26px; border-right:1px solid #dfe2d7; overflow:auto;

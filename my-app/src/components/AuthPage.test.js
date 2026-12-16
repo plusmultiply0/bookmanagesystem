@@ -50,6 +50,13 @@ function enterLogin() {
     fill('请输入密码', 'demo');
 }
 
+test('从权限页进入时可预选管理员身份，不自动登录', () => {
+    openPage({ pathname: '/login', state: { adminLogin: true } });
+    expect(screen.getByRole('radio', { name: '管理员登录' })).toBeChecked();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(localStorage.getItem('admin')).toBeNull();
+});
+
 test.each([false, true])('拼图通过后携带正确身份，清理访客会话并进入对应首页，管理员 %s', async isAdmin => {
     axios.post.mockResolvedValue({ data: { access_token: 'test-token' } });
     sessionStorage.setItem('bookQA.guest', 'guest');

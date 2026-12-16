@@ -1,0 +1,156 @@
+.permission-page {
+    min-height: 100svh;
+}
+
+.permission-bar,
+.permission-bar > a:last-child,
+.permission-kicker,
+.permission-actions,
+.permission-actions a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.permission-bar {
+    min-height: 82px;
+    justify-content: space-between;
+}
+
+.permission-bar > a:last-child {
+    font-size: 15px;
+    padding-block: 10px;
+}
+
+.permission-page main {
+    display: grid;
+    flex: 1;
+    align-items: center;
+    background: radial-gradient(ellipse at 82% 79%, #e1ebdf, transparent 51%),
+        linear-gradient(108deg, #fffdf6, var(--paper));
+}
+
+.permission-content {
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: 1fr 46%;
+    align-items: center;
+    gap: 6%;
+    padding-block: clamp(42px, 7vh, 84px);
+}
+
+.permission-kicker {
+    color: #885726;
+    letter-spacing: .14em;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.permission-kicker::after {
+    content: "";
+    height: 1px;
+    width: 68px;
+    background: linear-gradient(90deg, #ae814c, transparent);
+}
+
+.permission-copy h1 {
+    font: bold clamp(32px, 4.2vw, 56px)/1.35 var(--serif);
+    letter-spacing: .04em;
+    margin: 16px 0;
+}
+
+.permission-copy p {
+    max-width: 21em;
+    line-height: 1.9;
+    font-size: 17px;
+    color: var(--muted);
+    margin: 0;
+    text-wrap: balance;
+}
+
+.permission-actions {
+    gap: 14px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+}
+
+.permission-actions a {
+    min-height: 48px;
+    min-width: 144px;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--green);
+    color: var(--green);
+    background: #fffefa;
+    font-weight: 500;
+    transition: background-color .18s;
+}
+
+.permission-actions a:first-child { background: var(--green); color: white; }
+.permission-actions a:first-child:hover { background: #0c3a2d; }
+.permission-actions a:last-child:hover { background: #ebf3e9; }
+.permission-copy .permission-register { font-size: 14px; margin-top: 22px; }
+.permission-register a { color: var(--green); font-weight: 600; padding-block: 10px; }
+.permission-register a:hover,
+.permission-bar > a:last-child:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.permission-window {
+    position: relative;
+    width: min(100%, max(300px, 61svh));
+    justify-self: center;
+    padding: 9px;
+    border: 1px solid #b78a51;
+    border-radius: 50%;
+    box-shadow: 0 16px 50px #29483312;
+}
+
+.permission-window img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    object-position: 64%;
+    border-radius: 50%;
+}
+
+.permission-window span {
+    position: absolute;
+    right: 12%;
+    bottom: 10%;
+    writing-mode: vertical-rl;
+    padding: 7px 4px;
+    background: #aa452d;
+    color: #fff9e9;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 2px #aa452d, inset 0 0 0 3px #fff3da;
+    font: bold clamp(16px, 1.55vw, 21px)/1.35 var(--serif);
+    letter-spacing: .1em;
+}
+
+@media (max-width: 760px) {
+    .permission-bar { min-height: 66px; }
+    .permission-bar > a:last-child { font-size: 14px; gap: 5px; }
+    .permission-content {
+        grid-template-columns: 100%;
+        justify-items: center;
+        text-align: center;
+        gap: 24px;
+        padding-block: 32px;
+    }
+    .permission-window { grid-row: 1; width: min(58vw, 29svh, 255px); padding: 5px; }
+    .permission-window span { right: 6%; }
+    .permission-kicker, .permission-actions { justify-content: center; }
+    .permission-kicker::after { display: none; }
+    .permission-copy h1 { margin: 10px 0; font-size: clamp(27px, 7.6vw, 36px); }
+    .permission-copy p { margin-inline: auto; font-size: 15px; max-width: 19em; }
+    .permission-actions { gap: 10px; margin-top: 22px; }
+    .permission-actions a { min-width: 0; flex: 1; padding-inline: 8px; font-size: 15px; }
+    .permission-copy .permission-register { margin-top: 14px; }
+}
+
+@media (max-width: 760px) and (max-height: 640px) {
+    .permission-content { padding-block: 20px; gap: 16px; }
+    .permission-window { width: min(45vw, 22svh); }
+}

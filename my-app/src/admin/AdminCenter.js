@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     AppstoreOutlined, AuditOutlined, BookOutlined, LogoutOutlined, TeamOutlined,
-    ReloadOutlined, SwapOutlined, LockOutlined,
+    ReloadOutlined, SwapOutlined,
 } from '@ant-design/icons';
 import { ConfigProvider } from 'antd';
 import logout from '../utils/logout';
+import PermissionPage from '../components/PermissionPage';
 import Overview from './Overview';
 import Readers from './Readers';
 import './Admin.css';
@@ -25,10 +26,7 @@ export default function AdminCenter({ page }) {
     const source = sample ? 'sample' : 'live';
     const suffix = sample ? '?source=sample' : '';
     useEffect(() => { window.scrollTo(0, 0); }, [page, source]);
-    if (localStorage.getItem('admin') !== 'true') return (
-        <main className="admin-denied"><LockOutlined /><h1>需要管理员权限</h1>
-            <Link to="/home/bookList">返回馆藏</Link></main>
-    );
+    if (localStorage.getItem('admin') !== 'true') return <PermissionPage adminOnly />;
     const username = localStorage.getItem('loggedUser');
     return (
         <ConfigProvider theme={{ token: { colorPrimary: '#17634f', borderRadius: 7 } }}>

@@ -19,6 +19,7 @@ const book = { name: '一卷江南', author: '陈舟', isbn: '123', key: 8, type
     publish: '云山出版社', savedOn: '2026-03-15', price: '28.00' };
 const other = { ...book, name: '春山', author: '林秋', isbn: '456', key: 9, number: 0, savedOn: null };
 const button = name => screen.getByRole('button', { name });
+const auth = { headers: { Authorization: 'Bearer test-token' } };
 function card(title) {
     const heading = screen.getByRole('heading', { name: title, level: 3 });
     return within(heading.closest('article'));
@@ -27,8 +28,10 @@ function card(title) {
 function visit(books, loans = [], path = '/home/collectList') {
     localStorage.clear();
     localStorage.setItem('loggedUser', '林知秋');
+    localStorage.setItem('loggedToken', 'test-token');
     axios.post.mockReset().mockResolvedValue({ data: { number: 0 } });
     axios.get.mockReset().mockImplementation(async url => {
+        if (url === '/api/notifications?count=1') return { data: { unread: 0 } };
         if (url === '/collectdata') return { data: typeof books === 'function' ? books() : books };
         return { data: url === '/bookdata' ? [book] : loans };
     });
@@ -50,7 +53,7 @@ test('收藏从账号读取一次，详情借阅后封面、库存、统计和�
     await waitFor(() => expect(card('一卷江南').getByText('在借')).toBeVisible());
     expect(card('一卷江南').getByText('已借完')).toBeVisible();
     expect(screen.getByLabelText('收藏概览')).toHaveTextContent('当前可借0本已借完2本');
-    expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({ borrowusr: '林知秋', name: book.name }));
+    expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({ borrowusr: '林知秋', name: book.name }), auth);
 });
 
 test('取消失败保留收藏，重试成功后原地移除并更新统计', async () => {
@@ -63,7 +66,7 @@ test('取消失败保留收藏，重试成功后原地移除并更新统计', as
     fireEvent.click(remove);
     await waitFor(() => expect(screen.queryByText(book.name)).toBeNull());
     expect(screen.getByLabelText('收藏概览')).toHaveTextContent('全部收藏1本');
-    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '林知秋', isbn: book.isbn, isCollect: true });
+    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '林知秋', isbn: book.isbn, isCollect: true }, auth);
     expect(axios.get.mock.calls.filter(([url]) => url === '/collectdata')).toHaveLength(1);
 });
 
@@ -151,7 +154,7 @@ test('筛选范围改变时清空已选项，批量取消需确认，失败不�
     fireEvent.click(await screen.findByRole('button', { name: '确认取消' }));
     expect(await screen.findByText('收藏状态更新失败，请重试')).toBeVisible();
     expect(screen.getByLabelText('选择《春山》')).toBeChecked();
-    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '林知秋', isbns: ['456'], isCollect: true });
+    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '林知秋', isbns: ['456'], isCollect: true }, auth);
 });
 
 test('批量取消最后一批后可撤销，恢复原日期和未知日期，不重复读取收藏', async () => {
@@ -167,6 +170,6 @@ test('批量取消最后一批后可撤销，恢复原日期和未知日期，�
     fireEvent.click(await screen.findByRole('button', { name: '撤销' }, { timeout: 5000 }));
     expect(await screen.findByText('收藏日期未知')).toBeVisible();
     expect(card(book.name).getByText(/2026-03-15 收藏/)).toBeVisible();
-    expect(axios.post).toHaveBeenLastCalledWith('/tocollect', { username: '林知秋', undoToken: 'receipt' });
+    expect(axios.post).toHaveBeenLastCalledWith('/tocollect', { username: '林知秋', undoToken: 'receipt' }, auth);
     expect(axios.get.mock.calls.filter(([url]) => url === '/collectdata')).toHaveLength(1);
 });

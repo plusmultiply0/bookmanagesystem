@@ -12,6 +12,7 @@ jest.mock('axios', () => {
 
 const book = { key: 7, name: '云山', isbn: '98', number: 2, type: '散文', value: 2 };
 const last = { ...book, key: 8, name: '春潮', isbn: '99', number: 1 };
+const auth = { headers: { Authorization: 'Bearer test-token' } };
 
 beforeAll(() => {
     window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
@@ -23,12 +24,14 @@ beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
     localStorage.setItem('loggedUser', '读者甲');
+    localStorage.setItem('loggedToken', 'test-token');
     axios.get.mockReset();
     axios.post.mockReset().mockResolvedValue({ data: { number: 1 } });
 });
 
 async function visit({ path = '/home/bookList', entries = {}, books = [book, last] } = {}) {
     axios.get.mockImplementation(async url => {
+        if (url === '/api/notifications?count=1') return { data: { unread: 0 } };
         const value = entries[url];
         if (typeof value === 'function') return { data: value() };
         if (value) return { data: value };
@@ -54,7 +57,7 @@ test('收藏读取一次，与详情同步，取消成功才更新，失败后�
     expect(getButton(firstCard(), '取消收藏')).toBeEnabled();
     fireEvent.click(getButton(dialog, '取消收藏'));
     await waitFor(() => expect(getButton(firstCard(), '收藏')).toBeEnabled());
-    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '读者甲', isbn: '98', isCollect: true });
+    expect(axios.post).toHaveBeenCalledWith('/tocollect', { username: '读者甲', isbn: '98', isCollect: true }, auth);
     expect(getButton(dialog, '收藏')).toHaveAttribute('aria-pressed', 'false');
 });
 
@@ -71,7 +74,7 @@ test('确认借阅只写一次，使用接口库存，保留筛选并显示再�
     expect(axios.post).toHaveBeenCalledTimes(1);
     expect(axios.post).toHaveBeenCalledWith('/toborrow', expect.objectContaining({
         borrowusr: '读者甲', name: '云山', book_id: 7, borrownum: 1, request_id: expect.any(String),
-    }));
+    }), auth);
     expect(within(firstCard()).getByText('仅剩 1 本')).toBeVisible();
     expect(screen.getByRole('button', { name: '散文' })).toHaveAttribute('aria-pressed', 'true');
 });

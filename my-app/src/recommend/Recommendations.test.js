@@ -31,6 +31,7 @@ beforeAll(() => {
 beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('loggedUser', '读者甲');
+    localStorage.setItem('loggedToken', 'test-token');
     axios.get.mockReset();
     loadShelf.mockReset().mockResolvedValue({ data: response });
     axios.post.mockReset().mockResolvedValue({ data: { number: 2 } });
@@ -38,6 +39,7 @@ beforeEach(() => {
 
 function visit(categories = counts) {
     axios.get.mockImplementation(async url => {
+        if (url === '/api/notifications?count=1') return { data: { unread: 0 } };
         if (url === endpoint) return loadShelf();
         if (url === '/userprofilealldata') {
             return { data: typeof categories === 'function' ? categories() : categories };

@@ -23,14 +23,17 @@ const row = { id: 7, name: book.name, book, borrowdate: '2025-02-01', shouldretu
     borrownum: 2, returnnum: 1, ischecking: 1 };
 const fee = { ...row, number: 2, borrowtimestamp: Date.now() - 34 * 86400000, ispayfine: 0, isreturnbook: 0 };
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
+const auth = { headers: { Authorization: 'Bearer test-token' } };
 
 function visit(path, current = [], history = [], fees = []) {
     localStorage.clear();
     localStorage.setItem('loggedUser', '读者甲');
+    localStorage.setItem('loggedToken', 'test-token');
     axios.post.mockReset();
-    axios.get.mockReset().mockImplementation(async (url, options) => ({
-        data: url === '/defaultdata' ? fees : options.params.history ? history : current,
-    }));
+    axios.get.mockReset().mockImplementation(async (url, options) => {
+        if (url === '/api/notifications?count=1') return { data: { unread: 0 } };
+        return { data: url === '/defaultdata' ? fees : options.params.history ? history : current };
+    });
     render(<MemoryRouter initialEntries={['/home/' + path]}><LibraryRoutes /></MemoryRouter>);
 }
 
@@ -49,7 +52,7 @@ test('多册借阅分别计数，取消不提交，申请成功只更新目标�
     await screen.findByText('待审核 2 册');
     expect(axios.post).toHaveBeenCalledWith('/beforetoreturn', {
         id: 7, name: book.name, borrowusr: '读者甲', expectedCount: 2, expectedPending: 1,
-    });
+    }, auth);
     expect(screen.getByText('在借 1 册')).toBeVisible();
 });
 
@@ -85,7 +88,7 @@ test('模拟缴费不收集卡号密码，成功后仅变更一笔同名记录',
     expect(modal.getByText(/不会实际扣款/)).toBeVisible();
     fireEvent.click(modal.getByRole('button', { name: '确认模拟缴费' }));
     await waitFor(() => expect(screen.getByLabelText('违约概览')).toHaveTextContent('待缴罚金6.00元'));
-    expect(axios.post).toHaveBeenCalledWith('/defaultpay', { id: 7, name: book.name, username: '读者甲' });
+    expect(axios.post).toHaveBeenCalledWith('/defaultpay', { id: 7, name: book.name, username: '读者甲' }, auth);
     expect(screen.getAllByRole('button', { name: '模拟缴费' })).toHaveLength(1);
 });
 
@@ -116,7 +119,8 @@ test('批量申请每种一册，跳过全部待审，逐笔显示冲突并重�
     const done = await screen.findByRole('button', { name: /完\s*成/ });
     await waitFor(() => expect(done).not.toHaveClass('ant-btn-loading'));
     fireEvent.click(done);
-    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(axios.get.mock.calls.filter(([url]) => url === '/borrowdata')).toHaveLength(2));
+    expect(axios.get.mock.calls.filter(([url]) => url === '/defaultdata')).toHaveLength(1);
 });
 
 test('日历选中应还日，切换页面后恢复筛选，重置回全部书目', async () => {

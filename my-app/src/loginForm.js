@@ -112,7 +112,7 @@ export default function LoginForm() {
             className="loginform"
             layout="vertical"
             requiredMark={false}
-            initialValues={{ isAdmin: false, username: registeredName }}
+            initialValues={{ isAdmin: state?.adminLogin === true, username: registeredName }}
             disabled={pending}
             onFinish={onFinish}
         >
