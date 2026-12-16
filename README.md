@@ -129,6 +129,17 @@ python -m flask --app libraryms migrate-loans
 
 ## 模拟库存与读者行为
 
+空库执行 `flask initdb` 和 `flask build` 时，会在馆藏导入后为内置读者 `zjc` 和管理员 `zzc` 一并生成个人阅读样例。旧库可在 `backend` 虚拟环境中单独补充，不需要重新建库或重置账号。已有数据时普通 `flask build` 仍跳过预置账号和行为。
+
+```powershell
+python -m flask seed-activity --dry-run
+python -m flask seed-activity
+```
+
+完整示例馆藏中，`zjc` 新增 20 笔已还借阅、16 条带日期的收藏和 212 条推荐事件，偏好推理、科幻和计算机。推荐事件包含搜索、曝光、浏览、收藏、借出及归还，和业务表有重叠。`zzc` 新增 18 笔已还借阅、14 条带日期的收藏，偏好文学、历史、传记和管理。管理员与读者按角色和账号编号分别归属，管理员不写入读者专用的推荐事件表，也不会产生模拟的管理操作日志。
+
+样例从正式馆藏中选择唯一 ISBN，排除已有借阅和收藏。馆藏不足时按实际书目减少。历史借阅安排在已有未结借阅之前，借期内归还，保留原借阅、归还申请、账单及可借库存。新增借阅的 `request_key` 和推荐事件的 `event_key` 以 `demo:activity:v1:` 开头。相同账号重复执行会跳过整批，也不会恢复之后手动取消的收藏。旧库需先具备借阅流水、收藏日期和推荐事件表。
+
 `flask initdb` 只建表，`flask build` 从 `books.json` 的 `number` 字段载入新增书目的初始可借册数。已有这份文件时无需重新生成库存。若需从原始导出材料重新分配模拟库存，可先运行 `python -m scripts.book_import.export --simulate-stock --install`，该命令只写本地文件。现有数据库中的余量不会被重复初始化覆盖。
 
 在 `backend` 目录运行 `python -m scripts.reader_simulation` 可生成 100 名虚拟读者的两年行为样本。用 `python -m scripts.reader_simulation --verify` 核对文件并回放事件。模拟在独立的内存环境中执行，结果保存在 `data/reader_simulation/stage1/`，可直接打开 `report.html`。[查看运行说明与分阶段计划](backend/scripts/reader_simulation/PLAN.md)

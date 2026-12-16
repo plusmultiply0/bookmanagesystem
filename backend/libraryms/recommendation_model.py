@@ -14,10 +14,10 @@ from embeddings.index import BookIndex
 from libraryms import db
 from libraryms.loan_ledger import LoanRecord, catalog_for, owned
 from libraryms.models import bookBorrowHistory, bookitem, normalusr
-from libraryms.recommendation_events import ReaderEvent, enabled
+from libraryms.recommendation_events import DEMO_PREFIX, ReaderEvent, enabled
 from recommendation.engine import Recommender
-from recommendation.events import ZONE, clean
-from recommendation.profile import Book
+from recommendation.events import ZONE, clean, reader_history
+from recommendation.profile import Book, build_profile
 from recommendation.signals import ProfileConfig
 from recommendation.vectors import catalog_vectors
 
@@ -109,6 +109,7 @@ def _events(state, readers):
     if not state.tracking:
         return []
     rows = ReaderEvent.query.filter(ReaderEvent.isbn.isnot(None),
+                                    ~ReaderEvent.event_key.startswith(DEMO_PREFIX),
                                     ReaderEvent.timestamp_ms < int(state.cutoff.timestamp() * 1000))
     projected = (dict(event_id=r.id, user_id=f"reader:{r.reader_id}", timestamp_ms=r.timestamp_ms,
                       session_id=r.session_id, action=r.action, source=r.source, isbn=r.isbn,
@@ -122,9 +123,23 @@ def _train(state):
     events = _events(state, readers)
     model = Recommender.fit(state.metadata, readers, events, state.cutoff,
                             _vectors(state.index, state.books), state.config)
+    # 共享相似度只学习真实交互。示例事件只补充所属账号的个人画像。
+    if state.tracking:
+        demo_ids = db.session.query(ReaderEvent.reader_id).filter(
+            ReaderEvent.event_key.startswith(DEMO_PREFIX)).distinct()
+        for reader_id, in demo_ids:
+            uid = f"reader:{reader_id}"
+            if uid not in model.profiles:
+                continue
+            history, _ = reader_history(reader_id, catalog=dict.fromkeys(state.books, date.min), books_only=True)
+            model.profiles[uid] = build_profile(uid, history, state.metadata, state.cutoff, state.config)
+            model.borrowed[uid].update(e.isbn for e in history if e.action == "borrow"
+                                       and e.timestamp_ms < int(state.cutoff.timestamp()*1000))
     # 采集前的流水只用于匿名热度与已借过滤。与同一次借阅的事件不重复累计。
     counts = (db.session.query(LoanRecord.book_id, db.func.count(LoanRecord.loan_id))
-              .filter_by(reader_role="reader", issue=None).group_by(LoanRecord.book_id))
+              .filter_by(reader_role="reader", issue=None)
+              .filter(db.or_(LoanRecord.request_key.is_(None), ~LoanRecord.request_key.startswith(DEMO_PREFIX)))
+              .group_by(LoanRecord.book_id))
     by_id = dict(counts.all())
     for code, book in state.books.items():
         model.index.popularity[code] = max(model.index.popularity[code], by_id.get(book.bid, 0))

@@ -45,13 +45,42 @@ def initdb(drop):
 @click.option("--with-readers", is_flag=True, help="同时导入第二阶段的 500 名模拟读者、行为和库存变化。")
 @click.option("--with-indexes", is_flag=True, help="数据提交成功后同步正式馆藏的向量和 BM25 索引。")
 def build(skip_extra_books, with_readers, with_indexes):
-    """空库写入预置数据，存在本地 books.json 时再补充馆藏。"""
+    """空库写入预置数据及两位示例账号的阅读历史，存在 books.json 时补充馆藏。"""
     if skip_extra_books and with_readers:
         raise click.UsageError("--with-readers 需要完整馆藏，不能同时使用 --skip-extra-books。")
     changed = _initialize(seed_demo=True, skip_extra_books=skip_extra_books, with_readers=with_readers)
     if with_indexes or (changed and current_app.config.get("INDEX_AUTO_SYNC")):
         _sync_indexes(automatic=not with_indexes)
     click.echo("初始化完成。")
+
+
+def _activity_summary(summary, dry_run=False):
+    for name, additions in summary.items():
+        if additions is None:
+            click.echo(f"{name} 已有阅读样例，跳过。")
+            continue
+        verb = "预计新增" if dry_run else "已新增"
+        click.echo(f"{name} {verb}" + "、".join(f"{n} 条{label}" for label, n in additions.items()) + "。")
+
+
+@app.cli.command("seed-activity")
+@click.option("--dry-run", is_flag=True, help="仅预览，不写入数据库。")
+def seed_activity(dry_run):
+    """增量补充内置账号 zjc 和 zzc 的个人阅读行为，保留已有数据。"""
+    from libraryms.demo_activity import add_activity
+    try:
+        summary = add_activity(dry_run=dry_run)
+        if dry_run:
+            db.session.rollback()
+        else:
+            db.session.commit()
+    except ValueError as exc:
+        db.session.rollback()
+        raise click.ClickException(f"未写入行为数据。{exc}") from exc
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        raise click.ClickException("已回滚，请核对借阅流水、收藏日期、推荐事件表及数据库连接。") from exc
+    _activity_summary(summary, dry_run)
 
 
 @app.cli.command("import-books")
@@ -103,6 +132,9 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_
         added = book_seed.add_missing_books(books, dry_run=dry_run) if books else 0
         if with_readers:
             imported = apply_batch(batch)
+        if seeded:
+            from libraryms.demo_activity import add_activity
+            summary = add_activity(dry_run=dry_run)
         if dry_run:
             db.session.rollback()
         else:
@@ -115,6 +147,8 @@ def _initialize(*, seed_demo=False, skip_extra_books=False, dry_run=False, with_
         raise click.ClickException("初始化失败，已回滚。请检查数据库连接、表结构和权限。") from exc
     finally:
         db.session.info.pop("batch_index_sync", None)
+    if seeded:
+        _activity_summary(summary, dry_run)
     if include_books:
         action = "预计新增" if dry_run else "新增"
         click.echo(f"books.json 共 {len(books)} 条，{action} {added} 条，跳过重复 {len(books) - added} 条。")

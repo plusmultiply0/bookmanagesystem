@@ -19,6 +19,8 @@ from recommendation.events import ZONE, reader_history
 from recommendation.profile import Book, Interests, build_profile
 from recommendation.signals import ProfileConfig
 
+DEMO_PREFIX = "demo:activity:v1:"
+
 
 class ReaderEvent(db.Model):
     __tablename__ = "recommendation_event"
