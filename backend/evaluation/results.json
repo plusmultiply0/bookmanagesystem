@@ -1,46 +1,331 @@
 {
-  "date": "2026-12-14",
-  "catalog_size": 77,
-  "queries": 60,
+  "date": "2026-12-16",
+  "catalog_size": 840,
+  "catalog_sha256": "8cabf5431eca312ea00f95dbb31b07cb702ae44547b52af1e6e42830e03d22b7",
+  "queries": 144,
+  "queries_sha256": "ade5184708b02e06e602ac9fe5eaa14e619bb1bcd1f16cdee660e886f746702f",
+  "relevance_labels": 1251,
+  "unique_relevant_books": 840,
   "cutoff": 5,
-  "gpu": "NVIDIA GeForce GTX 1050 Ti",
-  "peak_gpu_tensor_mib": 1180,
-  "cpu_threads": 4,
   "cache": false,
   "filter_category": false,
+  "vector_model": "BAAI/bge-small-zh-v1.5@7999e1d3359715c523056ef9478215996d62a620",
+  "reranker_model": "BAAI/bge-reranker-base",
   "measures": {
     "bm25": {
-      "Recall@5": 0.9342,
-      "MRR@5": 0.9097,
-      "NDCG@5": 0.9131,
-      "cuda_p95_ms": 6.72,
-      "cpu_p95_ms": 14.94
+      "queries": 144,
+      "Hit@5": 0.9167,
+      "Recall@5": 0.7477,
+      "Recall@5_max": 0.8627,
+      "MRR@5": 0.8579,
+      "NDCG@5": 0.8471,
+      "p95_ms": 45.26,
+      "by_kind": {
+        "title": {
+          "queries": 24,
+          "Hit@5": 0.9583,
+          "Recall@5": 0.9583,
+          "Recall@5_max": 1,
+          "MRR@5": 0.9097,
+          "NDCG@5": 0.9221
+        },
+        "author": {
+          "queries": 24,
+          "Hit@5": 0.9167,
+          "Recall@5": 0.7702,
+          "Recall@5_max": 0.8466,
+          "MRR@5": 0.8958,
+          "NDCG@5": 0.9032
+        },
+        "category": {
+          "queries": 32,
+          "Hit@5": 0.9062,
+          "Recall@5": 0.3373,
+          "Recall@5_max": 0.509,
+          "MRR@5": 0.8125,
+          "NDCG@5": 0.7653
+        },
+        "description": {
+          "queries": 64,
+          "Hit@5": 0.9062,
+          "Recall@5": 0.8655,
+          "Recall@5_max": 0.9941,
+          "MRR@5": 0.8469,
+          "NDCG@5": 0.8389
+        }
+      },
+      "by_scope": {
+        "original_only": {
+          "queries": 39,
+          "Hit@5": 0.8974,
+          "Recall@5": 0.8632,
+          "Recall@5_max": 1,
+          "MRR@5": 0.8162,
+          "NDCG@5": 0.8214
+        },
+        "mixed": {
+          "queries": 34,
+          "Hit@5": 0.9412,
+          "Recall@5": 0.4737,
+          "Recall@5_max": 0.5999,
+          "MRR@5": 0.8382,
+          "NDCG@5": 0.8084
+        },
+        "added_only": {
+          "queries": 71,
+          "Hit@5": 0.9155,
+          "Recall@5": 0.8154,
+          "Recall@5_max": 0.9131,
+          "MRR@5": 0.8901,
+          "NDCG@5": 0.8798
+        }
+      },
+      "misses": [
+        "找余华的作品",
+        "馆里的悬疑小说有哪些",
+        "想读一只母狼培养小狼成为狼王的故事",
+        "男主靠卖血养活全家的是哪本小说",
+        "讲父母发现孩子被抱错的日本小说",
+        "以童话故事教小朋友管理零花钱的书",
+        "冰菓系列第四卷",
+        "找找米泽穗信写的书",
+        "艺术类书籍有哪些",
+        "童书区有什么可以借阅的书",
+        "电影《降临》改编自哪本小说集",
+        "那道困扰数学家三百多年的费马猜想是怎样被证明的"
+      ]
     },
     "vector": {
-      "Recall@5": 0.9275,
-      "MRR@5": 0.9639,
-      "NDCG@5": 0.9225,
-      "cuda_p95_ms": 25.6,
-      "cpu_p95_ms": 49.11
+      "queries": 144,
+      "Hit@5": 0.9375,
+      "Recall@5": 0.74,
+      "Recall@5_max": 0.8627,
+      "MRR@5": 0.8538,
+      "NDCG@5": 0.802,
+      "p95_ms": 58.92,
+      "by_kind": {
+        "title": {
+          "queries": 24,
+          "Hit@5": 1,
+          "Recall@5": 1.0,
+          "Recall@5_max": 1,
+          "MRR@5": 0.9514,
+          "NDCG@5": 0.9638
+        },
+        "author": {
+          "queries": 24,
+          "Hit@5": 0.9167,
+          "Recall@5": 0.6399,
+          "Recall@5_max": 0.8466,
+          "MRR@5": 0.8472,
+          "NDCG@5": 0.7649
+        },
+        "category": {
+          "queries": 32,
+          "Hit@5": 0.8438,
+          "Recall@5": 0.1845,
+          "Recall@5_max": 0.509,
+          "MRR@5": 0.6573,
+          "NDCG@5": 0.4622
+        },
+        "description": {
+          "queries": 64,
+          "Hit@5": 0.9688,
+          "Recall@5": 0.9577,
+          "Recall@5_max": 0.9941,
+          "MRR@5": 0.918,
+          "NDCG@5": 0.9252
+        }
+      },
+      "by_scope": {
+        "original_only": {
+          "queries": 39,
+          "Hit@5": 0.9231,
+          "Recall@5": 0.8838,
+          "Recall@5_max": 1,
+          "MRR@5": 0.8226,
+          "NDCG@5": 0.8261
+        },
+        "mixed": {
+          "queries": 34,
+          "Hit@5": 0.9706,
+          "Recall@5": 0.4682,
+          "Recall@5_max": 0.5999,
+          "MRR@5": 0.8637,
+          "NDCG@5": 0.7494
+        },
+        "added_only": {
+          "queries": 71,
+          "Hit@5": 0.9296,
+          "Recall@5": 0.7911,
+          "Recall@5_max": 0.9131,
+          "MRR@5": 0.8662,
+          "NDCG@5": 0.8139
+        }
+      },
+      "misses": [
+        "吴军写的互联网书",
+        "想看人物传记",
+        "讲父母发现孩子被抱错的日本小说",
+        "找矢泽久雄的著作",
+        "生活百科类的书有哪些",
+        "社会文化类有哪些图书",
+        "馆里有哪些动物小说",
+        "童书区有什么可以借阅的书",
+        "电影《降临》改编自哪本小说集"
+      ],
+      "vector_device": "cuda"
     },
     "hybrid": {
-      "Recall@5": 0.9725,
-      "MRR@5": 0.9639,
-      "NDCG@5": 0.9582,
-      "cuda_p95_ms": 18.1,
-      "cpu_p95_ms": 58.72
+      "queries": 144,
+      "Hit@5": 0.9792,
+      "Recall@5": 0.7914,
+      "Recall@5_max": 0.8627,
+      "MRR@5": 0.9074,
+      "NDCG@5": 0.8763,
+      "p95_ms": 75.61,
+      "by_kind": {
+        "title": {
+          "queries": 24,
+          "Hit@5": 1,
+          "Recall@5": 1.0,
+          "Recall@5_max": 1,
+          "MRR@5": 0.9375,
+          "NDCG@5": 0.9539
+        },
+        "author": {
+          "queries": 24,
+          "Hit@5": 1,
+          "Recall@5": 0.8021,
+          "Recall@5_max": 0.8466,
+          "MRR@5": 0.9306,
+          "NDCG@5": 0.9042
+        },
+        "category": {
+          "queries": 32,
+          "Hit@5": 0.9375,
+          "Recall@5": 0.2771,
+          "Recall@5_max": 0.509,
+          "MRR@5": 0.8359,
+          "NDCG@5": 0.6875
+        },
+        "description": {
+          "queries": 64,
+          "Hit@5": 0.9844,
+          "Recall@5": 0.9663,
+          "Recall@5_max": 0.9941,
+          "MRR@5": 0.9232,
+          "NDCG@5": 0.9311
+        }
+      },
+      "by_scope": {
+        "original_only": {
+          "queries": 39,
+          "Hit@5": 0.9487,
+          "Recall@5": 0.9145,
+          "Recall@5_max": 1,
+          "MRR@5": 0.8504,
+          "NDCG@5": 0.8543
+        },
+        "mixed": {
+          "queries": 34,
+          "Hit@5": 1,
+          "Recall@5": 0.5174,
+          "Recall@5_max": 0.5999,
+          "MRR@5": 0.9485,
+          "NDCG@5": 0.8643
+        },
+        "added_only": {
+          "queries": 71,
+          "Hit@5": 0.9859,
+          "Recall@5": 0.8549,
+          "Recall@5_max": 0.9131,
+          "MRR@5": 0.919,
+          "NDCG@5": 0.894
+        }
+      },
+      "misses": [
+        "讲父母发现孩子被抱错的日本小说",
+        "馆里有哪些动物小说",
+        "童书区有什么可以借阅的书"
+      ],
+      "vector_device": "cuda"
     },
     "rerank": {
-      "Recall@5": 0.9892,
-      "MRR@5": 0.9917,
-      "NDCG@5": 0.9807,
-      "cuda_p95_ms": 1269.19,
-      "cpu_p95_ms": 7565.54
+      "queries": 144,
+      "Hit@5": 0.9861,
+      "Recall@5": 0.8091,
+      "Recall@5_max": 0.8627,
+      "MRR@5": 0.9516,
+      "NDCG@5": 0.9281,
+      "p95_ms": 1314.29,
+      "by_kind": {
+        "title": {
+          "queries": 24,
+          "Hit@5": 1,
+          "Recall@5": 1.0,
+          "Recall@5_max": 1,
+          "MRR@5": 1.0,
+          "NDCG@5": 1.0
+        },
+        "author": {
+          "queries": 24,
+          "Hit@5": 1,
+          "Recall@5": 0.8313,
+          "Recall@5_max": 0.8466,
+          "MRR@5": 0.9792,
+          "NDCG@5": 0.9757
+        },
+        "category": {
+          "queries": 32,
+          "Hit@5": 0.9688,
+          "Recall@5": 0.3579,
+          "Recall@5_max": 0.509,
+          "MRR@5": 0.876,
+          "NDCG@5": 0.7949
+        },
+        "description": {
+          "queries": 64,
+          "Hit@5": 0.9844,
+          "Recall@5": 0.9547,
+          "Recall@5_max": 0.9941,
+          "MRR@5": 0.9609,
+          "NDCG@5": 0.9498
+        }
+      },
+      "by_scope": {
+        "original_only": {
+          "queries": 39,
+          "Hit@5": 0.9744,
+          "Recall@5": 0.9402,
+          "Recall@5_max": 1,
+          "MRR@5": 0.9487,
+          "NDCG@5": 0.9248
+        },
+        "mixed": {
+          "queries": 34,
+          "Hit@5": 1,
+          "Recall@5": 0.5423,
+          "Recall@5_max": 0.5999,
+          "MRR@5": 0.9275,
+          "NDCG@5": 0.8962
+        },
+        "added_only": {
+          "queries": 71,
+          "Hit@5": 0.9859,
+          "Recall@5": 0.8648,
+          "Recall@5_max": 0.9131,
+          "MRR@5": 0.9648,
+          "NDCG@5": 0.9451
+        }
+      },
+      "misses": [
+        "讲父母发现孩子被抱错的日本小说",
+        "童书区有什么可以借阅的书"
+      ],
+      "vector_device": "cuda",
+      "reranker_device": "cuda",
+      "peak_mib": 1180
     }
-  },
-  "hybrid_redis_p95_ms": {
-    "miss": 35.7,
-    "hit": 22.28,
-    "four_workers_hit": 72.65
   }
 }
