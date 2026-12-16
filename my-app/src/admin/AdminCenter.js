@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     AppstoreOutlined, AuditOutlined, BookOutlined, LogoutOutlined, TeamOutlined,
     ReloadOutlined, SwapOutlined, ReadOutlined, InboxOutlined, ClockCircleOutlined,
+    FileSearchOutlined, HistoryOutlined,
 } from '@ant-design/icons';
 import { ConfigProvider } from 'antd';
 import logout from '../utils/logout';
@@ -11,8 +12,10 @@ import Overview from './Overview';
 import Readers from './Readers';
 import Catalog from './Catalog';
 import { Stock, Overdue } from './Operations';
+import { IndexMonitor, OperationLogs } from './System';
 import './Admin.css';
 import './Operations.css';
+import './System.css';
 
 const Review = lazy(() => import('../selfadmin').then(m => ({ default: m.InfoCheck })));
 const pages = {
@@ -22,13 +25,16 @@ const pages = {
     overdue: ['/home/overdueManage', '逾期管理', ClockCircleOutlined],
     readers: ['/home/readerManage', '读者管理', TeamOutlined],
     review: ['/home/infoCheck', '信息审核', AuditOutlined],
+    indexes: ['/home/indexManage', '索引监控', FileSearchOutlined],
+    logs: ['/home/operationLogs', '操作日志', HistoryOutlined],
 };
+const liveOnly = ['review', 'indexes', 'logs'];
 
 export default function AdminCenter({ page }) {
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
     const [revision, refresh] = useState(0);
-    const sample = page !== 'review' && params.get('source') === 'sample';
+    const sample = !liveOnly.includes(page) && params.get('source') === 'sample';
     const source = sample ? 'sample' : 'live';
     const suffix = sample ? '?source=sample' : '';
     useEffect(() => { window.scrollTo(0, 0); }, [page, source]);
@@ -44,7 +50,7 @@ export default function AdminCenter({ page }) {
                     </Link>
                     <nav aria-label="管理中心">
                         {Object.entries(pages).map(([id, [url, title, Icon]]) =>
-                            <NavLink key={id} to={url + (id === 'review' ? '' : suffix)}>
+                            <NavLink key={id} to={url + (liveOnly.includes(id) ? '' : suffix)}>
                                 <Icon />{title}
                             </NavLink>)}
                     </nav>
@@ -60,14 +66,14 @@ export default function AdminCenter({ page }) {
                         <div><h1>{pages[page][1]}</h1><span className="admin-stamp" aria-hidden="true">馆务</span></div>
                         <div className="admin-controls">
                             {page !== 'review' && <>
-                                <label className={'admin-source ' + source}>
+                                {!liveOnly.includes(page) && <label className={'admin-source ' + source}>
                                     <SwapOutlined />
                                     <select aria-label="数据来源" value={source}
                                         onChange={e => setParams(e.target.value === 'sample' ? { source: 'sample' } : {})}>
                                         <option value="live">日常馆藏</option>
                                         <option value="sample">模拟数据 · 只读</option>
                                     </select>
-                                </label>
+                                </label>}
                                 <button title="刷新数据" aria-label="刷新数据" onClick={() => refresh(n => n + 1)}><ReloadOutlined /></button>
                             </>}
                             <Link to="/home/self" className="admin-who" title="个人中心">
@@ -79,6 +85,8 @@ export default function AdminCenter({ page }) {
                     {page === 'catalog' && <Catalog key={source} source={source} revision={revision} />}
                     {page === 'stock' && <Stock key={source} source={source} revision={revision} />}
                     {page === 'overdue' && <Overdue key={source} source={source} revision={revision} />}
+                    {page === 'indexes' && <IndexMonitor revision={revision} />}
+                    {page === 'logs' && <OperationLogs revision={revision} />}
                     {page === 'readers' && <Readers key={source} source={source} revision={revision} />}
                     {page === 'review' && <section className="admin-review">
                         <Suspense fallback={<p>正在读取审核记录…</p>}><Review /></Suspense>

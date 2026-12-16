@@ -32,6 +32,8 @@ export default function LibraryRoutes() {
       <Route path="/home/bookManage" element={<ProtectedRoute><AdminCenter page="catalog" /></ProtectedRoute>} />
       <Route path="/home/stockManage" element={<ProtectedRoute><AdminCenter page="stock" /></ProtectedRoute>} />
       <Route path="/home/overdueManage" element={<ProtectedRoute><AdminCenter page="overdue" /></ProtectedRoute>} />
+      <Route path="/home/indexManage" element={<ProtectedRoute><AdminCenter page="indexes" /></ProtectedRoute>} />
+      <Route path="/home/operationLogs" element={<ProtectedRoute><AdminCenter page="logs" /></ProtectedRoute>} />
       <Route path="/home/readerManage" element={<ProtectedRoute><AdminCenter page="readers" /></ProtectedRoute>} />
       <Route path="/home/infoCheck" element={<ProtectedRoute><AdminCenter page="review" /></ProtectedRoute>} />
       <Route path="*" element={<AccountRoutes />} />
