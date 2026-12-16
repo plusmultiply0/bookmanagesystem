@@ -6,6 +6,7 @@ import {
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LibraryBrand } from '../components/LibraryFrame';
 import logout from '../utils/logout';
+import Notifications from './Notifications';
 import './ReaderHeader.css';
 
 function entry(path, label, icon) {
@@ -45,6 +46,8 @@ export default function ReaderHeader({ avatar, inLoans }) {
                         : <NavLink to="/home/borrowList">我的借阅</NavLink>}
                     <NavLink to="/home/collectList">我的收藏</NavLink>
                 </nav>
+                <div className="reader-actions">
+                <Notifications key={username} />
                 <Dropdown trigger={['click']} placement="bottomRight" menu={{ items }}>
                     <button type="button" className="reader-menu" aria-haspopup="menu" title={username}>
                         <span className="reader-avatar">{avatar ? <img src={avatar} alt="" /> : <UserOutlined />}</span>
@@ -55,6 +58,7 @@ export default function ReaderHeader({ avatar, inLoans }) {
                         <DownOutlined aria-hidden="true" />
                     </button>
                 </Dropdown>
+                </div>
             </div>
         </header>
     );

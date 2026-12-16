@@ -9,7 +9,7 @@ from libraryms.account_security import AccountSecurity
 from libraryms.models import adminusr, normalusr
 
 PROFILE = {"self", "selfavatar", "selfchange", "pwdchange", "selfidea", "addidea", "delidea", "delideas",
-           "userprofile", "userprofilealldata", "userrecommend"}
+           "userprofile", "userprofilealldata", "userrecommend", "my_notifications", "read_notifications"}
 READER = {"collectdata", "tocollect", "borrowdata", "toborrow", "beforetoreturn",
           "defaultdata", "defaultpay"}
 MANAGEMENT = {"usrdata", "usrsexdata", "usrcollectdata", "usrcollectanalysisdata",
@@ -17,7 +17,7 @@ MANAGEMENT = {"usrdata", "usrsexdata", "usrcollectdata", "usrcollectanalysisdata
               "admin_data", "admin_catalog", "newbookdata", "newbookaction", "delbook", "toeditbook", "toaddnewbook",
               "toeditusr", "todelusr", "toreturn", "denyreturn",
               "import_preview", "import_confirm", "import_history", "admin_stock", "stock_adjust",
-              "stock_policy", "stock_changes"}
+              "stock_policy", "stock_changes", "admin_overdue", "send_reminders", "reminder_history"}
 BOARD = {"messagebcdata", "addmbcomment", "mbcommentlike", "mbuploadimages"}
 BOARD_ADMIN = {"settopmbcomment", "deletembcomment", "delete_image"}
 PRIVATE = PROFILE | READER | MANAGEMENT | BOARD | BOARD_ADMIN

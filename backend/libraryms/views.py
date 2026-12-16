@@ -53,6 +53,7 @@ def _frontend_page(status=200):
 @app.route('/home/readerManage')
 @app.route('/home/bookManage')
 @app.route('/home/stockManage')
+@app.route('/home/overdueManage')
 @cross_origin()
 def index():
     return _frontend_page()
