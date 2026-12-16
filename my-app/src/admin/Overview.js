@@ -86,10 +86,13 @@ function Popular({ data, link }) {
             <Tabs name="榜单" value={key} options={{ hotLoans: '借阅榜', hotSaved: '收藏榜' }} onChange={setKey} />
         </div>
         {rows.length ? rows.slice(0, more ? 10 : 5).map((r, i) =>
-            <Link key={r.name} className="adm-rank" to={link + '&tab=' + (key === 'hotLoans' ? 'loans' : 'saved') + '&q=' + encodeURIComponent(r.name)}>
+            <Link key={r.book_id ?? r.isbn} className="adm-rank" title={r.name + ' · ISBN ' + r.isbn}
+                to={link + '&tab=' + (key === 'hotLoans' ? 'loans' : 'saved') +
+                    (r.book_id ? '&book_id=' + r.book_id : '&isbn=' + encodeURIComponent(r.isbn))}>
                 <em>{String(i + 1).padStart(2, '0')}</em>
                 <Cover book={r} />
-                <span><strong>{r.name}</strong><small>{r.author}</small></span>
+                <span><strong>{r.name}</strong><small>{rows.some(other => other !== r && other.name === r.name)
+                    ? 'ISBN ' + r.isbn : r.author}</small></span>
                 <span className="adm-meter"><i style={{ width: r.count / rows[0].count * 100 + '%' }} /></span>
                 <b>{number(r.count)} <small>{key === 'hotLoans' ? '次' : '条'}</small></b>
             </Link>) : <p className="adm-empty">暂无排行记录</p>}
@@ -104,7 +107,7 @@ export default function Overview({ source, revision }) {
     const link = '/home/readerManage?source=' + source;
     const cards = [
         ['读者总数', d.readers, TeamOutlined, '近 30 天借阅 ' + number(d.counts.month) + ' 人', link],
-        ['馆藏种类', d.books, BookOutlined, '可借 ' + number(d.available) + ' 册'],
+        ['馆藏种类', d.books, BookOutlined, '可借 ' + number(d.available) + ' 册', '/home/bookManage?source=' + source],
         ['累计借阅', d.borrowed, ReadOutlined, '已借出未归还 ' + number(d.counts.active) + ' 册', link + '&tab=loans'],
         ['当前收藏', d.collected, StarOutlined, '有效收藏记录', link + '&tab=saved'],
     ];

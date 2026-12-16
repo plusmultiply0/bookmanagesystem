@@ -25,11 +25,11 @@ export function useAdminData(path, params, revision) {
 
 export const number = n => (n || 0).toLocaleString('zh-CN');
 
-export function Cover({ book }) {
+export function Cover({ book, version }) {
     const [broken, setBroken] = useState(false);
     return !book.isbn || broken ? <i className="adm-cover">书</i> :
         <img className="adm-cover" alt="" loading="lazy" onError={() => setBroken(true)}
-            src={baseURL + '/images/' + encodeURIComponent(book.isbn) + '.jpg'} />;
+            src={baseURL + '/images/' + encodeURIComponent(book.isbn) + '.jpg' + (version ? '?v=' + version : '')} />;
 }
 
 export function Tabs({ options, value, onChange, name }) {

@@ -1,101 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Modal, Form, Input, Typography, Result, Space, Table, notification, message } from 'antd';
-import { memberApi as axios } from './api/session'
+import { Button, Modal, Space, Table, message } from 'antd';
+import { Link } from 'react-router-dom';
+import { memberApi as axios } from './api/session';
 
-import { Detail } from './bookdata'
-
-const { TextArea } = Input;
-const { Title} = Typography;
-
-const columns = [
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '图书作者',
-        dataIndex: 'author',
-        key: 'author',
-    },
-    {
-        title: '出版社',
-        dataIndex: 'publish',
-        key: 'publish',
-    },
-    {
-        title: 'ISBN',
-        dataIndex: 'isbn',
-        key: 'isbn',
-    },
-    {
-        title: '价格',
-        dataIndex: 'price',
-        key: 'price',
-        render: (price) => <p>{price}元</p>
-    },
-    {
-        title: '剩余数量',
-        dataIndex: 'number',
-        key: 'number',
-    },
-    {
-        title: '操作',
-        key: 'action',
-        render: (_, record) => (
-            <Space size="middle">
-                <Detail data={record} />
-                <EditBook data={record} />
-                <DelBook data={record} />
-            </Space>
-        )
-    },
-]
-
-const newbookcolumns = [
-    {
-        title: '图书名称',
-        dataIndex: 'name',
-        key: 'name',
-    },
-    {
-        title: '图书作者',
-        dataIndex: 'author',
-        key: 'author',
-    },
-    {
-        title: '出版社',
-        dataIndex: 'publish',
-        key: 'publish',
-    },
-    {
-        title: 'ISBN',
-        dataIndex: 'isbn',
-        key: 'isbn',
-    },
-    {
-        title: '价格',
-        dataIndex: 'price',
-        key: 'price',
-        render: (price) => <p>{price}元</p>
-    },
-    {
-        title: '剩余数量',
-        dataIndex: 'number',
-        key: 'number',
-    },
-    {
-        title: '操作',
-        key: 'action',
-        render: (_, record) => (
-            <Space size="middle">
-                <Detail data={record} />
-                <OkNewBook data={record} />
-                <DelNewBook data={record} />
-            </Space>
-        )
-    },
-]
 const applyBorrowColumns = [
     { title: '借阅流水', dataIndex: 'loan_id', key: 'loan_id', width: 155, ellipsis: true },
     {
@@ -127,7 +34,7 @@ const applyBorrowColumns = [
         title: '是否超期',
         dataIndex: 'isoverdue',
         key: 'isoverdue',
-        render: (data) => data? '是' : '否'
+        render: (data) => data ? '是' : '否'
     },
     {
         title: '超期天数',
@@ -152,143 +59,6 @@ const applyBorrowColumns = [
     },
 ]
 
-// 信息审核组件
-const InfoCheck = () => {
-    const isAdmin = window.localStorage.getItem('admin') === 'true'
-
-    const [bookdata,setBookData] = useState([])
-    const [newbookdata,setNewBookData] = useState([])
-    const [applyborrowdata, setApplyBorrowData] = useState([])
-
-    const [open, setOpen] = useState(false);
-    const [confirmLoading, setConfirmLoading] = useState(false);
-
-    const [form] = Form.useForm();
-    const [messageApi, contextHolder] = message.useMessage();
-
-    useEffect(() => {
-        // console.log('effect')
-        axios.get('/bookdata').then(response => {
-            const data = response.data
-            // console.log('data:', data)
-            setBookData(data)
-        })
-        axios.get('/newbookdata').then(response => {
-            const data = response.data
-            // console.log('new book data:', data)
-            setNewBookData(data)
-        })
-        axios.get('/usrborrowlistdata').then(response => {
-            const data = response.data
-            let filterdata = data.filter((item) => item.ischecking == 1)
-            // console.log('new book data:', data)
-
-            setApplyBorrowData(filterdata)
-            // console.log(filterdata);
-        })
-
-    }, [])
-    //只在第一次渲染时运行
-
-    const showModal = () => {
-        setOpen(true);
-    };
-    const handleOk = async () => {
-
-        setConfirmLoading(true);
-        setTimeout(() => {
-            setOpen(false);
-            setConfirmLoading(false);
-            form.resetFields()
-        }, 500);
-        const formValues = form.getFieldsValue();
-
-        // console.log('form', formValues)
-
-        const res1 = await uniPost('/toaddnewbook', formValues)
-        // console.log('res1', res1)
-        messageApi.open({
-            type: 'success',
-            content: '新增图书信息成功！',
-        });
-
-        setTimeout(() => { window.location.reload() }, 2000)
-    };
-    const handleCancel = () => {
-        // console.log('Clicked cancel button');
-        setOpen(false);
-    };
-
-    return (
-        isAdmin ?
-         <>
-                {contextHolder}
-            <Title>书籍归还信息审核</Title>
-                <Table columns={applyBorrowColumns} dataSource={applyborrowdata} locale={{ emptyText: '暂无数据' }} />
-
-            <Title>新增图书信息</Title>
-            <p>点击下方按钮，即可录入图书信息！</p>
-            <br/>
-                <Button type="primary" className="newbook" onClick={showModal}>新建图书</Button>
-                <Modal
-                    title="新建图书"
-                    open={open}
-                    onOk={handleOk}
-                    confirmLoading={confirmLoading}
-                    onCancel={handleCancel}
-                    okText="确认" cancelText="取消"
-                >
-                    <Form
-                        form={form}
-                        name="bookmsg"
-                        labelCol={{
-                            span: 8,
-                        }}
-                        wrapperCol={{
-                            span: 16,
-                        }}
-                        initialValues={{
-                            remember: true,
-                        }}
-                        autoComplete="off"
-                    >
-                        <Form.Item label="图书名称" name="name">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="图书作者" name="author">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="出版社" name="publish">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="ISBN" name="isbn">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="价格" name="price">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="出版日期" name="pubdate">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="库存数量" name="number">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="图书类别" name="type">
-                            <Input />
-                        </Form.Item>
-                        <Form.Item label="内容简介" name="intro">
-                            <TextArea rows={4} maxLength={500} />
-                        </Form.Item>
-                    </Form>
-                </Modal>
-            <Title>书籍条目信息审核</Title>
-                <Table columns={newbookcolumns} dataSource={newbookdata} locale={{ emptyText: '暂无数据' }} />
-            <Title>全部书籍条目信息</Title>
-                <Table columns={columns} dataSource={bookdata} locale={{ emptyText: '暂无数据' }} />
-         </>
-        : <PermissionError />
-    );
-}
 
 function ReturnReview({ data }) {
     const [busy, setBusy] = useState(false);
@@ -317,231 +87,71 @@ function ReturnReview({ data }) {
 }
 
 
-// 审核图书
-const DelBook = (props) => {
-    const data = props.data
 
-    const [api, contextHolder] = notification.useNotification();
 
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '删除成功！',
-        });
-    };
+export function InfoCheck() {
+    const [books, setBooks] = useState([]);
+    const [returns, setReturns] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [selected, select] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [revision, refresh] = useState(0);
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
+        Promise.all([axios.get('/newbookdata'), axios.get('/usrborrowlistdata')]).then(([pending, loans]) => {
+            if (!active) return;
+            setBooks(pending.data);
+            setReturns(loans.data.filter(r => Number(r.ischecking) === 1));
+        }).catch(() => { if (active) setFailed(true); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [revision]);
 
-    const handleCilck = async() => {
-        const values = {
-            name: data.name,
-            isbn:data.isbn,
-        }
-        // console.log('new value', values)
-
-        const res1 = await uniPost('/delbook', values)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon('success')
-
-        setTimeout(() => { window.location.reload() }, 2000)
+    async function review(action) {
+        if (busy || !selected) return;
+        setBusy(true);
+        try {
+            const { data } = await axios.post('/newbookaction', {
+                pending_id: selected.key, name: selected.name, isbn: selected.isbn, action,
+            });
+            message.success(data.msg);
+            setBooks(list => list.filter(b => b.key !== selected.key));
+            select(null);
+        } catch (err) {
+            message.error(err.response?.data?.msg || '审核结果未确认，请刷新后核对');
+        } finally { setBusy(false); }
     }
 
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={handleCilck} type="primary" ghost>删除</Button>
-            </Space>
-        </>
-    )
+    if (failed) return <p role="alert">审核数据暂时无法加载。 <Button onClick={() => refresh(n => n + 1)}>重试</Button></p>;
+    return <>
+        <div className="adm-heading"><h2>新书入馆审核</h2><Link className="adm-text" to="/home/bookManage">前往馆藏管理 →</Link></div>
+        <Table style={{ margin: '18px 0 32px' }} dataSource={books} loading={loading} scroll={{ x: 680 }}
+            locale={{ emptyText: '暂无待审新书' }} pagination={{ hideOnSinglePage: true }}
+            columns={[
+                { title: '图书名称', dataIndex: 'name' }, { title: '作者', dataIndex: 'author' },
+                { title: 'ISBN', dataIndex: 'isbn' }, { title: '可借库存', dataIndex: 'number' },
+                { title: '操作', key: 'action', render: (_, row) =>
+                    <Button type="link" onClick={() => select(row)}>查看并审核</Button> },
+            ]} />
+        <h2>归还审核</h2>
+        <Table style={{ marginTop: 18 }} columns={applyBorrowColumns} dataSource={returns} loading={loading}
+            rowKey="id" scroll={{ x: 1260 }} locale={{ emptyText: '暂无待审归还' }} pagination={{ hideOnSinglePage: true }} />
+        {selected && <Modal open title="新书入馆审核" onCancel={() => select(null)} footer={<Space>
+            <Button onClick={() => select(null)}>取消</Button>
+            <Button disabled={busy} danger onClick={() => review('no')}>驳回</Button>
+            <Button type="primary" disabled={busy || !selected.valid_isbn} onClick={() => review('ok')}>通过并入馆</Button>
+        </Space>}>
+            <div className="catalog-info">
+                <div className="catalog-jacket">{selected.preview && <img className="adm-cover" src={selected.preview} alt="待审封面" />}
+                    <div><h2>{selected.name}</h2>{selected.author}<small>ISBN {selected.isbn}</small></div></div>
+                <p>{[selected.type, selected.publish, selected.pubdate, selected.price && selected.price + ' 元',
+                    selected.number + ' 册'].filter(Boolean).join(' · ')}</p>
+                <p className="catalog-intro">{selected.intro || '暂无简介'}</p>
+                {!selected.valid_isbn && <p role="alert" className="catalog-error">ISBN 校验失败。请核实原书编号，驳回后重新录入。</p>}
+            </div>
+        </Modal>}
+    </>;
 }
-
-const EditBook = (props) => {
-    const data = props.data
-
-    const [form] = Form.useForm();
-
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [messageApi, contextHolder] = message.useMessage();
-
-    const showModal = () => {
-        setIsModalOpen(true);
-    };
-    const handleOk = async () => {
-        const newValues = {
-            isbn: data.isbn,
-            name: form.getFieldValue('name') ? form.getFieldValue('name') : data.name,
-            author: form.getFieldValue('author') ? form.getFieldValue('author') : data.author,
-            number: form.getFieldValue('number') ? form.getFieldValue('number') : data.number,
-            price: form.getFieldValue('price') ? form.getFieldValue('price') : data.price,
-            pubdate: form.getFieldValue('pubdate') ? form.getFieldValue('pubdate') : data.pubdate,
-            type: form.getFieldValue('type') ? form.getFieldValue('type') : data.type,
-            publish: form.getFieldValue('publish') ? form.getFieldValue('publish') : data.publish,
-            intro: form.getFieldValue('intro') ? form.getFieldValue('intro') : data.intro,
-        }
-        // const formvalues = form.getFieldsValue()
-        // console.log('new value', newValues)
-
-        const res1 = await uniPost('/toeditbook', newValues)
-        // console.log('res1', res1)
-
-        setIsModalOpen(false);
-
-        messageApi.open({
-            type: 'success',
-            content: '编辑成功！',
-        });
-
-        setTimeout(() => { window.location.reload() }, 2000)
-    };
-    const handleCancel = () => {
-        setIsModalOpen(false);
-    };
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={showModal}>编辑</Button>
-                <Modal title="编辑图书" open={isModalOpen} onOk={handleOk} onCancel={handleCancel} okText="确认" cancelText="取消">
-                    <Form
-                        form={form}
-                        name="booksmsg"
-                        labelCol={{
-                            span: 8,
-                        }}
-                        wrapperCol={{
-                            span: 16,
-                        }}
-                        initialValues={{
-                            remember: true,
-                        }}
-                        autoComplete="off"
-                    >
-                        <Form.Item label="图书名称" name="name">
-                            <Input defaultValue={data.name}/>
-                        </Form.Item>
-                        <Form.Item label="isbn" name="isbn">
-                            <Input placeholder={data.isbn} disabled />
-                        </Form.Item>
-                        <Form.Item label="图书作者" name="author">
-                            <Input defaultValue={data.author} />
-                        </Form.Item>
-                        <Form.Item label="剩余数量" name="number">
-                            <Input defaultValue={data.number} />
-                        </Form.Item>
-                        <Form.Item label="价格" name="price">
-                            <Input defaultValue={data.price} />
-                        </Form.Item>
-                        <Form.Item label="出版社" name="publish">
-                            <Input defaultValue={data.publish} />
-                        </Form.Item>
-                        <Form.Item label="出版日期" name="pubdate">
-                            <Input defaultValue={data.pubdate} />
-                        </Form.Item>
-                        <Form.Item label="图书类别" name="type">
-                            <Input defaultValue={data.type} />
-                        </Form.Item>
-                        <Form.Item label="内容简介" name="intro">
-                            <TextArea rows={4} maxLength={500} defaultValue={data.intro} />
-                        </Form.Item>
-                    </Form>
-                </Modal>
-            </Space>
-        </>
-    )
-}
-const OkNewBook = (props) => {
-    const data = props.data
-
-    const [api, contextHolder] = notification.useNotification();
-
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '通过成功！',
-        });
-    };
-
-    const handleCilck = async() => {
-        const values = {
-            name: data.name,
-            action: 'ok'
-        }
-        // console.log('new value', values)
-
-        const res1 = await uniPost('/newbookaction', values)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon('success')
-
-        setTimeout(() => { window.location.reload() }, 2000)
-    }
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={handleCilck} type="primary" ghost>通过</Button>
-            </Space>
-        </>
-    )
-}
-const DelNewBook = (props) => {
-    const data = props.data
-
-    const [api, contextHolder] = notification.useNotification();
-
-    const openNotificationWithIcon = (type) => {
-        api[type]({
-            message: '通知信息：',
-            description: '删除成功！',
-        });
-    };
-
-    const handleCilck = async() => {
-        const values = {
-            name: data.name,
-            action: 'no'
-        }
-        // console.log('new value', values)
-
-        const res1 = await uniPost('/newbookaction', values)
-        // console.log('res1', res1)
-
-        openNotificationWithIcon('success')
-
-        setTimeout(() => { window.location.reload() }, 2000)
-    }
-
-    return (
-        <>
-            {contextHolder}
-            <Space>
-                <Button onClick={handleCilck}>删除</Button>
-            </Space>
-        </>
-    )
-}
-
-
-// 通用post函数
-const uniPost = async (url, res) => {
-    const response = await axios.post(url, res)
-    // console.log('response.data:',response.data)
-    return response.data
-}
-
-// 错误页，显示没有管理员权限
-const PermissionError = () => {
-
-    return (
-        <Result
-            status="error"
-            title="权限错误！"
-            subTitle="请检查自身的权限设置！非管理员禁止访问此部分功能！" 
-        >
-        </Result>
-    );
-}
-
-export { InfoCheck }

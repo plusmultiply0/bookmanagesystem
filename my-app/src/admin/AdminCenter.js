@@ -2,18 +2,20 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     AppstoreOutlined, AuditOutlined, BookOutlined, LogoutOutlined, TeamOutlined,
-    ReloadOutlined, SwapOutlined,
+    ReloadOutlined, SwapOutlined, ReadOutlined,
 } from '@ant-design/icons';
 import { ConfigProvider } from 'antd';
 import logout from '../utils/logout';
 import PermissionPage from '../components/PermissionPage';
 import Overview from './Overview';
 import Readers from './Readers';
+import Catalog from './Catalog';
 import './Admin.css';
 
 const Review = lazy(() => import('../selfadmin').then(m => ({ default: m.InfoCheck })));
 const pages = {
     overview: ['/home/admin', '数据概览', AppstoreOutlined],
+    catalog: ['/home/bookManage', '馆藏管理', ReadOutlined],
     readers: ['/home/readerManage', '读者管理', TeamOutlined],
     review: ['/home/infoCheck', '信息审核', AuditOutlined],
 };
@@ -70,6 +72,7 @@ export default function AdminCenter({ page }) {
                         </div>
                     </header>
                     {page === 'overview' && <Overview key={source} source={source} revision={revision} />}
+                    {page === 'catalog' && <Catalog key={source} source={source} revision={revision} />}
                     {page === 'readers' && <Readers key={source} source={source} revision={revision} />}
                     {page === 'review' && <section className="admin-review">
                         <Suspense fallback={<p>正在读取审核记录…</p>}><Review /></Suspense>

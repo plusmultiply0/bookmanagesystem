@@ -17,7 +17,7 @@ function status(r) {
 
 function Book({ row }) {
     return <div className="adm-book"><Cover book={row} />
-        <span><strong title={row.name}>{row.name}</strong><small>{[row.author, row.type].filter(Boolean).join(' · ')}</small></span>
+        <span><strong title={row.name}>{row.name}</strong><small>{[row.author, row.isbn || row.type].filter(Boolean).join(' · ')}</small></span>
     </div>;
 }
 
@@ -139,14 +139,17 @@ export default function Readers({ source, revision }) {
     const q = params.get('q') || '';
     const username = params.get('reader');
     const key = revision + '-' + version;
-    const result = useAdminData('readers', { source, tab, q, status, page: params.get('page') || '1' }, key);
+    const field = source === 'sample' ? 'isbn' : 'book_id';
+    const book = tab !== 'people' && params.get(field);
+    const result = useAdminData('readers', { source, tab, q, status, page: params.get('page') || '1',
+        ...(book ? { [field]: book } : {}) }, key);
     function update(changes, replace = false) {
         const next = new URLSearchParams(params);
         Object.entries(changes).forEach(([k, v]) => v ? next.set(k, v) : next.delete(k));
         setParams(next, { replace });
     }
     return <section className="adm-panel adm-readers">
-        <Tabs name="记录类型" options={lists} value={tab} onChange={t => update({ tab: t, q: '', status: '', page: '' })} />
+        <Tabs name="记录类型" options={lists} value={tab} onChange={t => update({ tab: t, q: '', status: '', page: '', book_id: '', isbn: '' })} />
         <div className="adm-search">
             <form key={q + tab} onSubmit={e => { e.preventDefault(); update({ q: e.currentTarget.elements.query.value.trim(), page: '' }); }}>
                 <SearchOutlined />
@@ -157,7 +160,8 @@ export default function Readers({ source, revision }) {
             {tab === 'people' && <select aria-label="借阅状态" value={status} onChange={e => update({ status: e.target.value, page: '' })}>
                 {Object.entries(filters).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>}
-            {(q || status) && <button className="adm-text" onClick={() => update({ q: '', status: '', page: '' })}>重置</button>}
+            {book && <span>{source === 'sample' ? 'ISBN ' : '馆藏编号 '}{book}</span>}
+            {(book || q || status) && <button className="adm-text" onClick={() => update({ q: '', status: '', page: '', book_id: '', isbn: '' })}>重置</button>}
         </div>
         <Rows result={result} tab={tab} show={reader => update({ reader })} setPage={page => update({ page })} />
         <Drawer title="读者详情" placement="right" width="min(540px, 100vw)" open={!!username}
