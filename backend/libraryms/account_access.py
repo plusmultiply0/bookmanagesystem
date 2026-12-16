@@ -17,7 +17,8 @@ MANAGEMENT = {"usrdata", "usrsexdata", "usrcollectdata", "usrcollectanalysisdata
               "admin_data", "admin_catalog", "newbookdata", "newbookaction", "delbook", "toeditbook", "toaddnewbook",
               "toeditusr", "todelusr", "toreturn", "denyreturn",
               "import_preview", "import_confirm", "import_history", "admin_stock", "stock_adjust",
-              "stock_policy", "stock_changes", "admin_overdue", "send_reminders", "reminder_history"}
+              "stock_policy", "stock_changes", "admin_overdue", "send_reminders", "reminder_history",
+              "admin_logs"}
 BOARD = {"messagebcdata", "addmbcomment", "mbcommentlike", "mbuploadimages"}
 BOARD_ADMIN = {"settopmbcomment", "deletembcomment", "delete_image"}
 PRIVATE = PROFILE | READER | MANAGEMENT | BOARD | BOARD_ADMIN
@@ -84,4 +85,7 @@ def authorize_account():
 def private_response(response):
     if request.endpoint in PRIVATE:
         response.headers["Cache-Control"] = "no-store"
+        if response.status_code >= 400 and response.status_code != 401 and getattr(g, "account", None) is not None and isinstance(g.account, adminusr):
+            from libraryms.admin_logs import record_failure
+            record_failure(response.status_code)
     return response

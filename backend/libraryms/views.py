@@ -54,6 +54,7 @@ def _frontend_page(status=200):
 @app.route('/home/bookManage')
 @app.route('/home/stockManage')
 @app.route('/home/overdueManage')
+@app.route('/home/operationLogs')
 @cross_origin()
 def index():
     return _frontend_page()
@@ -668,6 +669,8 @@ def toeditusr():
            for k, limit in (("sex", 30), ("tel", 30), ("intro", 300))):
         return jsonify(msg="请检查读者资料的格式和长度"), 400
     profile = usrinfo.query.filter_by(username=account.username).first() or usrinfo(username=account.username)
+    from libraryms.admin_logs import reader_changes
+    reader_changes(account.nid, profile, data)
     profile.sex, profile.tel, profile.intro = (data[k].strip() for k in ("sex", "tel", "intro"))
     db.session.add(profile)
     db.session.commit()
@@ -694,6 +697,8 @@ def todelusr():
     for model in (bookBorrowHistory, bookDefaultRecord):
         model.query.filter_by(borrowusr=username).delete()
     AccountSecurity.query.filter_by(role="reader", account_id=account.nid).delete()
+    from libraryms.operations import audit
+    audit("reader_delete", reader_id=account.nid, before={"account": "在册"}, after={"account": "已删除"})
     db.session.delete(account)
     db.session.commit()
     return jsonify({"msg": "delete usr ok！"})

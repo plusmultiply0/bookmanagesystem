@@ -170,6 +170,10 @@ def review(data, now, approve):
     pending = row.returnnum or 0
     if row.ischecking != 1 or pending < 1 or pending != data.get("returnnum"):
         raise LoanError("待审核册数已变化")
+    from libraryms.operations import audit
+    audit("return_approve" if approve else "return_reject", book_id=loan.book_id, name=row.name,
+          return_id=row.id, copies=pending, before={"status": "待审核", "pending": pending},
+          after={"status": "已通过" if approve else "已驳回", "pending": 0})
     if not approve:
         row.borrownum += pending
         row.returnnum, row.ischecking = 0, -1

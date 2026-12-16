@@ -241,5 +241,6 @@ class ManagementTests(TestCase):
         self.assertEqual(post("/toaddnewbook", data).status_code, 409)
         self.assertEqual(post("/delbook", edit).status_code, 200)
         logs = AdminOperationLog.query.filter_by(result="success").order_by(AdminOperationLog.id).all()
+        self.assertEqual(AdminOperationLog.query.filter_by(result="failed").count(), 8)
         self.assertEqual([r.action for r in logs], ["submit", "submit", "reject", "approve", "edit", "delete"])
         self.assertEqual({r.admin_name for r in logs}, {"馆员"})
