@@ -19,7 +19,7 @@ def parse_day(value):
         return None
 
 
-def candidates(existing):
+def candidates(existing, *, titles=None):
     books = unique_titles(bookitem.query.with_entities(bookitem.bid, bookitem.name).all())
     users = defaultdict(list)
     for role, model, key in (("reader", normalusr, normalusr.nid), ("admin", adminusr, adminusr.aid)):
@@ -31,6 +31,8 @@ def candidates(existing):
     for field, model in (("active_id", bookBorrow), ("history_id", bookBorrowHistory),
                          ("bill_id", bookDefaultRecord)):
         query = model.query
+        if titles is not None:
+            query = query.filter(model.name.in_(titles))
         if existing:
             query = query.outerjoin(LoanRecord, getattr(LoanRecord, field) == model.id).filter(
                 LoanRecord.loan_id.is_(None))
@@ -70,6 +72,18 @@ def candidates(existing):
             issue = "申请状态异常"
         yield LoanRecord(**base, **{k: v[0].id for k, v in rows.items()}, due_on=due, returned_on=end,
                          copies=copies or 1, issue=issue)
+
+
+def bind_legacy_titles(*names):
+    """在书名能唯一指向的版本变化前，固定相关旧流水的归属。由调用方提交。"""
+    titles = {name for name in names if name}
+    if not titles:
+        return
+    batch = uuid4().hex
+    for entry in candidates(True, titles=titles):
+        entry.legacy_batch = batch
+        db.session.add(entry)
+    db.session.flush()
 
 
 def migrate(apply=False, undo=None):

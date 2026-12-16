@@ -33,7 +33,12 @@ def reader(username, **info):
 
 
 def title(book):
-    return {key: book[key] for key in ("name", "isbn", "author", "type")}
+    return {key: book[key] for key in ("name", "isbn", "author", "type", "book_id") if key in book}
+
+
+def book_key(row):
+    # 未关联的日常流水不能按书名或 ISBN 猜测版本。模拟快照无数据库主键。
+    return row.get("book_id") if "book_id" in row else row.get("isbn")
 
 
 @lru_cache(maxsize=1)
@@ -73,6 +78,7 @@ def sample_data(folder, version):
         user["recent"] = list(latest[uid])
         user["saved"].sort(key=lambda s: s["date"], reverse=True)
     result = summarize(people, state["available"], read(folder / "summary.json")["end"])
+    result["catalog"] = [dict(b, number=state["available"][code]) for code, b in books.items()]
     result["overview"]["groups"] = Counter(u["group"] for u in people.values())
     return result
 
@@ -97,14 +103,16 @@ def live_data():
         p = profiles.get(name)
         people[name] = reader(name, sex=p.sex if p else "", tel=p.tel if p else "", intro=p.intro if p else "")
     books = [dict(b._mapping) for b in db.session.query(
-        bookitem.isbn, bookitem.name, bookitem.author, bookitem.type, bookitem.number)]
-    by_isbn = {b["isbn"]: b for b in books}
+        bookitem.bid.label("book_id"), bookitem.isbn, bookitem.name, bookitem.author, bookitem.type, bookitem.number)]
+    codes = Counter(b["isbn"] for b in books)
+    by_isbn = {b["isbn"]: b for b in books if b["isbn"] and codes[b["isbn"]] == 1}
     from libraryms.loan_reports import activity
     for row, item, entry, book, days in activity():
         name = row.borrowusr
         if name not in people:
             continue
-        info = dict(name=row.name, isbn=book.isbn if book else None,
+        info = dict(name=book.name if book else row.name, book_id=book.bid if book else None,
+                    isbn=book.isbn if book else None,
                     author=book.author if book else "", type=book.type if book else "")
         start = day(row.borrowdate)
         end = "" if item else day(row.returndate)
@@ -123,7 +131,7 @@ def live_data():
         if c.username not in people:
             continue
         book = by_isbn.get(c.isbn)
-        info = title(book) if book else dict(name="书目已移除", isbn=c.isbn, author="", type="")
+        info = title(book) if book else dict(book_id=None, name="书目已移除或无法关联", isbn=c.isbn, author="", type="")
         user = people[c.username]
         user["saved"].append(dict(**info, date=saved_dates.get(c.id, "")))
         if c.id in saved_dates:
@@ -163,10 +171,10 @@ def summarize(people, stock, today):
                 trend[loan[field][:7]][label] += 1
 
     def top(rows):
-        titles = {b["name"]: title(b) for b in rows}
-        totals = Counter(b["name"] for b in rows)
-        return [dict(**titles[name], count=totals[name])
-                for name in sorted(totals, key=lambda n: (-totals[n], n))[:10]]
+        titles = {book_key(b): title(b) for b in rows if book_key(b)}
+        totals = Counter(book_key(b) for b in rows if book_key(b))
+        return [dict(**titles[key], count=totals[key])
+                for key in sorted(totals, key=lambda k: (-totals[k], k))[:10]]
 
     overview = dict(asOf=today, readers=len(people), books=len(stock), available=sum(stock.values()),
                     borrowed=len(loans), collected=len(saved), trend=dict(trend), counts=counts,
@@ -218,6 +226,12 @@ def admin_data():
         rows.sort(key=lambda r: (r["latest"], r["borrowed"]), reverse=True)
     else:
         rows = data[tab]
+        if "book_id" in request.args or "isbn" in request.args:
+            sample = request.args.get("source") == "sample"
+            key = request.args.get("isbn") if sample else request.args.get("book_id", type=int)
+            if not key or ("book_id" if sample else "isbn") in request.args:
+                return jsonify(msg="无效的馆藏编号"), 400
+            rows = [r for r in rows if book_key(r) == key]
     if term:
         rows = [r for r in rows if term in r["username"].casefold() or term in (r.get("name") or "").casefold()]
     pages = max(1, (len(rows) + 9) // 10)
