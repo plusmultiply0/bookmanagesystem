@@ -16,7 +16,8 @@ MANAGEMENT = {"usrdata", "usrsexdata", "usrcollectdata", "usrcollectanalysisdata
               "usrborrowdata", "usrborrowanalysisdata", "usrborrowlistdata",
               "admin_data", "admin_catalog", "newbookdata", "newbookaction", "delbook", "toeditbook", "toaddnewbook",
               "toeditusr", "todelusr", "toreturn", "denyreturn",
-              "admin_stock", "stock_adjust", "stock_policy", "stock_changes"}
+              "import_preview", "import_confirm", "import_history", "admin_stock", "stock_adjust",
+              "stock_policy", "stock_changes"}
 BOARD = {"messagebcdata", "addmbcomment", "mbcommentlike", "mbuploadimages"}
 BOARD_ADMIN = {"settopmbcomment", "deletembcomment", "delete_image"}
 PRIVATE = PROFILE | READER | MANAGEMENT | BOARD | BOARD_ADMIN
